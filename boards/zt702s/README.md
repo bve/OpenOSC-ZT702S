@@ -1,0 +1,168 @@
+# OpenOSC on the ZT-702S
+
+A port of [OpenOSC](https://github.com/bve/OpenOSC) to the ZOYI/Zotek **ZT-702S**, also sold as the XEAST **XE-702S**:
+a one-channel handheld oscilloscope and multimeter. It keeps OpenOSC's screens, menus, settings and SCPI commands. The
+drivers below them are new, because the hardware is not that of the ZT703S: an AT32F403AVGT7 (Cortex-M4F, 240 MHz, 224 KB
+RAM, 1 MB flash) in place of the STM32H7B0.
+
+It is unofficial: neither the OpenOSC project nor the manufacturer is responsible for it.
+
+| | |
+| --- | --- |
+| ![Scope](images/scope.png) | ![Multimeter](images/multimeter.png) |
+| ![Generator](images/generator.png) | ![Settings](images/settings.png) |
+
+> [!WARNING]
+> You install this at your own risk. It was developed and tried on **one** device, an XE-702S that came with firmware
+> 1.03.51. Check your device's inside or its stock firmware's file name (`ZOYI-702S-FW-V<n>.ZTK`) before you install it on
+> a similar one.
+
+## Install
+
+1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand, for the way back. It is not part of this repository.
+2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
+3. Copy `702S-OPENOSC.ZTK` into the folder `firmware` of that drive as `ZOYI-702S-FW-V90.ZTK`. The number is free. A file
+   with any other form of name is deleted without being installed.
+4. Eject the drive and leave the mode with **F2**. The factory bootloader installs the first part, then the new firmware
+   installs the rest out of the same file and starts. Do not switch off meanwhile.
+
+**Back to the stock firmware:** the same steps with the stock file. This was done from an early test build, not yet from the
+current version; the factory bootloader does it in both cases. Nothing here writes the factory bootloader, the
+factory settings or the calibration; `startup/loader.c` checks every address it erases or programs.
+
+## Keys
+
+| Key | Scope | Multimeter |
+| --- | --- | --- |
+| F1 | Scale (arrows: volts and time) | V, again: AC |
+| F2 | Position (arrows) | Ω, continuity, diode, capacitance |
+| F3 | Trigger; hold: level to 50 % | A, again: AC |
+| F4 | Analyze: FFT, cursors, measurements, decoder | mV, temperature; mA and µA |
+| MENU | Channel | Multimeter options |
+| **MENU, hold 2 s** | **Settings**: brightness, USB, power off, calibration | the same |
+| MODE | to the multimeter | to the scope |
+| **MODE, hold 2 s** | **Generator** | the same |
+| AUTO | Auto setup; hold: zoom and pan | Auto range |
+| HOLD | Run/stop; hold: screenshot to the drive | Hold |
+| REL, hold | Power off | Power off |
+
+The holds are OpenOSC's. Because nobody finds them without a manual, the menus here also have them as labelled keys (upstream
+leaves these empty): **MENU** shows F1 Measure (choose the readouts), F2 Generator and F3 Device settings; **F4 Analyze**
+shows F1 Measure, F2 FFT (off, spectrum, spectrum with trace) and F3 Device settings.
+
+## What it has and what it has not
+
+- **Scope:** 20 mV to 10 V per division, up to 34.3 MS/s, records up to 32K points, Roll, all of OpenOSC's triggers that
+  need one channel, FFT, persistence, density, history, cursors, reference, UART and other one-wire decoders.
+- **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, charge counter, hold modes and log.
+- **Generator:** the probe compensation terminal beside the USB socket. It gives 1 kHz at about 3 V as with the stock
+  firmware, or a square wave of 0.1 Hz to 5 MHz with adjustable duty.
+- **Multimeter readings as text:** Multimeter > MENU > Serial 115200 sends them from the same terminal (8N1, 3 V, at most
+  three a second, e.g. `Voltage:000.2 mV`, without a line end), as OpenOSC does on the ZT703S. Not for temperature, and not with the generator on.
+- **PC program:** it has OpenOSC's USB id 0483:572A, and [zoyi_gui](https://github.com/fletto2/zoyi_gui) 0.1.13 finds it and
+  shows its waveform (about 10 frames/s) and readings. Its red "core 240 MHz" is about the ZT703S's clock; ignore it.
+- **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
+- **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
+  generator's signal, so there is no sine and no AWG, and with those no frequency response.
+- **Wireless Module:** OpenOSC's ESP32-C3 add-on is supported in the firmware, see below.
+- **Left out:** other languages than English.
+
+## Wireless Module
+
+The firmware has OpenOSC's Wireless Module menu (MENU > F3 Device > Wireless Module), its wireless SCPI and its file access,
+for the same ESP32-C3 SuperMini and the same `esp32c3-addon` image of the OpenOSC release this is built on. Follow
+[the wiki page](https://github.com/bve/OpenOSC/wiki/Mod-ESP32-C3-Wireless-Module), and measure the supply first as it says.
+
+> [!WARNING]
+> **Not tried with a real module yet.** What was tried is the firmware alone, with the module simulated on the same two pins:
+> 12,800 transactions from 500 kbit/s to 2 Mbit/s without an error, then SCPI, screenshots and file reads over the simulated
+> link. On photos of a ZT-702S the four holes beside the battery holder are marked S D G V. That they are SWCLK, SWDIO, GND and
+> the supply is an assumption from the order and not verified. Check each one with a meter before you solder.
+
+| ESP32-C3 SuperMini | ZT-702S | |
+| --- | --- | --- |
+| GPIO4 | PA14 (SWCLK), presumably **S** | Instrument to module, and the wake pulse |
+| GPIO3 | PA13 (SWDIO), presumably **D** | Module to instrument |
+| GND | presumably **G** | |
+| 3V3 at 3.0 to 3.6 V, else as the wiki page says | presumably **V** | |
+
+Without a module the pins are left alone; switching Power on then says "No reply" after a second. The link runs at 2 Mbit/s at
+most (the ZT703S: 4). While it is on, the scope's frame rate is about a sixth lower, because the module's buffers take a third of
+the display's strip. The flash is read protected, so the add-on's SWD debugger is not offered.
+
+**From the manufacturer's manual:** 9999 counts; 1000 V DC, 750 V AC, 10 A (A socket), 99.99 mA (mA socket, 200 mA at
+most), 99.99 MΩ, 9.999 mF. The battery is one 18650 cell. For the scope input the manual names 400 V in one place and 150 V
+(DC + AC peak) in its specifications: keep to the lower one. Its longest record is 64K points, ours is 32K because the RAM
+also holds OpenOSC's screens.
+
+**Tried with the probe on the generator's own terminal:** 0.5 Hz to 5 MHz, 1 to 99 % duty, auto setup from 37 Hz to 5 MHz,
+edge and pulse width triggers, single, roll, FFT, cursors, UART decoding, and the same 3 V square on every range from 0.5 to
+10 V per division. Both sides run from one crystal, and no other instrument was at hand: absolute accuracy is not verified.
+The stock firmware always gives 1 kHz on that terminal; here it is at
+0 V until the output is switched on (F4 on the generator page), where 1 kHz and 50 % are the default.
+
+**Battery percent** is the share of the run time that is left. It starts from one discharge measured on the test device (2 h 57 min
+with its used cell) and learns the cell in use from ordinary, partial discharges. After a new cell: Settings > Device > Power >
+Relearn battery. Not tried on battery yet, only with the recorded discharge on a computer.
+
+**Why not 48 MS/s?** The box names this rate, and the ADC (an MS9280 according to a teardown) has data sheets that say 50 MSPS
+(V1.2) and 35 MSPS (V1.3). Measured here, four DMA channels read the pins in time at 48 MHz, but the ADC's line is bent by 9
+codes of 256. A 1 MHz square compared with the same at 24 MS/s, gave an error of 0.6 codes rms at 34.3 MS/s, 1.2 at
+40 and 3.5 (single values 17 off) at 48, after a correction table for each rate. The stock firmware V51 ran at 24 MS/s at
+most on every time base it was observed on.
+
+## Build
+
+With [PlatformIO](https://platformio.org/), as for the other devices and with the same compiler:
+
+```sh
+pio run -e zt702s_firmware
+```
+
+The result is `build/zt702s/702S-OPENOSC.ZTK`. `pio run` alone builds the other two devices. PlatformIO only supplies the compiler
+here and starts `boards/zt702s/build.py`, which also works by itself: Python 3.9 or newer and the Arm GNU toolchain (12.3 and 15.2
+were tried), on the `PATH` or named by `ARM_GCC_BIN`.
+
+| Path | |
+| --- | --- |
+| `drivers/` | Board, display, USB, disk chip, multimeter link, scope front end; a monitor behind `!` on the serial port |
+| `startup/` | Start-up code, the loader for the second and third part, system calls |
+| `src/`, `include/` | What replaces OpenOSC's STM32 layer, with its interfaces |
+| `exclude.txt` | OpenOSC's files that are not built here |
+| `link.ld`, `hot_code.txt` | The three parts of the image; the functions that go into the 128 KB of flash without wait states |
+| `fonts/`, `fonts.py`, `pack_fonts.py` | OpenOSC's faces with the English characters alone, run-length coded |
+
+`tests/battery_curve.cpp` checks the battery percent on a computer, with the recorded discharge beside it. Two aids are for the wireless part: `build.py --wire-test` and `--fake-module` build a firmware with the module
+simulated. Touch `src/companion_uart.cpp` when you change between them and the normal build.
+
+### Taking over a newer OpenOSC
+
+```sh
+git remote add upstream https://github.com/bve/OpenOSC.git      # once
+git fetch upstream && git merge --no-commit upstream/main
+```
+
+1. Conflicts are in the few shared files with `#if OPENOSC_BOARD == 702`: keep both sides. `git grep "OPENOSC_BOARD == 702\|OPENOSC_BOARD != 702"` lists them.
+2. Build. New files of `src/` are taken by themselves. One that needs the STM32, a second channel or the waveform generator goes
+   into `exclude.txt`, and functions the linker then misses get a stand-in in `src/no_waveforms.cpp`.
+3. A change to an interface of a file in `exclude.txt` has to be carried over by hand to its counterpart in `src/` and `include/`.
+   `git diff <old> <new> -- $(files in exclude.txt)` shows whether there is one.
+4. Set the version in `build.py`. Look at the sizes it prints: if a part of the flash is full, move functions to another part in
+   `link.ld`; if the RAM is full, the linker says so.
+5. On the device: the scope and its trigger, all multimeter functions, the analog dial (it needs the most of the display's
+   memory: the peak in `SYST:MEM?` should stay 2 KB below the total), saving a file, a restart.
+6. Build the other two devices as well: `pio run -e firmware -e zt706s_firmware`.
+
+The flash has the factory bootloader in its middle (0x080C0000) and it installs at most 512 KB. Hence the three parts: the
+bootloader installs the first, and `startup/loader.c` finds the others behind it in the same file.
+
+## Origin and licences
+
+GPL-3.0 as OpenOSC. The pins, register values and the multimeter's frames were found by analysing the stock firmware and by
+measuring on the device; none of its code, pictures or fonts is in here.
+
+- `drivers/usbcdc.c`, `drivers/bytefifo.*` and the structure of `drivers/lcd.c`: from Jacob Rossel's FNIRSI DSO-510
+  firmware, MIT (`drivers/LICENSE-DSO510-MIT.txt`).
+- `drivers/font8x16.h`: made from DejaVu Sans Mono Bold (free licence, derived from Bitstream Vera).
+- `fonts/`: IBM Plex Sans and Noto Sans Mono, SIL Open Font License; the licence texts lie beside them.
+- The container of the update file: OpenOSC's `scripts/bin_to_ztk.py`.

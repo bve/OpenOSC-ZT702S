@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Build OpenOSC for the XE-702S: one .ZTK update file. The factory bootloader installs part 1 from it, the loader in
+part 1 the two other parts from its tail (link.ld, src/loader.c).
+
+Usage: pio run -e zt702s_firmware, or without PlatformIO: python boards/zt702s/build.py [--all] [-v]
+The latter needs Python 3.9 or newer and arm-none-eabi-gcc 12 or newer: on the PATH, or its bin folder in the variable ARM_GCC_BIN.
+Output in build/zt702s/: 702S-OPENOSC.ZTK to install, osc.elf, osc.map, osc.sym.
+"""
+import concurrent.futures, hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, zlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+OSC = HERE.parent.parent
+DRV, START = HERE / 'drivers', HERE / 'startup'
+sys.path[:0] = [str(OSC / 'scripts'), str(HERE)]
+import bin_to_ztk as ztk, cmsis_dsp, i18n, pack_fonts
+
+GCC, GXX, OBJCOPY, SIZE, NM = (shutil.which(f'arm-none-eabi-{t}', path=os.environ.get('ARM_GCC_BIN')) for t in ('gcc', 'g++', 'objcopy', 'size', 'nm'))
+if not GCC: sys.exit('arm-none-eabi-gcc is neither on the PATH nor in ARM_GCC_BIN')
+BUILD = OSC / 'build' / 'zt702s'
+OBJ = BUILD / 'obj'
+GEN = BUILD / 'i18n'
+VERSION = (OSC / 'VERSION').read_text().strip()
+KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
+BASE1, MAX1 = 0x08001000, 256 * 2048
+BASE2, END2 = 0x08081000, 0x080C0000
+BASE3, END3 = 0x080D2000, 0x080FF000
+BLOCK_MAGIC, BLOCK_DATA = 0x3142374F, 500
+P2_MAGIC = 0x3350374F
+
+OPT = '-Oz'
+ARCH = ['-mcpu=cortex-m4', '-mthumb', '-mfpu=fpv4-sp-d16', '-mfloat-abi=hard']
+INC = [f'-I{p}' for p in (HERE / 'include', START, GEN / 'include', OSC / 'vendor/lvgl', OSC / 'include', OSC / 'vendor/arduinojson/src',
+       cmsis_dsp.INCLUDE, OSC / 'vendor/cmsis', OSC / 'vendor/fatfs', OSC / 'vendor/fatfs/source', OSC / 'vendor/zlib/src', DRV)]
+FLAGS = ARCH + [OPT, '-g', '-ffunction-sections', '-fdata-sections', '-DLV_CONF_INCLUDE_SIMPLE=1', '-DOPENOSC_BOARD=702', '-DOPENOSC_APPLICATION=1',
+                f'-DOPENOSC_VERSION="{VERSION}-702s"', '-DSCOPE_BUF=4', '-DCDC_TX_SIZE=1024u', '-DRING=128', '-DMON_NAME="openosc702 0.25"', '-DZ_SOLO', '-DNO_GZIP'] + (['-DOPENOSC_FAKE_MODULE'] if '--fake-module' in sys.argv else []) + INC + [f'-D{d}' for d in cmsis_dsp.DEFINES]
+CXX = ['-std=gnu++17', '-fno-use-cxa-atexit', '-fno-exceptions', '-fno-rtti', '-fno-threadsafe-statics']
+LTO = ['-flto']
+# The C drivers and the start-up code: part 1, no LTO, warnings on.
+# OpenOSC's application without the files boards/zt702s/src replaces and the parts this device has no hardware for.
+DIRS = ['application', 'platform', 'storage', 'input', 'ui', 'i18n', 'screenshot', 'settings', 'calibration', 'acquisition', 'dsp',
+        'measurement', 'generator', 'data', 'instrument', 'decode', 'scpi']
+EXCLUDE = set((HERE / 'exclude.txt').read_text().split())
+
+
+def upstream():
+    out = []
+    for d in DIRS:
+        for p in sorted((OSC / 'src' / d).rglob('*.cpp')):
+            r = p.relative_to(OSC / 'src').as_posix()
+            if r in EXCLUDE or r.startswith(('storage/fat/', 'ui/fonts')) or r == 'i18n/catalog.cpp': continue
+            out.append(p)
+    return out + [OSC / 'src/update/crc32.cpp']
+
+
+# The texts that speak of two channels, for the one this device has.
+ONE_CHANNEL = {
+    'header_performance': 'Record memory: total points',
+    'msg_ground_both_scope_inputs': 'GROUND THE SCOPE INPUT?',
+    'msg_stop_gen_set_offset_pwm': 'Stop measuring / set offset PWM',
+    'msg_stop_gen_measure': 'Stop / measure',
+    'msg_stop_gen_calibrate': 'Stop / calibrate',
+    'msg_checks_ch1_ch2_across_all_ranges': 'Checks CH1 across all ranges',
+    'software_zero_requirement': 'Keep the Scope input disconnected',
+    'hardware_zero_requirement': 'Keep the Scope input grounded',
+    'analyze_center_channels': 'Center channel',
+    'decode_coupling': 'Source AC coupled: set DC on CH1',
+    'level_module_nominal': 'Logic level, about {volts} V',
+    'decoder_notice_rs485': 'Receiver RO on CH1',
+}
+
+
+ADDED = {                  # texts OpenOSC does not have
+    'settings_battery_run_time': 'Full battery lasts',
+    'settings_battery_forget': 'Relearn battery',
+    'msg_battery_forget': 'RELEARN BATTERY?',
+    'msg_battery_forget_action': 'Forget the learned run time',
+}
+
+
+def english_catalog():
+    """OpenOSC's own generator on a locale folder that lists English alone."""
+    (GEN / 'locales').mkdir(parents=True, exist_ok=True)
+    (GEN / 'include/openosc/i18n').mkdir(parents=True, exist_ok=True)
+    en = json.loads((OSC / 'locales/en.json').read_text(encoding='utf8'))
+    for key, text in ONE_CHANNEL.items():
+        if key not in en['strings']: sys.exit(f'no text {key}')
+        en['strings'][key] = text
+    if ADDED.keys() & en['strings'].keys(): sys.exit('a text of ADDED exists already')
+    en['strings'].update(ADDED)
+    (GEN / 'locales/en.json').write_text(json.dumps(en, ensure_ascii=False), encoding='utf8')
+    (GEN / 'locales/languages.json').write_text(json.dumps({'schema': 1, 'languages': [{'code': 'en', 'complete': True}]}))
+    i18n.LOCALES, i18n.HEADER, i18n.CATALOG, i18n.ROOT = GEN / 'locales', GEN / 'include/openosc/i18n/text_id.hpp', GEN / 'catalog.cpp', GEN
+    old = {p: p.read_bytes() for p in (i18n.HEADER, i18n.CATALOG) if p.exists()}
+    argv, sys.argv = sys.argv, ['i18n.py', 'generate']
+    i18n.main()
+    sys.argv = argv
+    for p, data in old.items():                 # unchanged output keeps its time: no rebuild
+        if p.read_bytes() == data: p.write_bytes(data)
+
+
+def newest_header():
+    return max(p.stat().st_mtime for p in [OSC / 'VERSION'] + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
+
+
+HOT_BYTES = 92 << 10       # of the 128 KB without wait states; libgcc, the tables and what link.ld names get the rest
+
+
+def hot_code():
+    """hot.ld: the functions used most for their size, from hot_code.txt (share of the run time, size, two columns unused here, name)."""
+    rows = []
+    for l in (HERE / 'hot_code.txt').read_text().splitlines():
+        share, size, _, _, name = l.split(None, 4)
+        if size != '0': rows.append((float(share) / int(size), int(size), re.sub(r'\.(constprop|isra|lto_priv|part|cold).*', '', name)))
+    used, seen, out = 0, set(), ['*(.text.memset .text.memcpy)']
+    for _, size, name in sorted(rows, reverse=True):
+        if name in seen or used + size > HOT_BYTES: continue
+        seen.add(name); used += size
+        out.append(f'*(.text.{name} .text.{name}.*)')
+    new = chr(10).join(out) + chr(10)
+    f = BUILD / 'hot.ld'
+    if not f.exists() or f.read_text() != new: f.write_text(new)
+
+
+def circle_masks():
+    """LVGL's circle masks with half the memory: 16 bit points, and never the old and the new table at once. vendor/ stays as it is."""
+    s = (OSC / 'vendor/lvgl/src/draw/sw/lv_draw_sw_mask.c').read_text(encoding='utf8')
+    for old, new in (('uint8_t * new_buf = lv_realloc(c->buf, radius * 6 + 6);',
+                      'lv_free(c->buf); c->buf = NULL; uint8_t * new_buf = lv_malloc(radius * 6 + 6);'),
+                     ('(radius + 1) * 2 * 2 * sizeof(int32_t)', '(radius + 1) * 2 * 2 * sizeof(int16_t)'),
+                     ('int32_t * cir_x = lv_malloc_zeroed(', 'int16_t * cir_x = lv_malloc_zeroed('),
+                     ('int32_t * cir_y = &cir_x[', 'int16_t * cir_y = &cir_x[')):
+        if s.count(old) != 1: sys.exit('lv_draw_sw_mask.c is another version: look at circle_masks() in build.py')
+        s = s.replace(old, new)
+    f = BUILD / 'lv_draw_sw_mask.c'
+    if not f.exists() or f.read_text(encoding='utf8') != s: f.write_text(s, encoding='utf8')
+    return f
+
+
+def compile_one(job):
+    src, obj, cmd = job
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(cmd + ['-c', str(src), '-o', str(obj)], capture_output=True, text=True)
+    return src, r.returncode, r.stderr
+
+
+def main():
+    BUILD.mkdir(parents=True, exist_ok=True)
+    english_catalog()
+    hot_code()
+    faces = {p.name: p for d in (OSC / 'src/ui/fonts', HERE / 'fonts') for p in sorted(d.glob('*.c')) if not p.name.startswith('cjk_')}
+    pack_fonts.run(faces.values(), BUILD / 'fonts')
+    headers = newest_header()
+    conf = (START / 'lv_conf.h').stat().st_mtime
+    jobs, objs = [], []
+
+    def add(src, obj, cmd, stamp):
+        objs.append(obj)
+        if '--all' in sys.argv or not obj.exists() or obj.stat().st_mtime < max(stamp, pathlib.Path(src).stat().st_mtime):
+            jobs.append((src, obj, cmd))
+
+    cc = [str(GCC)] + FLAGS + ['-std=gnu99']
+    cxx = [str(GXX)] + FLAGS + CXX
+    for src in sorted((OSC / 'vendor/lvgl/src').rglob('*.c')):
+        own = src.name == 'lv_draw_sw_mask.c'
+        add(circle_masks() if own else src, OBJ / 'lvgl' / src.relative_to(OSC / 'vendor/lvgl/src').with_suffix('.o'),
+            cc + LTO + ['-w'] + (['-I', str(src.parent)] if own else []), conf)
+    for src in faces.values():                                      # part 2 by their path (link.ld): no LTO
+        packed = BUILD / 'fonts' / src.name                         # pack_fonts.py: the larger ones run-length coded
+        add(packed if packed.exists() else src, OBJ / 'fonts' / (src.stem + '.o'), cc + ['-w'], conf)
+    for src in cmsis_dsp.SOURCES:
+        add(src, OBJ / 'cmsis_dsp' / (src.stem + '.o'), cc + LTO + ['-w'], conf)
+    for src in upstream():
+        add(src, OBJ / 'openosc' / src.relative_to(OSC).with_suffix('.o'), cxx + LTO + ['-w'], headers)
+    add(GEN / 'catalog.cpp', OBJ / 'openosc/i18n/catalog.o', cxx + LTO + ['-w'], headers)
+    for src in sorted((HERE / 'src').glob('*.cpp')) + ([HERE / 'tests/wire_test.cpp'] if '--wire-test' in sys.argv else []):
+        add(src, OBJ / 'zt702s' / (src.stem + '.o'), cxx + LTO + ['-Wall', '-Wextra'], headers)
+    for src in sorted((OSC / 'vendor/zlib/src').glob('*.c')) + [OSC / 'vendor/fatfs/ff.c', OSC / 'vendor/fatfs/ffunicode.c']:
+        add(src, OBJ / 'vendor' / (src.stem + '.o'), cc + LTO + ['-w'], conf)
+    own = ['-Wall', '-Wextra', '-fno-builtin-printf']
+    for src in sorted(DRV.glob('*.[cS]')):
+        add(src, OBJ / 'drivers' / (src.name + '.o'), cc + own, headers)
+    for src in sorted(START.glob('*.c')):
+        add(src, OBJ / 'startup' / (src.name + '.o'), cc + own, headers)
+
+    failed, seen = False, set()
+    with concurrent.futures.ThreadPoolExecutor(12) as pool:
+        for src, code, err in pool.map(compile_one, jobs):
+            if code:
+                failed = True
+                for l in [l for l in err.splitlines() if 'error' in l][:4] if '-v' not in sys.argv else [err[:3000]]:
+                    if l not in seen: print(l.replace(str(OSC), ''), file=sys.stderr)
+                    seen.add(l)
+            elif err.strip(): print(err[:4000], file=sys.stderr)
+    if failed: sys.exit('compile failed')
+
+    elf = BUILD / 'osc.elf'
+    rsp = BUILD / 'objects.rsp'
+    rsp.write_text('\n'.join('"%s"' % o.as_posix() for o in objs))
+    script, ram = HERE / 'link.ld', 0x20037F00
+    if '--bigram' in sys.argv:                  # for the emulator alone: to measure what the heaps and the stack really take
+        script, ram = BUILD / 'bigram.ld', 0x20080000
+        script.write_text((HERE / 'link.ld').read_text().replace('LENGTH = 0x37F00', 'LENGTH = 0x80000'))
+    r = subprocess.run([str(GXX)] + ARCH + [OPT, '-ffunction-sections', '-fdata-sections', '-flto=12', '-nostartfiles', '--specs=nano.specs', '--specs=nosys.specs',
+                        '-L', str(BUILD), '-T', str(script), '-Wl,--gc-sections'] + (['-Wl,-u,wire_test'] if '--wire-test' in sys.argv else []) + [f'-Wl,-Map={BUILD / "osc.map"}', f'@{rsp}', '-lm',
+                        '-o', str(elf)], capture_output=True, text=True)
+    err = '\n'.join(l for l in r.stderr.splitlines() if 'is not implemented and will always fail' not in l and 'in function `_' not in l
+                    and 'serial compilation' not in l and "see the '-flto'" not in l)
+    if err.strip(): print(err[-6000:], file=sys.stderr)
+    if r.returncode: sys.exit('link failed')
+    subprocess.run([str(SIZE), str(elf)], check=True)
+    syms = subprocess.run([str(NM), str(elf)], check=True, capture_output=True, text=True).stdout
+    (BUILD / 'osc.sym').write_text(syms)
+    sym = {p[2]: int(p[0], 16) for p in (l.split() for l in syms.splitlines()) if len(p) == 3}
+
+    p1, p2, p3 = (BUILD / f'part{n}.bin' for n in (1, 2, 3))
+    subprocess.run([str(OBJCOPY), '-O', 'binary', '-R', '.part2', '-R', '.part3', str(elf), str(p1)], check=True)
+    subprocess.run([str(OBJCOPY), '-O', 'binary', '-j', '.part2', str(elf), str(p2)], check=True)
+    subprocess.run([str(OBJCOPY), '-O', 'binary', '-j', '.part3', str(elf), str(p3)], check=True)
+    image, part2, part3 = bytearray(p1.read_bytes()), p2.read_bytes(), p3.read_bytes()
+    start2, end2, start3, end3 = (sym[n] for n in ('_part2_start', '_part2_end', '_part3_start', '_part3_end'))
+    if start3 != BASE3 or end3 > END3 or len(part3) != end3 - start3: sys.exit(f'part 3 at {start3:#x}..{end3:#x}, {len(part3)} bytes')
+    if start2 != BASE2 or end2 > END2 or len(part2) != end2 - start2: sys.exit(f'part 2 at {start2:#x}..{end2:#x}, {len(part2)} bytes')
+    crc = zlib.crc32(part2 + part3)
+    info = sym['part2_info'] - BASE1
+    if struct.unpack_from('<IIIII', image, info) != (P2_MAGIC, start2, end2, start3, end3): sys.exit('part2_info not where the symbol says')
+    struct.pack_into('<I', image, info + 20, crc)
+    p1.write_bytes(image)                       # as installed: with the CRC
+
+    sp, reset = struct.unpack_from('<II', image)
+    if not 0x20000000 < sp <= ram: sys.exit(f'stack pointer {sp:#x} outside the RAM')
+    if not (BASE1 < reset < BASE1 + len(image) and reset & 1): sys.exit(f'reset vector {reset:#x} outside the image')
+    if image[5] != 0x11: sys.exit(f'reset vector {reset:#x}: second byte must be 0x11 for the ZTK checksum table')
+    used = len(image)
+    if used > MAX1: sys.exit(f'part 1 is {used} bytes: the bootloader installs at most {MAX1}; move objects to .part2 in link.ld')
+    image = bytes(image) + bytes([0xFF]) * (-used % 2048)
+    model = ztk.ModelProfile('702S', KEY)
+    while True:
+        packed = ztk.ZtkContainer.pack(image, model)
+        size, checksum, key = struct.unpack_from('<II8s', packed)
+        if checksum & 0xFFFF: break
+        if len(image) + 2048 > MAX1: sys.exit('checksum 0 and no room for one more page')
+        image += bytes([0xFF]) * 2048           # a checksum of 0 is avoided: one more page moves it
+    plain = ztk.ZtkCipher(key).decrypt_ecb(packed[16:])
+    if key != KEY or size != len(packed) - 16 or plain[:len(image)] != image or ztk.ZtkChecksum.compute(plain) != checksum:
+        sys.exit('packed file does not unpack to the image')
+    out = BUILD / '702S-OPENOSC.ZTK'
+    # Parts 2 and 3 behind it, as blocks on 512-byte borders (src/loader.h): the bootloader reads `size` bytes and no more.
+    rest = part2 + part3
+    count = -(-len(rest) // BLOCK_DATA)
+    if size % 2048: sys.exit('the image is not whole pages: the bootloader would read into the tail')
+    tail = b''.join(struct.pack('<IIHH', BLOCK_MAGIC, crc, i, count) + rest[i * BLOCK_DATA:(i + 1) * BLOCK_DATA].ljust(BLOCK_DATA, b'\xff') for i in range(count))
+    out.write_bytes(packed + bytes(-len(packed) % 512) + tail)
+    print(f'part 1: {used} of {MAX1} bytes, reset {reset:#010x}, stack {sp:#010x}')
+    print(f'part 2: {len(part2)} of {END2 - BASE2} bytes')
+    print(f'part 3: {len(part3)} of {END3 - BASE3} bytes, crc of both {crc:08x}; zero-wait code ends at {sym["_hot_end"]:#x}')
+    print(f'RAM: {sym["end"] - 0x20000000} of {0x37F00} bytes before heap and stack')
+    print(f'{out}  sha256 {hashlib.sha256(packed).hexdigest()[:16]}')
+
+
+if __name__ == '__main__':
+    main()

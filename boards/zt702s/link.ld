@@ -1,0 +1,78 @@
+/* OpenOSC on the XE-702S (AT32F403AVGT7), an image in three parts.
+   Part 1: 0x08001000, at most 512 KiB: what the factory bootloader installs from a .ZTK file. It holds the
+   start-up code, the loader and every driver the loader uses, so it runs alone.
+   Part 2: 0x08081000 up to the bootloader's own code at 0x080C0000 (252 KiB): written by the loader in part 1
+   from the tail of the update file (src/loader.c).
+   Part 3: 0x080D2000 up to the calibration at 0x080FF000 (180 KiB), behind the bootloader: empty in the stock
+   device, written by the loader from the same file.
+   Nothing the loader or the start-up code calls may be listed in .part2 or .part3.
+   RAM: the 224 KiB this device is set to (EOPB0 = 0x00), less the top 256 bytes with the bootloader's
+   hand-over words (0x20037FD0). */
+MEMORY
+{
+  FLASH1 (rx)  : ORIGIN = 0x08001000, LENGTH = 512K
+  FLASH2 (rx)  : ORIGIN = 0x08081000, LENGTH = 0x3F000
+  FLASH3 (rx)  : ORIGIN = 0x080D2000, LENGTH = 0x2D000
+  RAM    (rwx) : ORIGIN = 0x20000000, LENGTH = 0x37F00
+}
+
+_estack = ORIGIN(RAM) + LENGTH(RAM);
+_stack_size = 0x2E00;
+ENTRY(Reset_Handler)
+
+SECTIONS
+{
+  /* Reset_Handler directly after the 0x130-byte vector table: its address is 0x080011xx, which the
+     ZTK checksum needs (table index = second byte of the reset vector, 0x11 as in the stock image). */
+  .isr_vector : { KEEP(*(.isr_vector)) KEEP(*(.text.reset)) . = ALIGN(4); KEEP(*(.part2_info)) } > FLASH1
+
+  /* The first 128 KiB of the flash run without wait states (224 KiB of RAM set): hot.ld (build.py makes it) has what runs most. */
+  .hot : {
+    INCLUDE hot.ld
+    *libgcc.a:*(.text*) *(.text.arm_*)
+    *(.rodata.lv_* .rodata._ZN7openosc4plot* .rodata._ZN7openosc5scope*)
+    *(.text.DMA* .text.EXINT* .text.TMR*)
+    *(.text.lv_draw* .text.*blend* .text.lv_area* .text.lv_color* .text.lv_font* .text.draw_* .text.execute* .text.lv_text*)
+    *(.text._ZN7openosc4plot* .text._ZNK7openosc4plot* .text._ZN7openosc5scope* .text._ZNK7openosc5scope* .text._ZN7openosc14WaveformWidget*)
+    *libm_nano.a:*(.text*)
+    . = ALIGN(4);
+    _hot_end = .;
+  } > FLASH1
+
+  .part2 : {
+    _part2_start = .;
+    */fonts/*.o(.text* .rodata*)
+    *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding*)
+    . = ALIGN(4);
+    _part2_end = .;
+  } > FLASH2
+  .part3 : {
+    _part3_start = .;
+    *(.text._ZN7openosc21ApplicationController* .text._ZNK7openosc21ApplicationController*)
+    *(.text._ZN7openosc4scpi* .text._ZNK7openosc4scpi* .text._ZN7openosc17InstrumentBackend* .text._ZNK7openosc17InstrumentBackend*)
+    *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion* .text._ZN7openosc12SettingPaths* .text._ZN7openosc8MenuRows*)
+    *(.text._ZN7openosc11calibration* .text._ZNK7openosc11calibration*)
+    *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore* .text._ZN7openosc9ThemeJson*)
+    . = ALIGN(4);
+    _part3_end = .;
+  } > FLASH3
+
+  .text : {
+    *(.text*) *(.rodata*)
+    . = ALIGN(4);
+    KEEP(*(.init)) KEEP(*(.fini))
+    __preinit_array_start = .; KEEP(*(.preinit_array*)) __preinit_array_end = .;
+    __init_array_start = .; KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array*)) __init_array_end = .;
+    __fini_array_start = .; KEEP(*(.fini_array*)) __fini_array_end = .;
+    . = ALIGN(4);
+  } > FLASH1
+  .ARM.exidx : { __exidx_start = .; *(.ARM.exidx*) __exidx_end = .; } > FLASH1
+  _sidata = LOADADDR(.data);
+  .data : { _sdata = .; *(.data*) . = ALIGN(4); _edata = .; } > RAM AT > FLASH1
+  .bss (NOLOAD) : { _sbss = .; *(.bss*) *(COMMON) *(.scope_plot .decode_workspace .settings_workspace .scpi_measure .dmm_log) . = ALIGN(8); _ebss = .; } > RAM
+  /* What is left is newlib's heap (small: LVGL has its own) below the stack. */
+  . = ALIGN(8); end = .; PROVIDE(_end = .);
+  _heap_limit = _estack - _stack_size;
+  ASSERT(end + 0x400 <= _heap_limit, "RAM is full")
+  /DISCARD/ : { *(.eh_frame*) }
+}

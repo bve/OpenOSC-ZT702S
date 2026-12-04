@@ -13,6 +13,8 @@
 
 Open-source firmware for the **ZT703S** and **ZT706S** handheld oscilloscope multimeters.
 
+> **This fork adds the one-channel ZT-702S / XE-702S:** see [boards/zt702s](boards/zt702s/README.md).
+
 OpenOSC replaces the stock application with its own oscilloscope, multimeter and signal generator
 firmware. It also adds a small Recovery bootloader that updates the firmware from a USB drive.
 

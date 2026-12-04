@@ -1,0 +1,18 @@
+platform/battery_monitor.cpp platform/board.cpp platform/clocks.cpp platform/control_latch.cpp platform/dma_memory.cpp
+platform/input.cpp platform/interrupts.cpp platform/mcu_temperature.cpp platform/power.cpp platform/recovery_request.cpp
+platform/usb_core.cpp platform/usb_trace.cpp platform/watchdog.cpp
+ui/lvgl_display.cpp
+storage/spi_bus.cpp storage/spi_dma.cpp storage/nor_io.cpp storage/nor_probe.cpp
+acquisition/adc_clock.cpp acquisition/arena.cpp acquisition/capture.cpp acquisition/trigger_capture.cpp acquisition/timing.cpp
+acquisition/trigger_gate.cpp acquisition/frontend.cpp acquisition/history_copy.cpp acquisition/pulse_counters.cpp
+acquisition/store.cpp acquisition/store_linear.cpp acquisition/rolling.cpp acquisition/rolling_capture.cpp
+calibration/record.cpp calibration/scope_scale.cpp
+measurement/dmm/uart_dma.cpp
+generator/output.cpp generator/module_output.cpp generator/module_link.cpp
+application/main.cpp
+measurement/dmm/serial_output.cpp application/companion/uart.cpp
+application/firmware_upload.cpp screenshot/preview_memory.cpp
+application/bode.cpp application/bode_csv_file.cpp application/awg_files.cpp application/instruments/awg_keys.cpp
+application/remote/arbitrary.cpp
+scpi/arbitrary.cpp ui/components/bode_view.cpp
+ui/external_fonts/external_fonts.cpp ui/external_fonts/glyph_cache.cpp
