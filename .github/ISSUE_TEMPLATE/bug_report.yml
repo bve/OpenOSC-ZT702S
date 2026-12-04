@@ -33,6 +33,7 @@ body:
       options:
         - ZT703S
         - ZT706S
+        - ZT702S
     validations:
       required: true
   - type: input

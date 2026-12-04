@@ -5,7 +5,7 @@ a one-channel handheld oscilloscope and multimeter. It keeps OpenOSC's screens, 
 drivers below them are new, because the hardware is not that of the ZT703S: an AT32F403AVGT7 (Cortex-M4F, 240 MHz, 224 KB
 RAM, 1 MB flash) in place of the STM32H7B0.
 
-It is unofficial: neither the OpenOSC project nor the manufacturer is responsible for it.
+It is not affiliated with or endorsed by the manufacturer.
 
 | | |
 | --- | --- |

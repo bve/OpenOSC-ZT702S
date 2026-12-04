@@ -1,0 +1,25 @@
+# OpenOSC for the ZT-702S
+
+Open-source firmware for the **ZOYI/Zotek ZT-702S**, a one-channel handheld oscilloscope and multimeter. It is also sold as the **XEAST XE-702S**.
+
+This is a port of [OpenOSC](https://github.com/bve/OpenOSC), with the same screens, menus, settings and SCPI commands. The drivers are new, because the ZT-702S has a different microcontroller (AT32F403AVGT7). For the ZT703S and ZT706S, use [bve/OpenOSC](https://github.com/bve/OpenOSC).
+
+| | |
+| --- | --- |
+| ![Scope](../boards/zt702s/images/scope.png) | ![Multimeter](../boards/zt702s/images/multimeter.png) |
+| ![Generator](../boards/zt702s/images/generator.png) | ![Settings](../boards/zt702s/images/settings.png) |
+
+> [!WARNING]
+> You install this at your own risk. So far it has been tested on **one** device, an XE-702S that came with stock firmware 1.03.51.
+
+- **[Install, and go back to the stock firmware](../boards/zt702s/README.md#install)**
+- [Keys](../boards/zt702s/README.md#keys)
+- [What it has and what it has not](../boards/zt702s/README.md#what-it-has-and-what-it-has-not)
+- [Wireless Module](../boards/zt702s/README.md#wireless-module)
+- [Build](../boards/zt702s/README.md#build): `pio run -e zt702s_firmware`
+- [Take over a newer OpenOSC](../boards/zt702s/README.md#taking-over-a-newer-openosc)
+- [Origin and licences](../boards/zt702s/README.md#origin-and-licences): GPL-3.0
+
+The [OpenOSC wiki](https://github.com/bve/OpenOSC/wiki) explains the instruments and the SCPI commands. It describes the two-channel devices, so not everything there applies here.
+
+The rest of this repository is OpenOSC's own source with its history, so that new versions can be merged. Its README is [here](../README.md).
