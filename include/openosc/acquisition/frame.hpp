@@ -6,6 +6,7 @@
 
 namespace openosc::scope {
 enum class Channel : uint8_t { Ch1, Ch2 };
+constexpr unsigned InputLanes = OPENOSC_BOARD == 702 ? 1 : 2; // The inputs work memory is kept for: the ZT702S has CH1 alone.
 // FourBanks: lane i of the capture holds points 4n+i as 16-bit words, CH1 low byte, CH2 high.
 // FourByteBanks: the same lanes as byte arrays of the one enabled channel (8-bit capture).
 // InterleavedCh1 (ZT706S; ZT703S with Interleave CH1 on): CH1 alone through both ADCs clocked in opposite phase; word w (in the
@@ -100,6 +101,12 @@ struct FrameMetadata {
 // InterleavedCh1, two points a word) is ahbWords + historyWords; chronological lane
 // word t lies at ring offset t mod ring/4, in the capture ring at t mod ahbWords while it is one of
 // the newest ahbWords, else in the history at t mod historyWords. Frozen with the record.
+#if OPENOSC_BOARD == 702
+// One ADC, one DMA lane: every record lies in consecutive bytes of bank 0, whatever its layout says.
+inline constexpr bool ContiguousBytes = true;
+#else
+inline constexpr bool ContiguousBytes = false;
+#endif
 struct SplitHistory {
     const uint16_t *older[4]{};
     uint32_t ahbWords = 0, historyWords = 0;
@@ -145,13 +152,14 @@ public:
     FrameView withInterleaveMatch(const InterleaveMatch *match) const;
     FrameView slice(uint32_t first,uint32_t count) const;
     const uint16_t *bank(unsigned index) const { return index < 4 ? banks_[index] : nullptr; }
+    const uint8_t *bytes() const { return reinterpret_cast<const uint8_t *>(banks_[0]); } // ContiguousBytes.
     const SplitHistory &split() const { return split_; }
     Cursor cursor(Channel channel, uint32_t first = 0) const &;
     Cursor cursor(Channel channel, uint32_t first = 0) const && = delete;
     // Both channels share each 16-bit word (CH1 low byte, CH2 high byte): Linear and FourBanks
     // records, split or not, with both channels enabled. PairCursor then reads every word once.
     bool pairs() const {
-        return valid_ && metadata_.channels[0].enabled && metadata_.channels[1].enabled &&
+        return !ContiguousBytes && valid_ && metadata_.channels[0].enabled && metadata_.channels[1].enabled &&
                (metadata_.layout == Layout::Linear || metadata_.layout == Layout::FourBanks);
     }
     PairCursor pairCursor(uint32_t first = 0) const &;
@@ -171,6 +179,7 @@ private:
     uint8_t byteAt(unsigned channel, size_t index) const;
     // The byte as captured at a ring position (InterleavedCh1: even HIGH, odd LOW of word position/2).
     __attribute__((always_inline)) uint8_t byteAtPosition(unsigned channel, uint32_t position) const {
+        if constexpr (ContiguousBytes) return bytes()[position];
         if (metadata_.layout == Layout::FourByteBanks)
             return reinterpret_cast<const uint8_t *>(banks_[position & 3])[position >> 2];
         if (metadata_.layout == Layout::InterleavedCh1) {
@@ -226,7 +235,7 @@ class FrameView::Cursor {
 public:
     __attribute__((always_inline)) bool next(int16_t &output) {
         if (!remaining_) return false;
-        if (__builtin_expect(frame_.metadata_.interleaveMatch && !(position_ & 1), 0))
+        if (__builtin_expect(!ContiguousBytes && frame_.metadata_.interleaveMatch && !(position_ & 1), 0))
             output = frame_.matchedCode(index_, position_);
         else {
             const uint8_t raw = frame_.byteAtPosition(channel_, position_);
@@ -244,6 +253,10 @@ public:
     template <class F> __attribute__((always_inline)) uint32_t run(uint32_t n, F &&f) {
         if (n > remaining_) n = remaining_;
         const auto &m = frame_.metadata_;
+        if constexpr (ContiguousBytes) {
+            loop(n, f, [bytes = frame_.bytes()](uint32_t p) __attribute__((always_inline)) { return bytes[p]; });
+            return n;
+        }
         if (m.interleaveMatch) {
             int16_t code = 0;
             for (uint32_t k = 0; k < n; ++k) { next(code); f(code); }

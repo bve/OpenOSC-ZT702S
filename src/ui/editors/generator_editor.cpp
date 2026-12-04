@@ -11,11 +11,20 @@ using Caps = generator::Capabilities;
 using Row = GeneratorEditor::Row;
 constexpr Row DacWaveRows[] = {Row::Shape, Row::Duty, Row::Level, Row::Frequency, Row::File};
 constexpr Row ModuleWaveRows[] = {Row::Shape, Row::Duty, Row::Amplitude, Row::Frequency, Row::File};
+#if OPENOSC_BOARD == 702 // A square on a logic level.
+constexpr Row WaveRows[] = {Row::Shape, Row::Duty, Row::Preset, Row::Frequency};
+constexpr unsigned WaveCount = sizeof WaveRows / sizeof *WaveRows;
+#else
 constexpr const Row *WaveRows = Caps::Levels ? DacWaveRows : ModuleWaveRows;
 constexpr unsigned WaveCount = Caps::Levels ? sizeof DacWaveRows / sizeof *DacWaveRows : sizeof ModuleWaveRows / sizeof *ModuleWaveRows;
+#endif
 // Layout last: the screen's block order (GENERATOR LAYOUT), not a setting of the output.
 constexpr Row DacParameters[] = {Row::Duty, Row::Level, Row::Drive, Row::MinimumCode, Row::MaximumCode, Row::Preset, Row::Frequency, Row::Layout};
+#if OPENOSC_BOARD == 702
+constexpr Row ModuleParameters[] = {Row::Duty, Row::Preset, Row::Frequency, Row::Layout};
+#else
 constexpr Row ModuleParameters[] = {Row::Duty, Row::Amplitude, Row::Preset, Row::Frequency, Row::Layout};
+#endif
 constexpr auto Presets = GeneratorEditor::Presets;
 constexpr unsigned PresetCount = GeneratorEditor::PresetCount;
 // The reference has a place only where main OUTPUT had one: the ZT703S DAC/PWM jack.
@@ -35,7 +44,9 @@ PropertyKind GeneratorEditor::kind(unsigned index) const {
     switch (row(index)) {
     case Row::Level: return draft_.settings.arbitrary() && wave_ ? PropertyKind::Info : PropertyKind::Choice; // AWG: the waveform's codes.
     case Row::Amplitude: return draft_.settings.arbitrary() && wave_ ? PropertyKind::Info : PropertyKind::Number;
-    case Row::Shape: case Row::Preset: return PropertyKind::Choice;
+    case Row::Shape: if (OPENOSC_BOARD == 702) return PropertyKind::Info; // The square alone.
+        return PropertyKind::Choice;
+    case Row::Preset: return PropertyKind::Choice;
     case Row::File: return PropertyKind::Action; // MENU opens the AWG file list.
     case Row::Drive: return drives(draft_.settings) ? PropertyKind::Choice : PropertyKind::Info;
     case Row::Duty: return Caps::duty(draft_.settings.shape) ? PropertyKind::Number : PropertyKind::Info;
@@ -153,6 +164,7 @@ void GeneratorEditor::adjust(unsigned index, int direction) {
 void GeneratorEditor::value(unsigned index, char *output, size_t capacity) const {
     char requested[24], maximum[24];
     switch (row(index)) {
+    case Row::Shape: optionName(index, unsigned(draft_.settings.shape), output, capacity); return;
     case Row::Level:
         if (wave_ && draft_.settings.arbitrary()) { i18n::copy(output, capacity, TextId::DacCodesRange); return; }
         PropertyList::value(index, output, capacity);

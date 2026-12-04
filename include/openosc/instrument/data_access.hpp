@@ -215,6 +215,7 @@ class DataAccess : private calibration::ZeroInstrument, private generator::BusCl
     // to repeat. A counter stop (calibration, clock change, another view) returns CH1 to its gate; the
     // choice stays. HOLD leaves the counters running.
     void timeScopeCounter(bool timed) { counters_.timed(timed); }
+    bool timingScopeCounter() const { return counters_.timing(); } // Edges are being stamped with the core's cycle counter.
     // hardware: the offset PWM itself (scope_pwm.json), else the software zero (scope_zero.json).
     bool calibrateZero(uint32_t now,bool hardware=false);
     // The gain of one channel and range against `referenceVolts` at its probe tip (scope_gain.json).

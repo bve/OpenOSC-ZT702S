@@ -8,18 +8,21 @@ namespace {
 // Lanczos kernel sums to one, so a constant input remains constant.
 struct SincTable {
     int32_t weights[65][8]{};
+#if OPENOSC_BOARD == 702
+    constexpr // In the flash.
+#endif
     SincTable() {
         constexpr double pi=3.14159265358979323846;
         for (unsigned phase=0; phase<=64; ++phase) {
-            double taps[8],sum=0;
+            double taps[8]{},sum=0;
             for (unsigned i=0; i<8; ++i) {
                 const double x=int(i)-3-phase/64.;
-                taps[i]=std::abs(x)<1e-12 ? 1 : std::sin(pi*x)*std::sin(pi*x/4)/(pi*pi*x*x/4);
+                taps[i]=x<1e-12 && x>-1e-12 ? 1 : __builtin_sin(pi*x)*__builtin_sin(pi*x/4)/(pi*pi*x*x/4);
                 sum+=taps[i];
             }
             int32_t total=0;
             for (unsigned i=0; i<8; ++i) {
-                weights[phase][i]=std::lround(taps[i]/sum*65536);
+                weights[phase][i]=__builtin_lround(taps[i]/sum*65536);
                 total+=weights[phase][i];
             }
             weights[phase][3]+=65536-total;
@@ -33,7 +36,11 @@ bool Source::interpolate(int64_t position,int32_t (&values)[3]) {
     if (!sample(first,values)) return false;
     if (!fraction) return true;
     if (options_.interpolation==Interpolation::Sinc && first>=3 && first+4<count_) {
+#if OPENOSC_BOARD == 702
+        static constexpr SincTable table;
+#else
         static const SincTable table;
+#endif
         const auto *weights=table.weights[(fraction+512)>>10];
         int64_t sums[3]{};
         for (unsigned i=0; i<8; ++i) {

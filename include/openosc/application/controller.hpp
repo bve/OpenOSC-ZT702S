@@ -124,6 +124,9 @@ private:
     void serviceImages(uint32_t now);
     void deleteImage(uint32_t now);
     void clearImages(uint32_t now);
+#if OPENOSC_BOARD == 702
+    void forgetBattery(uint32_t now) { battery_.forget(); leaveConfirmation(now); }
+#endif
     void closeImages();
     // Settings > Files & USB > Waveforms and Clear waveforms (GitHub #186, captures.cpp): the waveform
     // exports' list, one file's or every file's deletion. The catalog exists only while its list, its
@@ -275,6 +278,12 @@ private:
     void openMath();
     void syncCursorFocus();
     void openAnalyze(unsigned row);
+#if OPENOSC_BOARD == 702
+    // F1-F3 of the menus, empty upstream: what is otherwise behind a hold or deep in Analyze.
+    bool menuShortcuts(ui::SoftKeys &keys) const; // False: the panel has none.
+    bool menuShortcut(uint32_t keys, uint32_t now);
+    void nextSpectrum(uint32_t now);
+#endif
     void enterCursors(uint32_t now);
     void focusCursors(); // The Cursor card on its first line drawn, nothing changed or saved (GitHub #125).
     void showTrigger(const scope::FrameMetadata *shown);
@@ -297,7 +306,7 @@ private:
     // F1-F4 held to their long press on that screen (issues #95, #96): Probe, the F2 reset, 50 %, the
     // F4 shortcut. Once a stroke (KeyGestures). True when the screen took the holds.
     [[gnu::noinline]] bool scopeHoldKeys(uint32_t holds, uint32_t now);
-    void openChannel(unsigned row = ui::ChannelEditor::Channel);
+    void openChannel(unsigned row = ui::ChannelEditor::First);
     void openProbe(uint32_t now);    // F1 hold: the selected channel's Probe choices.
     void openShortcut(uint32_t now); // F4 hold: the saved destination's editor, nothing changed by opening it.
     bool resetView(uint32_t now);    // F2 hold: Home view or Reset zoom & pan; explicit, so RUN keeps it.
@@ -606,7 +615,7 @@ private:
     screenshot::ImageCatalog images_;
     screenshot::ImageReader imageReader_;
     FirmwareUpload upload_; // MMEM:UPL: a firmware image arriving over SCPI.
-    bool imageShowing_=false, imageFullSize_=false;
+    bool imageShowing_=false, imageFullSize_=false, viewed_=false;
     // DISP:DATA? streams the screen from the preview buffer under a lease ticket (ScreenLease).
     ScreenLease screenLease_;
     void startScreenshot(uint32_t now);

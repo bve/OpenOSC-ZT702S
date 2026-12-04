@@ -3,7 +3,19 @@
 #include "openosc/acquisition/spectrum.hpp"
 
 namespace openosc::plot {
-constexpr unsigned MaximumWidth = 320, MaximumHeight = 240, MaximumXYPoints = 640;
+constexpr unsigned MaximumWidth = 320, MaximumXYPoints = 640;
+#if OPENOSC_BOARD == 702
+constexpr unsigned MaximumHeight = 204; // What AcquisitionArena::PlaneBytes holds.
+#else
+constexpr unsigned MaximumHeight = 240;
+#endif
+// The four-bit persistence planes (a trail or a density a channel). A board with one input channel keeps
+// one: CH2 never draws there, and the one-bit infinite planes (CH1, CH2, Math) fit in it.
+#if OPENOSC_BOARD == 702
+constexpr unsigned FinitePlanes = 1;
+#else
+constexpr unsigned FinitePlanes = 2;
+#endif
 constexpr int16_t Missing = -32768;
 constexpr uint16_t InfinitePersistence=65535;
 enum class Mode : uint8_t { Time, XY, Spectrum, SpectrumOverlay };
@@ -78,7 +90,7 @@ inline int cursorPixel(unsigned permille, int span) { return int((int64_t(permil
 struct CounterOptions {
     uint8_t source = 0, average = 1;
     int16_t ppm = 0;
-    uint8_t estimate = 0, timed = 0;
+    uint8_t estimate = 0, timed = OPENOSC_BOARD == 702; // There the gate misses a count in a second: 2 % at 50 Hz.
     // GitHub #229: digits after the decimal point of the counter's frequency: Auto (0, the default and
     // every older theme: the digits its scatter supports) or 2 to 6. In the struct's padding after
     // `timed`: Options keeps its size.

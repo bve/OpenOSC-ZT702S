@@ -15,7 +15,9 @@ void ApplicationController::startScreenshot(uint32_t now) {
     lv_refr_now(nullptr);
     display_.settle(); // The frame just drawn is on screen: front() is it.
     auto *snapshot=screenshot::previewMemory();
+#if OPENOSC_BOARD != 702
     std::memcpy(snapshot,display_.frame(),BmpImage::PixelBytes);
+#endif
     if (!shots_.start(snapshot,data_.scopeArena())) {
         if (imageShowing_) loadImage(now);
         view_.notify(Tooltip::Critical, shots_.error(),now); return;

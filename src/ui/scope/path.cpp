@@ -1,6 +1,9 @@
 #include "openosc/ui/scope/painter.hpp"
 #include "src/draw/lv_draw_private.h"
 #include "src/draw/sw/lv_draw_sw.h"
+#if OPENOSC_BOARD == 702
+#include "direct_line.hpp"
+#endif
 
 namespace openosc::plot {
 namespace {
@@ -39,15 +42,27 @@ Path::Path(lv_draw_task_t *task, const lv_area_t &area, uint32_t color, Statisti
     task_ = task;
     descriptor_.base.layer = layer_;
 }
+void Path::lines() {
+    descriptor_.points = points_;
+    descriptor_.point_cnt = descriptor_.width == 1 && descriptor_.opa == LV_OPA_COVER
+        ? joinHorizontal(points_, count_) : count_;
+    if (task_)
+        lv_draw_line_iterate(task_, &descriptor_, lv_draw_sw_line);
+    else
+        lv_draw_line(layer_, &descriptor_);
+}
 void Path::flush(bool keep) {
     if (count_ >= 2) {
-        descriptor_.points = points_;
-        descriptor_.point_cnt = descriptor_.width == 1 && descriptor_.opa == LV_OPA_COVER
-            ? joinHorizontal(points_, count_) : count_;
-        if (task_)
-            lv_draw_line_iterate(task_, &descriptor_, lv_draw_sw_line);
-        else
-            lv_draw_line(layer_, &descriptor_);
+#if OPENOSC_BOARD == 702
+        DirectLine direct;
+        if (descriptor_.width == 1 && descriptor_.opa == LV_OPA_COVER && direct.begin(layer_, task_, descriptor_.color)) {
+            for (unsigned i = 1; i < count_; ++i) {
+                const auto &a = points_[i - 1], &b = points_[i];
+                if (a.x != LV_DRAW_LINE_POINT_NONE && b.x != LV_DRAW_LINE_POINT_NONE) direct.draw(int(a.x), int(a.y), int(b.x), int(b.y));
+            }
+        } else
+#endif
+            lines();
         ++statistics_.drawBatches;
     }
     if (keep && count_) {

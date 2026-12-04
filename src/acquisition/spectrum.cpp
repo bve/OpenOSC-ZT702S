@@ -4,6 +4,9 @@
 #include <cmath>
 #include <type_traits>
 #include "arm_math.h"
+#if OPENOSC_BOARD == 702
+#include "openosc/platform/scratch.hpp"
+#endif
 
 namespace openosc::scope {
 namespace {
@@ -96,9 +99,15 @@ void Spectrum::window(SpectrumStorage &s,unsigned count,SpectrumWindow type) {
     if (s.windowCount==count && s.cachedWindow==type) return;
     s.windowCount=count; s.cachedWindow=type; s.weightSum=0;
     for (unsigned i=0;i<count;++i) {
+#if OPENOSC_BOARD == 702 // No double unit, and the weights are made again whenever the Scratch was used.
+        const float angle=float(2*Pi)*i/(count-1);
+        const float weight=type==SpectrumWindow::Rectangular ? 1 : type==SpectrumWindow::Hann ? .5f-.5f*std::cos(angle) :
+            type==SpectrumWindow::Hamming ? .54f-.46f*std::cos(angle) : .42f-.5f*std::cos(angle)+.08f*std::cos(2*angle);
+#else
         const double angle=2*Pi*i/(count-1);
         const float weight=type==SpectrumWindow::Rectangular ? 1 : type==SpectrumWindow::Hann ? .5-.5*std::cos(angle) :
             type==SpectrumWindow::Hamming ? .54-.46*std::cos(angle) : .42-.5*std::cos(angle)+.08*std::cos(2*angle);
+#endif
         s.weights[i]=weight; s.weightSum+=weight;
     }
     for (unsigned k=0;k<3;++k) { // Rotating by e^(-2 pi i k/count) a sample.
@@ -127,6 +136,13 @@ bool Spectrum::calculate(SpectrumStorage &s,const FrameView &frame,const Spectru
     unsigned count=SpectrumStorage::Capacity;
     while (count>metadata.samples) count>>=1;
     if (count<SpectrumStorage::MinimumCount) return false;
+#if OPENOSC_BOARD == 702
+    static_assert(3*SpectrumStorage::Capacity*sizeof(float)<=Scratch::Bytes);
+    if (!Scratch::enter(Scratch::Owner::Spectrum)) s.windowCount=0; // The window's weights are gone.
+    s.real=reinterpret_cast<float *>(Scratch::memory());
+    s.imaginary=s.real+SpectrumStorage::Capacity;
+    s.weights=s.imaginary+SpectrumStorage::Capacity;
+#endif
     window(s,count,options.window);
     // Spanning the whole record gives the resolution its time window allows; the
     // CIC filter keeps content above the reduced Nyquist from folding back.

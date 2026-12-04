@@ -11,7 +11,13 @@ namespace openosc::scope {
 class AdcBusGlitch {
 public:
     static constexpr int NearZero=8;
-    __attribute__((always_inline)) static constexpr bool suspect(uint8_t code) { return code==0x7F || code==0x3F; }
+    __attribute__((always_inline)) static constexpr bool suspect(uint8_t code) {
+#if OPENOSC_BOARD == 702
+        return (void)code, false; // Its ADC is read by the DMA at the same clock edge each time: no such codes seen.
+#else
+        return code==0x7F || code==0x3F;
+#endif
+    }
     // Either byte of a 16-bit capture word (CH1 low, CH2 high) may be suspect: the zero-byte test
     // of (code|0x40)^0x7F. The upper two bytes of the zero-extended word give 0x3F, never zero; a
     // borrow reaches a higher byte only from a real zero below, so no suspect byte is missed. A flag

@@ -24,6 +24,7 @@ struct ScopeRequest {
     // The one channel switch for every caller (panel, SCPI, settings): the record budget stays the
     // same total, the last channel on stays on, and the trigger moves to a channel that remains.
     bool setChannel(unsigned channel, bool on) {
+        if (OPENOSC_BOARD == 702 && channel) return !on; // One channel.
         if (channel > 1 || (!on && frontend.enabled[channel] && !frontend.enabled[channel ^ 1])) return false;
         frontend.enabled[channel] = on;
         followChannels();

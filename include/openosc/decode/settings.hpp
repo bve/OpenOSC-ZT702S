@@ -82,7 +82,7 @@ struct CanSettings {
 enum class Rs485Source : uint8_t { Difference, Receiver, Count };
 struct Rs485Settings {
     int32_t thresholdMv = 0; // CH1 - CH2 at the probe tips.
-    Rs485Source source = Rs485Source::Difference;
+    Rs485Source source = OPENOSC_BOARD == 702 ? Rs485Source::Receiver : Rs485Source::Difference;
     uint8_t inverted = 0;
     bool operator==(const Rs485Settings &o) const { return thresholdMv == o.thresholdMv && source == o.source && inverted == o.inverted; }
 };
@@ -123,7 +123,20 @@ struct Settings {
     bool operator!=(const Settings &o) const { return !(*this == o); }
 };
 struct Protocols {
-    static bool available(Protocol protocol) { return protocol != Protocol::Off && protocol < Protocol::Count; }
+    // The protocols offered, after Off: with one channel not those of two lines.
+#if OPENOSC_BOARD == 702
+    static constexpr Protocol Offered[] = {Protocol::Off, Protocol::Uart, Protocol::Lin, Protocol::Can, Protocol::Rs232, Protocol::Rs485,
+                                           Protocol::Dmx512, Protocol::OneWire, Protocol::Modbus, Protocol::Ws2812, Protocol::Ir};
+#else
+    static constexpr Protocol Offered[] = {Protocol::Off, Protocol::Uart, Protocol::I2c, Protocol::Spi, Protocol::Lin, Protocol::Can, Protocol::Rs232,
+                                           Protocol::Rs485, Protocol::Dmx512, Protocol::OneWire, Protocol::Modbus, Protocol::Ws2812, Protocol::Ir, Protocol::Mdio};
+#endif
+    static constexpr unsigned OfferedCount = sizeof Offered / sizeof *Offered;
+    static unsigned offeredIndex(Protocol protocol) {
+        for (unsigned i = 0; i < OfferedCount; ++i) if (Offered[i] == protocol) return i;
+        return OfferedCount;
+    }
+    static bool available(Protocol protocol) { return protocol != Protocol::Off && offeredIndex(protocol) < OfferedCount; }
     // The protocols framed by UartSettings (baud, data bits, parity, stop bits, bit order) and UartDecoder.
     static bool uartFraming(Protocol protocol) { return protocol == Protocol::Uart || protocol == Protocol::Rs232 || protocol == Protocol::Rs485; }
     // The event family of a protocol (protocols::protocolOf of its events' kinds): 1 UART, RS-232 and

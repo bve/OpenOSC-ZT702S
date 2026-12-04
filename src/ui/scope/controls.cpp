@@ -68,14 +68,14 @@ void Controls::adjust(unsigned row, int direction, bool fine) {
         cursor.channel = channel;
         break;
     case View:
-        options.mode = Mode((unsigned(options.mode) + 4 + direction) % 4);
+        options.mode = viewMode((viewIndex(options.mode) + Views + direction) % Views);
         break;
     case FftWindow: options.spectrum.window=scope::SpectrumWindow((unsigned(options.spectrum.window)+4+direction)%4); break;
     case FftScale: options.spectrum.scale=scope::SpectrumScale((unsigned(options.spectrum.scale)+1)%2); break;
     case FftDc: options.spectrum.removeDc=!options.spectrum.removeDc; break;
     case FftFullRate: options.spectrum.fullRate=!options.spectrum.fullRate; break;
     case FftAverages: cycle(options.spectrum.averages, direction, averages); break;
-    case CounterSource: options.counter.source=uint8_t((options.counter.source+3+direction)%3); break;
+    case CounterSource: options.counter.source=uint8_t((options.counter.source+CounterSources+direction)%CounterSources); break;
     case CounterAverage: cycle(options.counter.average, direction, counterAverages); break;
     case CounterDecimals: cycle(options.counter.decimals, direction, counterDecimals); break;
     case CounterPpm: step(options.counter.ppm, direction, fine ? 1 : 10, -1000, 1000); break;

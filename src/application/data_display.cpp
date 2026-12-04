@@ -98,7 +98,12 @@ void ApplicationController::refreshSoftKeys() {
         else generator = {generatorEditor_.wave() ? Generator::Wave : Generator::Params, editing, nullptr};
         view_.softKeys(&view_.generatorKeys(generator));
         return;
-    } else if (panel_ != Panel::None) keys = Keys::list(editing);
+    } else if (panel_ != Panel::None) {
+        keys = Keys::list(editing);
+#if OPENOSC_BOARD == 702
+        menuShortcuts(keys);
+#endif
+    }
     else if (decoderScreen()) { // Plan §4.4: Protocol, View, Jump (HOLD only), back to the Scope or Detail back.
         static constexpr TextId views[] = {TextId::DecodeViewWave, TextId::DecodeViewSplit, TextId::MsgTable};
         const auto &d = prefs_.scope.decoder;
@@ -127,6 +132,7 @@ void ApplicationController::meterHoldWord(char *output, size_t capacity) const {
 // While the display waits on DMA2D (RenderIdle, no LVGL): the newest frame not yet shown, looked
 // at without being taken, has its columns reduced into the ColumnCache the projection then uses.
 void ApplicationController::prepareColumns() {
+#if OPENOSC_BOARD != 702 // One channel: there are no pairs to reduce.
     if (!rendering_ || state_.mode != MeasurementMode::Oscilloscope || panel_ != Panel::None || state_.settingsOpen || !uiReady_ ||
         data_.scopeHeld() || !view_.traceDrawn()) return;
     const auto &model = view_.waveform().model();
@@ -140,6 +146,7 @@ void ApplicationController::prepareColumns() {
         return;
     }
     plot::applicationColumns().prepare(ahead_.view(), model.options(), model.viewport().width, model.viewport().height);
+#endif
 }
 // Each entry to the Scope without a factory record asks once that the defaults be said; a notice already
 // on show (a boot message, another action's) is never replaced: this one follows when it has gone.

@@ -72,7 +72,7 @@ PropertyKind SettingsProperties::kind(unsigned row) const {
     case Action::GeneratorStartup: case Action::UsbController: case Action::Interleave:
     case Action::AutoKey: case Action::AutoOffset: case Action::ResetHold: case Action::ShortcutHold: case Action::MeterReadingSize: case Action::Language:
         return PropertyKind::Choice;
-    case Action::TooltipCritical: return PropertyKind::Info; // Always on: nothing to choose.
+    case Action::BatteryRunTime: case Action::TooltipCritical: return PropertyKind::Info; // Always on: nothing to choose.
     default: return tooltipRow(entry.action) ? PropertyKind::Choice : PropertyKind::Action;
     }
 }
@@ -207,6 +207,13 @@ void SettingsProperties::value(unsigned row, char *output, size_t capacity) cons
         break;
     }
     case Action::BatteryOffset: std::snprintf(output, capacity, prefs_.batteryOffsetMv ? "%+d mV" : "%d mV", int(prefs_.batteryOffsetMv)); break;
+#if OPENOSC_BOARD == 702
+    case Action::BatteryRunTime: {
+        const unsigned minutes = unsigned((batterySeconds_ + 30) / 60);
+        std::snprintf(output, capacity, "%u h %02u min, %u%% learned", minutes / 60, minutes % 60, batteryLearned_);
+        break;
+    }
+#endif
     case Action::RunProfile: { // What runs; the saved profile only where it differs (one that did not lock).
         const i18n::Integer saved{long(RunModes[prefs_.scope.runMode].coreHz / 1000000UL)};
         if (activeRunMode_ >= RunModeCount) i18n::format<TextId::RunProfileHsiSaved>(output, capacity, saved);

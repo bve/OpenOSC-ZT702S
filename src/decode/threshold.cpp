@@ -29,6 +29,7 @@ ThresholdCodes ThresholdCodes::of(const scope::ChannelMetadata &c, int32_t thres
     return codes;
 }
 bool DifferenceScale::of(const scope::FrameMetadata &m, DifferenceScale &out) {
+    if (scope::InputLanes < 2) return false;
     double perCode[2], widest = 0;
     for (unsigned c = 0; c < 2; ++c) {
         const auto &ch = m.channels[c];
@@ -43,7 +44,7 @@ bool DifferenceScale::of(const scope::FrameMetadata &m, DifferenceScale &out) {
     const double unit = std::ldexp(1.0, out.shift);
     for (unsigned c = 0; c < 2; ++c)
         for (int code = -128; code < 128; ++code)
-            out.units[c][uint8_t(code)] = int32_t(std::lround((code - m.channels[c].zeroCode) * perCode[c] / unit));
+            out.units[c][uint8_t(code) % Codes] = int32_t(std::lround((code - m.channels[c].zeroCode) * perCode[c] / unit));
     return true;
 }
 void ThresholdStream::reset(uint32_t minPulsePoints, uint8_t channel) {
@@ -91,10 +92,10 @@ void LevelRange::scan(const scope::FrameView &frame, uint32_t first, uint32_t n)
     int32_t lowest = lowest_, highest = highest_;
     if (difference_) {
         auto cursor = frame.pairCursor(first);
-        const auto &u = difference_->units;
+        const auto &scale = *difference_;
         int16_t a, b;
         for (uint32_t i = 0; i < n && cursor.next(a, b); ++i) {
-            const int32_t v = u[0][uint8_t(a)] - u[1][uint8_t(b)]; // Exact (DifferenceScale).
+            const int32_t v = scale.difference(a, b); // Exact (DifferenceScale).
             lowest = v < lowest ? v : lowest; highest = v > highest ? v : highest;
         }
     } else {
@@ -139,11 +140,11 @@ inline void ThresholdStream::feed(int32_t code, uint32_t index, Transition *out,
 unsigned ThresholdStream::scanDifference(const scope::FrameView &frame, uint32_t first, uint32_t n, Transition *out) {
     unsigned count = 0;
     auto cursor = frame.pairCursor(first);
-    const auto &u = difference_->units;
+    const auto &scale = *difference_;
     int16_t a, b;
     for (uint32_t index = first, end = first + n; index < end && cursor.next(a, b); ++index) {
         clipped_ += a == -128 || a == 127 || b == -128 || b == 127;
-        feed(u[0][uint8_t(a)] - u[1][uint8_t(b)], index, out, count); // |each| < 2^30: exact (DifferenceScale).
+        feed(scale.difference(a, b), index, out, count); // |each| < 2^30: exact (DifferenceScale).
     }
     return count;
 }

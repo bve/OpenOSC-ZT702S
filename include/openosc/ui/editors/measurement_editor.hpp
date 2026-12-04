@@ -11,7 +11,7 @@ public:
     const scope::ReadoutSelection &selection() const { return values_; }
     const char *title() const override { return tr(TextId::MeasurementsTitle); }
     static constexpr unsigned PerChannel = scope::ReadoutSelection::PerChannel;
-    static constexpr unsigned BasisRow = 2 * PerChannel;
+    static constexpr unsigned BasisRow = (OPENOSC_BOARD == 702 ? 1 : 2) * PerChannel;
     // Short window f/T (GitHub #171): Off, or f and T a window too short resolves from the counter.
     static constexpr unsigned ShortWindowRow = BasisRow + 1;
     unsigned options(unsigned row) const override { return row<BasisRow ? scope::Measurements::Count : row<=ShortWindowRow ? 2 : 0; }

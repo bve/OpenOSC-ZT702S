@@ -46,7 +46,7 @@ void PlotJson::encode(JsonObject root, const plot::Options &o) {
     auto counter=root.createNestedObject("counter");
     counter["source"]=o.counter.source; counter["average"]=o.counter.average; counter["ppm"]=o.counter.ppm;
     if (o.counter.estimate) counter["estimate"]=o.counter.estimate; // #172, #173: written only when on.
-    if (o.counter.timed) counter["timed"]=o.counter.timed;
+    if (o.counter.timed || plot::CounterOptions{}.timed) counter["timed"]=o.counter.timed;
     if (o.counter.decimals) counter["decimals"]=o.counter.decimals; // #229: written only when not Auto.
     auto channels = root.createNestedArray("channels");
     for (const auto &c : o.channels) {

@@ -1,3 +1,4 @@
+#include "openosc/screenshot/pixels.hpp"
 #include "openosc/screenshot/png.hpp"
 
 namespace openosc::screenshot {
@@ -22,8 +23,8 @@ bool PngEncoder::start(scope::AcquisitionArena &arena, const uint16_t *pixels) {
 }
 
 void PngEncoder::prepareRow() {
-    const auto *pixels=pixels_+row_*BitmapLayout::Width;
-    const auto *abovePixels=row_ ? pixels-BitmapLayout::Width : nullptr;
+    const auto *abovePixels=row_ ? frameRow(pixels_,row_-1) : nullptr;
+    const auto *pixels=frameRow(pixels_,row_);
     auto *line=stream_.scanline();
     // Choose Sub or Up by the sum of signed residual magnitudes. Compute and
     // keep one candidate in place, then replace it only if Sub wins.

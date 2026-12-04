@@ -48,7 +48,11 @@ private:
     uint64_t required_ = 0;
     bool busy_ = false, finishing_ = false, measuring_ = false;
     DataStatus status_ = DataStatus::NoData;
+#if OPENOSC_BOARD == 702
+    uint8_t buffer_[2048]{};
+#else
     uint8_t buffer_[4096]{};
+#endif
 };
 class DmmCsvLogger {
 public:

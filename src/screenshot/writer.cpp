@@ -1,4 +1,8 @@
+#if OPENOSC_BOARD == 702
+#include "openosc/platform/scratch.hpp"
+#endif
 #include "openosc/screenshot/writer.hpp"
+#include "openosc/screenshot/pixels.hpp"
 #include "openosc/i18n/text.hpp"
 #include "openosc/storage/directories.hpp"
 #include "openosc/storage/layout.hpp"
@@ -53,7 +57,9 @@ bool ScreenshotWriter::start(const uint16_t* frame, scope::AcquisitionArena &are
     if (!highestNumber(highest)) return fail(tr(TextId::MsgCannotCheckScreenshotName));
     constexpr uint32_t LastId = 99999;
     if (highest < LastId && nextId_ <= highest) nextId_ = highest + 1;
-    const unsigned long crc = Crc32::compute(frame, BmpImage::PixelBytes);
+    Crc32 pixels;
+    for (unsigned row = 0; row < BmpImage::Height; ++row) pixels.update(screenshot::frameRow(frame, row), BmpImage::Width * 2);
+    const unsigned long crc = pixels.value();
     for (uint32_t attempt = 0; attempt < LastId; ++attempt) {
         if (nextId_ > LastId) nextId_ = 1;
         const auto id = static_cast<unsigned long>(nextId_++);
@@ -77,7 +83,14 @@ void ScreenshotWriter::cancel() {
 void ScreenshotWriter::service() {
     if (!open_) return;
     size_t chunk=0;
-    if (!image_.service(buffer_,sizeof buffer_,chunk)) { fail(tr(TextId::MsgPngEncodingFailed)); return; }
+#if OPENOSC_BOARD == 702
+    Scratch::enter(Scratch::Owner::Screenshot);
+    uint8_t *const buffer_=Scratch::memory();
+    constexpr size_t BufferBytes=4096;
+#else
+    constexpr size_t BufferBytes=sizeof buffer_;
+#endif
+    if (!image_.service(buffer_,BufferBytes,chunk)) { fail(tr(TextId::MsgPngEncodingFailed)); return; }
     if (chunk>bytesLeft_) { fail(tr(TextId::CsvNotEnoughFreeSpace)); return; }
     if (chunk) {
         UINT written=0;

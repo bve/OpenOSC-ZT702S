@@ -139,6 +139,8 @@ private:
 class Session {
 public:
     bool accept(const uint8_t *packet, size_t bytes, uint64_t timestampUs, bool functionPending = false);
+    // A reading decoded by the board's own driver (ZT702S: another packet layout).
+    bool accept(Result candidate, uint64_t timestampUs, bool functionPending = false);
     bool hold(bool enabled);
     bool held() const { return userHold_ || latest_.packetHold; }
     bool userHeld() const { return userHold_; }

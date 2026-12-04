@@ -47,6 +47,12 @@ Result asTemperature(const Result &packet, const TemperatureSettings &settings, 
     const double shown = TemperatureUnits::display(celsius, unit, result.peerRelative);
     result.rawMagnitude = unsigned(std::lround(std::fabs(shown) * 10));
     Decimal::fixed(shown, result.decimals, result.mainText, sizeof result.mainText);
+#if OPENOSC_BOARD == 702 // The other unit as the second value, as the factory firmware shows it.
+    const char *other = TemperatureUnits::unit(!settings.fahrenheit);
+    Decimal::fixed(TemperatureUnits::display(celsius, other, result.peerRelative), 1, result.secondaryText, sizeof result.secondaryText - 4);
+    std::strcat(result.secondaryText, settings.fahrenheit ? " °C" : " °F");
+    result.secondary = {celsius, Quantity::Temperature, DataStatus::Ok};
+#endif
     return result;
 }
 }
@@ -188,10 +194,13 @@ bool Session::accept(const uint8_t *packet, size_t bytes, uint64_t timestampUs, 
         charge_.interrupt(); // A reading was lost: no interval across it.
         return false; // Nothing else changes.
     }
-    candidate.timestampUs = timestampUs;
-    candidate.sequence = ++sequence_;
     rawBytes_ = uint8_t(bytes < sizeof raw_ ? bytes : sizeof raw_);
     std::memcpy(raw_, packet, rawBytes_);
+    return accept(candidate, timestampUs, functionPending);
+}
+bool Session::accept(Result candidate, uint64_t timestampUs, bool functionPending) {
+    candidate.timestampUs = timestampUs;
+    candidate.sequence = ++sequence_;
     latest_ = candidate;
     trendClock(timestampUs); // The DMM's own HOLD starts or ends with this packet.
     // Keep the wire result for DMM command confirmation. The rest of the session works in the

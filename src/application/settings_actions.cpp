@@ -22,6 +22,9 @@ ui::SettingsProperties ApplicationController::settingsRows() const {
     const auto *clocked = data_.interleaveOffsetAtClock();
     rows.interleave({data_.interleaveBlockers(), data_.interleaveCalibrated(), clocked ? *clocked : 0.f,
                      data_.interleaveMeasurement().active()});
+#if OPENOSC_BOARD == 702
+    rows.battery(battery_.curve().fullSeconds(), battery_.curve().learnedPercent());
+#endif
     return rows;
 }
 void ApplicationController::closeSettings() {

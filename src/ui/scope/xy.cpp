@@ -7,7 +7,7 @@ bool Model::projectXY(const scope::FrameView &frame) {
     xyCount_ = 0;
     for (auto &trace : storage_.traces)
         trace.enabled = false;
-    if (!source.enabled(0) || !source.enabled(1))
+    if (OPENOSC_BOARD == 702 || !source.enabled(0) || !source.enabled(1))
         return true;
     const unsigned count =
         std::min<unsigned>(MaximumXYPoints, std::max<unsigned>(2, unsigned(viewport_.spanQ16 / 65536) + 1));

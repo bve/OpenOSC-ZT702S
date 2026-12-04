@@ -1,3 +1,4 @@
+#include "openosc/screenshot/pixels.hpp"
 #include "openosc/screenshot/png.hpp"
 #include <algorithm>
 #include <cstdlib>
@@ -96,11 +97,12 @@ bool PngReader::commitRow(uint8_t *previous, uint16_t *preview, bool fullSize) {
     const unsigned height=fullSize ? BitmapLayout::Height : BitmapLayout::PreviewHeight;
     if (previewRow_*BitmapLayout::Height/height==row_) {
         const unsigned width=fullSize ? BitmapLayout::Width : BitmapLayout::PreviewWidth;
-        auto *target=preview+previewRow_++*width;
+        auto *target=previewRow(preview,previewRow_,width);
         for (unsigned x=0; x<width; ++x) {
             const auto *pixel=line+(x*BitmapLayout::Width/width)*3;
             target[x]=uint16_t((pixel[0]>>3)<<11)|uint16_t((pixel[1]>>2)<<5)|(pixel[2]>>3);
         }
+        previewDone(previewRow_++,width);
     }
     std::memcpy(previous,line,png::RowBytes);
     ++row_;

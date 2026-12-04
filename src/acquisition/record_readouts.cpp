@@ -15,7 +15,7 @@ void RecordReadouts::start(const FrameView &frame, const ReadoutSelection &selec
     for (unsigned i = 0; i < 4; ++i) banks_[i] = frame.bank(i);
     position_ = 0; pass_ = Pass::Survey; done_ = 0; total_ = 0;
     bool shown = false, edges = false;
-    for (unsigned c = 0; c < 2; ++c) {
+    for (unsigned c = 0; c < InputLanes; ++c) {
         auto &lane = lanes_[c];
         lane = {};
         lane.shown = m.channels[c].enabled && selection.needs(c);
@@ -71,20 +71,20 @@ void RecordReadouts::Lane::column(const ColumnStats &stats, bool complete) {
 // thresholds, robust levels), SignalBands' columns: aligned to the record's start, the last one
 // ending with it. Nothing is read when no channel needs one (moments-only readouts).
 bool RecordReadouts::bands(const FrameView &frame, uint32_t n) {
-    if (!lanes_[0].needsBand && !lanes_[1].needsBand) return true;
+    if (!lanes_[0].needsBand && !lanes_[InputLanes - 1].needsBand) return true;
     for (uint32_t end = position_ + n, at = position_; at < end;) {
         const uint32_t k = std::min(end - at, SignalBands::Column - at % SignalBands::Column);
         const bool complete = (at + k) % SignalBands::Column == 0 || at + k == samples_;
         if (frame.pairs()) { // Both channels from one read of each word.
             ColumnStats stats[2];
             if (frame.pairCursor(at).column(k, stats) != k) return false;
-            for (unsigned c = 0; c < 2; ++c)
+            for (unsigned c = 0; c < InputLanes; ++c)
                 if (lanes_[c].needsBand) {
                     lanes_[c].column(stats[c], complete);
                     lanes_[c].levels.addColumn(frame, Channel(c), at / SignalBands::Column, at, at + k);
                 }
         } else {
-            for (unsigned c = 0; c < 2; ++c) {
+            for (unsigned c = 0; c < InputLanes; ++c) {
                 if (!lanes_[c].needsBand) continue;
                 ColumnStats stats;
                 if (frame.cursor(Channel(c), at).column(k, stats) != k) return false;
@@ -97,7 +97,7 @@ bool RecordReadouts::bands(const FrameView &frame, uint32_t n) {
     return true;
 }
 bool RecordReadouts::survey(const FrameView &frame, uint32_t n) {
-    for (unsigned c = 0; c < 2; ++c) {
+    for (unsigned c = 0; c < InputLanes; ++c) {
         if (!lanes_[c].shown) continue;
         dsp::Moments part;
         if (!RecordMoments::measure(frame, Channel(c), position_, n, part)) return false;
@@ -108,7 +108,7 @@ bool RecordReadouts::survey(const FrameView &frame, uint32_t n) {
 // The edge pass (or the confirming one) of [position, position + n), in the scanners' columns.
 bool RecordReadouts::walk(const FrameView &frame, uint32_t n) {
     EdgeScanner *scanners[2] = {};
-    for (unsigned c = 0; c < 2; ++c) {
+    for (unsigned c = 0; c < InputLanes; ++c) {
         auto &lane = lanes_[c];
         if (pass_ == Pass::Edges ? lane.edges.active() : lane.confirming) scanners[c] = &lane.edges;
     }
@@ -142,7 +142,7 @@ void RecordReadouts::surveyed() {
     for (const auto &lane : lanes_)
         if (lane.needsEdges && !lane.edges.active()) total_ -= ToneEstimate::cost(samples_); // A flat band: no tone either.
     if (edges) pass_ = Pass::Edges;
-    else if (lanes_[0].needsEdges || lanes_[1].needsEdges) total_ -= 2 * samples_; // The edge and confirming passes a flat band skips.
+    else if (lanes_[0].needsEdges || lanes_[InputLanes - 1].needsEdges) total_ -= 2 * samples_; // The edge and confirming passes a flat band skips.
 }
 bool RecordReadouts::edged() {
     const double rate = metadata_.samplesPerSecond.value();
@@ -160,7 +160,7 @@ bool RecordReadouts::edged() {
     return toning;
 }
 bool RecordReadouts::tones(const FrameView &frame, uint32_t &budget) {
-    for (unsigned c = 0; c < 2; ++c) {
+    for (unsigned c = 0; c < InputLanes; ++c) {
         auto &lane = lanes_[c];
         if (!lane.toning) continue;
         const uint32_t before = budget;
@@ -171,13 +171,13 @@ bool RecordReadouts::tones(const FrameView &frame, uint32_t &budget) {
         total_ -= ToneEstimate::cost(samples_) - toneSpent_; // A tone found early (or none: the coarse stage only).
         toneSpent_ = 0;
         lane.toning = false;
-        for (unsigned next = c + 1; next < 2; ++next)
+        for (unsigned next = c + 1; next < InputLanes; ++next)
             if (lanes_[next].toning) { tone_.begin(samples_, lanes_[next].summary.mean); break; }
     }
     return true;
 }
 void RecordReadouts::finish(const FrameView &frame, uint32_t now) {
-    for (unsigned c = 0; c < 2; ++c) {
+    for (unsigned c = 0; c < InputLanes; ++c) {
         auto &lane = lanes_[c];
         if (!lane.shown) continue;
         result_.values[c] = Measurements::calculate(lane.summary, frame.metadata().channels[c]);

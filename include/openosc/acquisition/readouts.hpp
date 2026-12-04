@@ -119,7 +119,7 @@ private:
     const uint16_t *banks_[4]{};
     SplitHistory split_;
     ReadoutResult result_;
-    Lane lanes_[2];
+    Lane lanes_[InputLanes];
     ToneEstimate tone_; // Of the first toning channel not done yet (one at a time).
     uint32_t toneSpent_=0; // Positions of tone_ so far, against its reserved cost.
     uint32_t sequence_=0, samples_=0, position_=0, done_=0, total_=0; // done_/total_: record positions.

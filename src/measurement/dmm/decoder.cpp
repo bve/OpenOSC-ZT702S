@@ -79,6 +79,7 @@ bool Decoder::number(const uint8_t *p, unsigned first, unsigned count, char *tex
     text[written] = 0;
     return true;
 }
+#if OPENOSC_BOARD != 702 // boards/zt702s/src/meter.cpp
 bool Decoder::decode(const uint8_t *packet, size_t bytes, Result &output) {
     if (!Packet::valid(packet, bytes))
         return false;
@@ -147,4 +148,5 @@ bool Decoder::decode(const uint8_t *packet, size_t bytes, Result &output) {
     output = candidate;
     return true;
 }
+#endif
 } // namespace openosc::dmm

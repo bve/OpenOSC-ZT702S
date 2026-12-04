@@ -54,8 +54,27 @@ struct ModuleCapabilities {
                ModuleWave::timing(millihertz, s.shape, s.dutyPermille).count;
     }
 };
+// ZT702S: the probe terminal (TMR1 on PA8), a 3 V logic level: a square of any frequency the timer divides its 240 MHz
+// to, and its duty. The one amplitude is the settings' default of 3.0 V.
+struct SquareCapabilities {
+    static constexpr bool Levels = false, Amplitude = false;
+    static constexpr uint64_t MinimumMillihertz = 100, MaximumMillihertz = 5000000000ULL;
+    static constexpr uint16_t MinimumDutyPermille = 0, MaximumDutyPermille = 1000, DutyStepPermille = 5, AmplitudeStepMillivolts = 0;
+    static uint64_t maximumMillihertz(Shape, Level = Level::Dedicated, uint32_t = 0) { return MaximumMillihertz; }
+    static bool duty(Shape) { return true; }
+    static uint16_t amplitudeLimitMillivolts(Shape, uint64_t) { return 5000; }
+    static constexpr i18n::TextId ArbitraryLevel = i18n::TextId::ArbitraryDacCodes, ArbitraryLevelDetail = i18n::TextId::ArbitraryDacCodesDetail;
+    static bool accepts(const Settings &s, uint32_t = 0) {
+        const uint64_t millihertz = Frequency::millihertz(s.frequencyHz);
+        return s.valid() && s.shape == Shape::Square && millihertz >= MinimumMillihertz && millihertz <= MaximumMillihertz;
+    }
+};
+#if OPENOSC_BOARD == 702
+using Capabilities = SquareCapabilities;
+#else
 using Capabilities = std::conditional_t<board::Current::Features.generator == board::GeneratorDriver::SerialModule,
                                         ModuleCapabilities, DacCapabilities>;
+#endif
 // The value the FREQUENCY editor and the screen's Left/Right steps change, in thousandths (GitHub
 // #175): a shape's frequency in mHz, the Arbitrary waveform's sample rate in mS/s (whole S/s when set:
 // its frequency is that rate over its points).

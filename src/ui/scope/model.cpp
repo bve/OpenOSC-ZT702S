@@ -23,7 +23,7 @@ void Model::reset() {
 }
 void Model::clearHistory() {
     storage_.persistence.clear();
-    std::memset(storage_.averageValid, 0, sizeof storage_.averageValid);
+    std::memset(&storage_.averageValid, 0, sizeof storage_.averageValid);
     for (auto &trace : storage_.peaks)
         trace.enabled = false;
     resetAdaptive();
@@ -126,7 +126,7 @@ bool Model::project(const scope::FrameView &frame, unsigned width, unsigned heig
         clearHistory();
         reference_ = false;
     } else if (fresh && m.rolling) // Each Roll snapshot moves the samples under the columns: no frame average.
-        std::memset(storage_.averageValid, 0, sizeof storage_.averageValid);
+        std::memset(&storage_.averageValid, 0, sizeof storage_.averageValid);
     // Only for a projection that runs (a new frame, a change): the drawn curve's crossing (GitHub #34).
     // A new frame's own crossing keeps its averages (they are aligned by it); the same frame with
     // another trigger tag was reset above as any re-annotated frame.

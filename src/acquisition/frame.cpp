@@ -5,7 +5,7 @@
 #include <cstring>
 #include <initializer_list>
 #if defined(__ARM_FEATURE_DSP)
-#include "stm32h7xx.h" // CMSIS-Core: the Cortex-M7 SIMD intrinsics.
+#include "stm32h7xx.h" // CMSIS-Core: the Cortex-M7 (ZT702S: M4) SIMD intrinsics.
 #include <arm_acle.h>  // ACLE: the same instructions, not volatile, for those that leave the GE flags unread.
 #define OPENOSC_PAIR_SIMD 1
 #elif defined(OPENOSC_DSP_SIMD_EMULATION)
@@ -66,6 +66,8 @@ FrameView::FrameView(const FrameMetadata &metadata, const uint16_t *const *banks
 bool FrameView::validate() const {
     if (!metadata_.valid())
         return false;
+    if constexpr (ContiguousBytes)
+        return banks_[0] && !split_.active() && wordsPerBank_ >= (metadata_.ring + 1) / 2;
     if (split_.active()) {
         // The lane ring is the capture ring plus the history; SplitHistory::word relies on each limit.
         const uint32_t ahb = split_.ahbWords, history = split_.historyWords, lane = laneRing();
@@ -505,7 +507,7 @@ uint32_t monoRun(Read read, uint32_t p, uint32_t end, uint32_t correction, MonoB
     uint32_t at = 0;
     for (; p != end; p += 4, at += 0x01010101U) {
         const uint32_t raw = read(p);
-        if (__builtin_expect(suspectPair(raw), 0)) break;
+        if (!ContiguousBytes && __builtin_expect(suspectPair(raw), 0)) break;
         const uint32_t code = Correct ? __qadd8(raw, correction) : raw;
         __SSUB8(code, low); low = __SEL(low, code); lowAt = __SEL(lowAt, at);
         __SSUB8(high, code); high = __SEL(high, code); highAt = __SEL(highAt, at);
@@ -518,6 +520,14 @@ uint32_t monoRun(Read read, uint32_t p, uint32_t end, uint32_t correction, MonoB
     return p;
 }
 
+struct MonoContiguousRead {
+    const uint8_t *bytes;
+    __attribute__((always_inline)) uint32_t operator()(uint32_t p) const {
+        uint32_t v;
+        __builtin_memcpy(&v, bytes + p, 4);
+        return v;
+    }
+};
 struct MonoBytesRead {
     const uint16_t *const *banks;
     __attribute__((always_inline)) uint32_t operator()(uint32_t p) const {
@@ -586,6 +596,12 @@ uint32_t FrameView::Cursor::packedColumn(uint32_t n, ColumnStats &out, Read read
 __attribute__((noinline)) uint32_t FrameView::Cursor::column(uint32_t n, ColumnStats &out) {
 #if defined(OPENOSC_PAIR_SIMD)
     n = std::min(n, remaining_);
+    if constexpr (ContiguousBytes) {
+        if (n >= 8) {
+            out = {};
+            return packedColumn(n, out, MonoContiguousRead{frame_.bytes()}, 0);
+        }
+    }
     if (n >= 8 && !frame_.split_.active() && !frame_.metadata_.interleaveMatch) {
         if (frame_.metadata_.layout == Layout::FourByteBanks) {
             out = {};

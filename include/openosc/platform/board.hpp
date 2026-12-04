@@ -10,5 +10,8 @@ public:
     static void service();
     static uint32_t milliseconds();
     static void delay(uint32_t ms);
+#if OPENOSC_BOARD == 702
+    static void sleep(); // The core stands still until the next interrupt, at most a millisecond.
+#endif
 };
 }

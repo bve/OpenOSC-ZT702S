@@ -20,7 +20,7 @@ public:
     bool bits() const { return infinite() && !graded_; }
     // The graded channels (bit 0 CH1, bit 1 CH2): a change clears every plane (the layout may change).
     void grade(uint8_t channels);
-    bool graded(unsigned channel) const { return channel<2 && (graded_&(1U<<channel)); }
+    bool graded(unsigned channel) const { return channel<FinitePlanes && (graded_&(1U<<channel)); }
     // Density levels: 0 never crossed; a first crossing sets 2, and level n counts about 2^(n-2)
     // crossings. Each fresh record draws one gate (3..15, gate g with probability 2^-(g-2)): every
     // pixel it crosses below the gate steps up by one. So a path every record crosses climbs one
@@ -60,8 +60,20 @@ private:
     }
     // Four-bit expiry never shortens retention. Its upper bound is
     // 15*ceil(duration/14) ms. Infinite persistence uses one bit per pixel in the same storage.
-    static_assert(3*InfiniteStride<=2*FiniteStride, "Three infinite channels must fit in the finite bitmap");
-    uint32_t words_[2*MaximumHeight*FiniteStride]{};
+    static_assert(3*InfiniteStride<=FinitePlanes*FiniteStride, "Three infinite channels must fit in the finite bitmap");
+    static constexpr size_t PlaneWords=FinitePlanes*MaximumHeight*FiniteStride;
+#if OPENOSC_BOARD == 702
+    // The plane is borrowed from the record memory while there is something to keep (AcquisitionArena::lend).
+    bool ready();
+    bool held() const { return words_!=nullptr; }
+    void release();
+    uint32_t *words_=nullptr;
+#else
+    bool ready() { return true; }
+    bool held() const { return true; }
+    void release() {}
+    uint32_t words_[PlaneWords]{};
+#endif
     uint8_t activeRows_[MaximumHeight]{};
     unsigned width_=0,height_=0;
     uint32_t tickAt_=0;

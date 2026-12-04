@@ -84,7 +84,10 @@ const char *lineRole(Protocol p, bool first, const decoding::Settings &s) { // T
 DecoderProperties::DecoderProperties(const decoding::Settings &settings) : settings_(settings) { layout(); }
 void DecoderProperties::layout() {
     count_ = 0;
-    const auto add = [this](R r) { if (count_ < MaximumRows) rows_[count_++] = r; };
+    const auto add = [this](R r) {
+        if (OPENOSC_BOARD == 702 && (r == R::Line || r == R::CanSource || r == R::Rs485Source)) return; // One channel.
+        if (count_ < MaximumRows) rows_[count_++] = r;
+    };
     add(R::Protocol); add(R::View); add(R::Update);
     const auto &s = settings_;
     switch (s.protocol) {
@@ -236,7 +239,7 @@ void DecoderProperties::value(unsigned i, char *output, size_t capacity) const {
 }
 unsigned DecoderProperties::options(unsigned i) const {
     switch (row(i)) {
-    case R::Protocol: return unsigned(Protocol::Count);
+    case R::Protocol: return Protocols::OfferedCount;
     case R::View: return unsigned(decoding::View::Count);
     case R::Update: return unsigned(decoding::Update::Count);
     case R::Line: case R::Sda: case R::Sclk: case R::BitOrder: case R::SpiOrder: case R::IdleLevel: case R::WordStart:
@@ -254,7 +257,7 @@ unsigned DecoderProperties::options(unsigned i) const {
 unsigned DecoderProperties::option(unsigned i) const {
     const auto &s = settings_;
     switch (row(i)) {
-    case R::Protocol: return s.enabled ? unsigned(s.protocol) : 0;
+    case R::Protocol: return s.enabled ? Protocols::offeredIndex(s.protocol) : 0;
     case R::View: return unsigned(s.view);
     case R::Update: return unsigned(s.update);
     case R::Line: return s.channel;
@@ -286,7 +289,7 @@ void DecoderProperties::optionName(unsigned i, unsigned index, char *output, siz
     const auto text = [&](T id) { i18n::copy(output, capacity, id); };
     const i18n::Integer first{long(index + 1)}, second{long((index ^ 1) + 1)};
     switch (row(i)) {
-    case R::Protocol: utf8::copy(output, capacity, protocolName(Protocol(index))); break;
+    case R::Protocol: utf8::copy(output, capacity, protocolName(index < Protocols::OfferedCount ? Protocols::Offered[index] : Protocol::Off)); break;
     case R::View: utf8::copy(output, capacity, viewName(decoding::View(index))); break;
     case R::Update: text(index ? (Protocols::liveAvailable() ? T::DecoderLive : T::DecoderLiveUnavailable) : T::DecoderComplete); break;
     case R::Line: std::snprintf(output, capacity, "CH%u", index + 1); break;
@@ -329,7 +332,7 @@ bool DecoderProperties::choose(unsigned i, unsigned index) {
     switch (row(i)) {
     case R::Protocol:
         if (index == 0) s.enabled = 0;
-        else { s.protocol = Protocol(index); s.enabled = 1; }
+        else { s.protocol = Protocols::Offered[index]; s.enabled = 1; }
         break;
     case R::View: s.view = decoding::View(index); break;
     case R::Update:

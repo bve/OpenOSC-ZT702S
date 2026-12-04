@@ -11,6 +11,7 @@ public:
           start_(uint32_t(m_.origin + first) % m_.ring), out_(out) {}
     // Positions [a, b) of the ring, a <= b <= ring.
     void positions(uint32_t a, uint32_t b) {
+        if constexpr (ContiguousBytes) { bytes(frame_.bytes() + a, b - a, a, 1); return; }
         if (m_.layout == Layout::Linear) { words(frame_.bank(0) + a, b - a, a, 1); return; }
         if (m_.layout == Layout::InterleavedCh1) {
             group_ = 2;
@@ -79,11 +80,11 @@ private:
         out_.merge(block);
         return true;
     }
-    void bytes(const uint8_t *p, uint32_t n, uint32_t position) {
+    void bytes(const uint8_t *p, uint32_t n, uint32_t position, uint32_t step = 4) {
         for (uint32_t done = 0; done < n;) {
             const uint32_t k = std::min(n - done, RecordMoments::Block);
             if (!dsp::accumulateBytes(p + done, k, out_))
-                for (uint32_t j = 0; j < k; ++j) code(p[done + j], position + (done + j) * 4);
+                for (uint32_t j = 0; j < k; ++j) code(p[done + j], position + (done + j) * step);
             done += k;
         }
     }

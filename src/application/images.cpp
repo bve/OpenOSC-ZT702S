@@ -1,5 +1,6 @@
 #include "openosc/application/controller.hpp"
 #include "openosc/i18n/text.hpp"
+#include "openosc/screenshot/pixels.hpp"
 #include "openosc/platform/input.hpp"
 #include <cstdio>
 
@@ -35,7 +36,13 @@ void ApplicationController::loadImage(uint32_t now) {
         showImages(); view_.notify(Tooltip::Critical, imageReader_.error(),now); return;
     }
     imageProgress_=0;
+#if OPENOSC_BOARD == 702 // The frame first, then the rows go straight to the display (render() holds LVGL).
+    char keys[64]; imageSoftKeys().line(keys,sizeof keys);
+    view_.imagePreview(images_.name(),nullptr,imageFullSize_,keys);
+    lv_refr_now(nullptr);
+#else
     view_.notify(Tooltip::Progress, tr(TextId::MsgLoadingImage),now);
+#endif
 }
 void ApplicationController::imageKeys(uint32_t keys,uint32_t now) {
     if (!keys) return;
@@ -101,8 +108,10 @@ void ApplicationController::serviceImages(uint32_t now) {
     if (imageReader_.busy()) return;
     if (imageReader_.ready()) {
         imageShowing_=true;
+#if OPENOSC_BOARD != 702
         char keys[64]; imageSoftKeys().line(keys,sizeof keys);
         view_.imagePreview(images_.name(),screenshot::previewMemory(),imageFullSize_,keys);
+#endif
     } else { showImages(); view_.notify(Tooltip::Critical, imageReader_.error(),now); }
 }
 } // namespace openosc

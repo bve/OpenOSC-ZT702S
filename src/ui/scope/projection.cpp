@@ -48,7 +48,11 @@ struct Bucket {
 // Reduction::Adaptive: each column's average, in pixels, between the column pass and adapt(), within
 // one projectTime(). Scratch in DTCM .bss (the linker keeps the stack's 48 KiB beside it), not in
 // Storage: the AXI SRAM that shares the capture arena has no room left.
+#if OPENOSC_BOARD == 702
+int16_t means[1][MaximumWidth];
+#else
 int16_t means[3][MaximumWidth];
+#endif
 } // namespace
 bool Model::projectTime(const scope::FrameView &frame, bool fresh, uint32_t now, const ColumnCache *cache) {
     Source source(frame, options_, statistics_);
@@ -76,8 +80,8 @@ bool Model::projectTime(const scope::FrameView &frame, bool fresh, uint32_t now,
     uint32_t mathPoints = 0;
     // Columns reduced ahead (ColumnCache, while the display waited) for this frame and window.
     const unsigned ready = cache ? cache->ready(frame.metadata(), viewport_) : 0;
-    for (unsigned c = 0; c < 3; ++c) {
-        auto &trace = storage_.traces[c];
+    for (unsigned c = 0; c < TraceLanes; ++c) {
+        auto &trace = storage_.lane(c);
         trace.enabled = source.enabled(c);
         trace.clippedTop = trace.clippedBottom = false;
         trace.adcClipped = false;
@@ -236,8 +240,8 @@ bool Model::projectTime(const scope::FrameView &frame, bool fresh, uint32_t now,
                 const auto &b = bucket[c];
                 excursion[c] = std::max(excursion[c], (b.high - b.low - std::abs(b.last - b.first)) / 256);
             }
-        for (unsigned c = 0; c < 3; ++c) {
-            auto &out = storage_.traces[c].columns[x];
+        for (unsigned c = 0; c < TraceLanes; ++c) {
+            auto &out = storage_.lane(c).columns[x];
             out = {};
             if (!source.enabled(c) || !bucket[c].count) {
                 storage_.averageValid[c][x] = false;
@@ -266,7 +270,7 @@ bool Model::projectTime(const scope::FrameView &frame, bool fresh, uint32_t now,
                 out = {axis.pixel(b.first, limit), axis.pixel(b.lowAt <= b.highAt ? b.low : b.high, limit),
                        axis.pixel(b.lowAt <= b.highAt ? b.high : b.low, limit), axis.pixel(b.last, limit)};
             }
-            auto &trace = storage_.traces[c];
+            auto &trace = storage_.lane(c);
             if (c < 2)
                 trace.adcClipped = trace.adcClipped || b.low <= -32768 || b.high >= 32512;
             trace.clippedTop = trace.clippedTop || std::min(out.a, out.b) < 0;
@@ -275,17 +279,17 @@ bool Model::projectTime(const scope::FrameView &frame, bool fresh, uint32_t now,
         }
     }
     // Frame averaging draws each column's mean, averaged over frames, whatever Samples says.
-    for (unsigned c = 0; c < 3; ++c)
-        storage_.traces[c].mean = options_.averaging > 1 || options_.reduction == Reduction::Mean;
+    for (unsigned c = 0; c < TraceLanes; ++c)
+        storage_.lane(c).mean = options_.averaging > 1 || options_.reduction == Reduction::Mean;
     if (adaptive) adapt(excursion, fresh, now);
     else for (auto &choice : adaptive_) choice.reset(); // Decided afresh when Adaptive applies again.
-    if (mathPoints) {
+    if (TraceLanes > math && mathPoints) {
         // Remove the visible mean in the projected columns. The extended mapping above retains
         // headroom for an off-screen DC component until this shift is applied.
         const auto &axis = axes_[math];
         const int shift = axis.origin - axis.pixel(int32_t(mathSum / mathPoints), AcLimit);
         const auto move = [&](int16_t y) { return int16_t(std::clamp(y + shift, -DcLimit, DcLimit)); };
-        auto &trace = storage_.traces[math];
+        auto &trace = storage_.lane(math);
         trace.clippedTop = trace.clippedBottom = false;
         for (unsigned x = 0; x < viewport_.width; ++x) {
             auto &c = trace.columns[x];
@@ -341,8 +345,8 @@ void Model::adapt(const int32_t (&excursion)[2], bool fresh, uint32_t now) {
         mean[c] = adaptive_[c].update(noise, band, excursion[c], fresh, now);
     }
     mean[2] = mean[0] && mean[1]; // Math: averaged only where both of its channels are.
-    for (unsigned c = 0; c < 3; ++c) {
-        auto &trace = storage_.traces[c];
+    for (unsigned c = 0; c < TraceLanes; ++c) {
+        auto &trace = storage_.lane(c);
         trace.mean = mean[c];
         if (!mean[c] || !trace.enabled) continue;
         trace.clippedTop = trace.clippedBottom = false;

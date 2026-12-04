@@ -1,4 +1,5 @@
 #include "openosc/application/controller.hpp"
+#include "openosc/platform/board.hpp"
 #include "openosc/platform/input.hpp"
 #include "openosc/ui/editors/confirmation.hpp"
 
@@ -11,7 +12,7 @@ void ApplicationController::confirmOperation(const ui::Confirmation &question,Co
     confirmationSessions_=panel_==Panel::Sessions; // Its browser stays allocated until the answer.
     confirmationZero_=panel_==Panel::Zero;
     confirmationSettings_=state_.settingsOpen;
-    cancelAuto(HAL_GetTick()); confirmation_=question; confirmationHandler_=handler;
+    cancelAuto(Board::milliseconds()); confirmation_=question; confirmationHandler_=handler;
     state_.settingsOpen = false;
     openPanel(Panel::Confirmation, confirmation_); // On Cancel.
 }

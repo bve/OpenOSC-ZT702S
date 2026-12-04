@@ -95,6 +95,7 @@ public:
     void gap();
 
 private:
+    void lines(); // The points with LVGL.
     void flush(bool keepLast);
     lv_layer_t *layer_;
     const lv_area_t &area_;

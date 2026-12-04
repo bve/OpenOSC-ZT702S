@@ -18,6 +18,10 @@ bool LinSettings::operator==(const LinSettings &o) const {
 bool Settings::valid() const {
     bool lengths = true;
     for (unsigned id = 0; id < LinSettings::Ids; ++id) lengths &= lin.length(id) <= LinSettings::MaximumLength;
+#if OPENOSC_BOARD == 702 // One channel.
+    if (Protocols::offeredIndex(protocol) == Protocols::OfferedCount || channel || can.source != CanSource::RxdCh1 ||
+        rs485.source != Rs485Source::Receiver) return false;
+#endif
     return enabled <= 1 && unsigned(protocol) < unsigned(Protocol::Count) && !(enabled && protocol == Protocol::Off) && unsigned(view) < unsigned(View::Count) &&
            unsigned(update) < unsigned(Update::Count) && unsigned(hysteresis) < unsigned(Hysteresis::Count) && channel <= 1 && within(thresholdMv[0]) && within(thresholdMv[1]) &&
            hysteresisMv <= Protocols::HysteresisLimitMv && minPulseNs <= Protocols::MinPulseLimitNs &&

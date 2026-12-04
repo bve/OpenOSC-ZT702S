@@ -25,7 +25,7 @@ bool TriggerEditor::midpoint(const scope::FrameView &frame, scope::Channel chann
 }
 unsigned TriggerEditor::rows(Field (&out)[Fields]) const {
     unsigned n = 0;
-    for (const Field f : {Type, Source, Slope, Level}) out[n++] = f;
+    for (const Field f : {Type, Source, Slope, Level}) if (OPENOSC_BOARD != 702 || f != Source) out[n++] = f;
     if (settings_.type == TriggerType::Video) {
         out[n++] = Standard; out[n++] = Event;
         if (settings_.videoEvent == scope::VideoEvent::Line) out[n++] = VideoLine;

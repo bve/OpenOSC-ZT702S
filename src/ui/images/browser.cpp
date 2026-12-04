@@ -1,4 +1,5 @@
 #include "openosc/ui/images/browser.hpp"
+#include "openosc/screenshot/pixels.hpp"
 #include "openosc/i18n/text.hpp"
 #include "openosc/storage/layout.hpp"
 #include "openosc/ui/components/menu_row.hpp"
@@ -38,6 +39,16 @@ void ImageBrowserView::preview(lv_obj_t *parent,const MenuPalette &palette,const
             lv_obj_set_style_text_align(line,LV_TEXT_ALIGN_RIGHT,0);
         }
     }
+#if OPENOSC_BOARD == 702 // The rows go to the display as they are read: here only their place.
+    auto *place=lv_obj_create(parent);
+    lv_obj_remove_style_all(place);
+    lv_obj_set_size(place,fullSize ? 320 : int(screenshot::BitmapLayout::PreviewWidth),fullSize ? 240 : int(screenshot::BitmapLayout::PreviewHeight));
+    lv_obj_set_pos(place,fullSize ? 0 : 32,fullSize ? 0 : 26);
+    lv_obj_update_layout(place);
+    lv_area_t area;
+    lv_obj_get_coords(place,&area);
+    screenshot::previewAt(unsigned(area.x1),unsigned(area.y1));
+#else
     bitmap_={};
     bitmap_.header.magic=LV_IMAGE_HEADER_MAGIC;
     bitmap_.header.cf=LV_COLOR_FORMAT_RGB565;
@@ -49,5 +60,6 @@ void ImageBrowserView::preview(lv_obj_t *parent,const MenuPalette &palette,const
     auto *image=lv_image_create(parent);
     lv_image_set_src(image,&bitmap_);
     lv_obj_set_pos(image,fullSize ? 0 : 32,fullSize ? 0 : 26);
+#endif
 }
 } // namespace openosc::ui

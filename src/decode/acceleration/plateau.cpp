@@ -63,6 +63,7 @@ __attribute__((flatten)) bool gathered(const scope::FrameView &frame, unsigned l
 // Ring positions [p0, p0 + n), p0 + n <= ring: in any order (the level test does not depend on it).
 template <bool High>
 bool range(const scope::FrameView &frame, PlateauScan::Path path, uint32_t p0, uint32_t n, unsigned channel, uint32_t bound) {
+    if constexpr (scope::ContiguousBytes) return bytes<High>(frame.bytes(), p0, n, bound);
     const Layout layout = frame.metadata().layout;
     if (layout == Layout::Linear) return words<High>(frame.bank(0), p0, n, channel, bound);
     for (unsigned lane = 0; lane < 4; ++lane) {
@@ -82,6 +83,7 @@ PlateauScan::Path PlateauScan::path(const scope::FrameView &frame, scope::Channe
     const auto &m = frame.metadata();
     const unsigned c = unsigned(channel);
     if (!frame.valid() || c > 1 || !m.channels[c].enabled) return Path::None;
+    if constexpr (scope::ContiguousBytes) return Path::Simd;
     switch (m.layout) {
     case Layout::Linear:
     case Layout::FourByteBanks: return frame.split().active() ? Path::None : Path::Simd; // Never split (validate).

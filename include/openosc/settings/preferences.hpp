@@ -45,7 +45,7 @@ struct Preferences {
     BodePreferences bode; // Analyze > Bode setup (GitHub #124), in the file's scope object.
     // Shape and duty in 16 bits each: the word they free holds the ZT703S AWG sample rate, S/s
     // (generator::Settings::arbitrarySamplesPerSecond), so the size stays.
-    uint16_t generatorShape = 0, generatorDutyPermille = 500;
+    uint16_t generatorShape = OPENOSC_BOARD == 702, generatorDutyPermille = 500;
     uint32_t generatorArbitraryRate = 1024000;
     bool menuLeftStep = false; // Settings > Display > Left key in menus. Uses the padding before generatorMillihertz.
     MenuContrast menuContrast = MenuContrast::Theme; // Settings > Display > Menu contrast (GitHub #44). The same padding.

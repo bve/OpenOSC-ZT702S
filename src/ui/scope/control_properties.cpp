@@ -83,8 +83,10 @@ unsigned Controls::choices(unsigned row) const {
     case Section: return unsigned(Group::Count);
     case Channel: case FftScale: case CounterEstimate: case CounterTimed: case MathCoupling: return 2;
     case FftSource: return 1U + enabled[0] + enabled[1];
-    case View: case GridStyle: case Average: case FftWindow: case FftAverages: return 4;
-    case TraceStyle: case MathTrace: case TraceInterpolation: case SampleReduction: case CounterSource: case CounterAverage: return 3;
+    case View: return Views;
+    case CounterSource: return CounterSources;
+    case GridStyle: case Average: case FftWindow: case FftAverages: return 4;
+    case TraceStyle: case MathTrace: case TraceInterpolation: case SampleReduction: case CounterAverage: return 3;
     case CounterDecimals: return 1 + CounterOptions::MaximumDecimals - CounterOptions::MinimumDecimals + 1; // Auto, 2..6.
     case Persistence: return sizeof Persistences / sizeof *Persistences;
     case GridBrightness: return Brightness::choices(Brightness::LowestGrid);
@@ -98,7 +100,7 @@ unsigned Controls::choice(unsigned row) const {
     switch (row) {
     case Section: return unsigned(group);
     case Channel: return channel;
-    case View: return unsigned(o.mode);
+    case View: return viewIndex(o.mode);
     case TraceStyle: return unsigned(o.style);
     case GridStyle: return unsigned(o.grid);
     case GridBrightness: return Brightness::choice(o.gridBrightness, Brightness::LowestGrid);
@@ -155,7 +157,7 @@ void Controls::choiceName(unsigned row, unsigned i, char *text, size_t capacity)
         if (i == 1 || i == 2) std::snprintf(text, capacity, "CH%u", view.number(i - 1));
         else i18n::copy(text, capacity, i ? T::Count : T::Off);
         break;
-    case View: pick(views, 4); break;
+    case View: std::snprintf(text, capacity, "%s", i < Views ? views[unsigned(viewMode(i))] : ""); break;
     case TraceStyle: take(styles, 3); break;
     case GridStyle: take(grids, 4); break;
     case MathTrace: // CH1 op CH2 by input, each named by its on-screen number.

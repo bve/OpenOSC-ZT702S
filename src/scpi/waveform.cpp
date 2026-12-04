@@ -72,7 +72,8 @@ struct ScreenJob {
     }
 };
 // One workspace in ITCM: record or screen readouts, a complete preview, or an analysis snapshot.
-constexpr size_t MeasureBytes = std::max(sizeof(scope::RecordReadouts), sizeof(ScreenJob));
+constexpr size_t MeasureBytes = std::max({sizeof(scope::RecordReadouts), sizeof(ScreenJob),
+                                          size_t(4) * (scope::SpectrumStorage::Capacity / 2 + 1)});
 alignas(8) __attribute__((section(".scpi_measure"))) unsigned char measureStorage[MeasureBytes];
 static_assert(alignof(scope::RecordReadouts) <= 8 && alignof(ScreenJob) <= 8);
 scope::RecordReadouts *recordJob = nullptr; // The running job: one of these two, built in place at its start.

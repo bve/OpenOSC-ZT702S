@@ -8,7 +8,7 @@ struct FrontendSettings {
     unsigned range[2] = {5, 5};
     int position[2] = {80, 80};
     Coupling coupling[2] = {Coupling::Dc, Coupling::Dc};
-    bool enabled[2] = {true, true};
+    bool enabled[2] = {true, OPENOSC_BOARD != 702}; // The ZT702S has CH1 alone.
     // Interleave of CH1 (ZT706S factory, ZT703S selectable; CH1 alone through both ADCs, InterleavedWords):
     // control bits 8 and 11.
     bool interleave = false;

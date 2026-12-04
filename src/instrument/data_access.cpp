@@ -11,7 +11,7 @@
 namespace openosc {
 namespace {
 // The ZT703S DAC stream announces its start; the ZT706S module (UART, no DMA) has nothing to announce.
-#if OPENOSC_BOARD == 703
+#if OPENOSC_BOARD != 706
 static_assert(std::is_same_v<board::GeneratorOutput, generator::Output>, "ZT703S: the DAC generator driver");
 void attachBus(generator::Output &output, generator::BusClient &client) { output.attach(client); }
 #else

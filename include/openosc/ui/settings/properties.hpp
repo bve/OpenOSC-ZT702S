@@ -22,6 +22,7 @@ public:
     // (InterleaveConditions bits), and the ZT703S offset of the clock that runs (null: not measured).
     struct InterleaveState { uint32_t blockers = 0; bool calibrated = true; float offset = 0; bool measuring = false; };
     void interleave(const InterleaveState &state) { interleave_ = state; }
+    void battery(uint32_t fullSeconds, unsigned learnedPercent) { batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; } // ZT702S.
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
@@ -43,6 +44,8 @@ private:
     Preferences prefs_;
     InterleaveState interleave_;
     uint32_t activeRunMode_;
+    uint32_t batterySeconds_ = 0;
+    unsigned batteryLearned_ = 0;
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui

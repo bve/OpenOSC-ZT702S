@@ -9,7 +9,11 @@ struct TimedKeyEvents { KeyEvents events; uint32_t at=0; };
 // keeps its original time even when a Flash operation delays the consumer.
 class KeyInput {
 public:
+#if OPENOSC_BOARD == 702
+    static constexpr uint32_t Capacity=32; // To save RAM.
+#else
     static constexpr uint32_t Capacity=128;
+#endif
     void reset(uint32_t keys,uint32_t now) {
         gestures_=KeyGestures{}; gestures_.poll(keys,now);
         written_=read_=0; keys_=keys; activity_=false; dropped_=0; holding_=false;

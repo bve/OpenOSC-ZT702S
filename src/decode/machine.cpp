@@ -5,8 +5,8 @@
 namespace openosc::decoding {
 using namespace protocols;
 uint32_t ProtocolMachine::window(const scope::FrameMetadata &m) {
-    const bool fourLanes = m.layout == scope::Layout::FourBanks || m.layout == scope::Layout::FourByteBanks ||
-                           m.layout == scope::Layout::InterleavedCh1;
+    const bool fourLanes = !scope::ContiguousBytes && (m.layout == scope::Layout::FourBanks || m.layout == scope::Layout::FourByteBanks ||
+                           m.layout == scope::Layout::InterleavedCh1);
     if (!fourLanes || !m.samplesPerSecond.valid()) return 1;
     return 1 + uint32_t(std::ceil(scope::EdgeScanner::LaneSkewNs * 1e-9 * m.samplesPerSecond.value()));
 }

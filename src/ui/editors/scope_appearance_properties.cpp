@@ -6,6 +6,15 @@
 namespace openosc::ui {
 namespace {
 constexpr unsigned Schemes = unsigned(ScopeScheme::Count);
+#if OPENOSC_BOARD == 702 // One channel: without CH2 and Math.
+constexpr unsigned Elements = ScopeAppearance::Roles - 2, Hidden = unsigned(ScopeRole::Channel2);
+ScopeRole elementRole(unsigned option) { return ScopeRole(option < Hidden ? option : option + 2); }
+unsigned elementOption(ScopeRole role) { return unsigned(role) < Hidden ? unsigned(role) : unsigned(role) - 2; }
+#else
+constexpr unsigned Elements = ScopeAppearance::Roles;
+ScopeRole elementRole(unsigned option) { return ScopeRole(option); }
+unsigned elementOption(ScopeRole role) { return unsigned(role); }
+#endif
 ColorRows::Row colorRow(ScopeAppearanceProperties::Row row) { return ColorRows::Row(row - ScopeAppearanceProperties::Source); }
 bool channelRow(ScopeAppearanceProperties::Row row) { return row >= ScopeAppearanceProperties::Red && row <= ScopeAppearanceProperties::Blue; }
 } // namespace
@@ -57,7 +66,7 @@ void ScopeAppearanceProperties::value(unsigned index, char *output, size_t capac
 unsigned ScopeAppearanceProperties::options(unsigned index) const {
     switch (at(index)) {
     case Scheme: return Schemes;
-    case Element: return ScopeAppearance::Roles;
+    case Element: return Elements;
     case Source: return ColorRows::SourceOptions;
     default: return 0;
     }
@@ -65,7 +74,7 @@ unsigned ScopeAppearanceProperties::options(unsigned index) const {
 unsigned ScopeAppearanceProperties::option(unsigned index) const {
     switch (at(index)) {
     case Scheme: return unsigned(appearance_.scheme);
-    case Element: return unsigned(element_);
+    case Element: return elementOption(element_);
     case Source: return ColorRows::option(appearance_[element_]);
     default: return 0;
     }
@@ -74,7 +83,7 @@ void ScopeAppearanceProperties::optionName(unsigned index, unsigned option, char
     const char *text = "";
     switch (at(index)) {
     case Scheme: text = tr(ScopeAppearanceCatalog::schemeName(ScopeScheme(option < Schemes ? option : 0))); break;
-    case Element: text = tr(ScopeAppearanceCatalog::role(ScopeRole(option < ScopeAppearance::Roles ? option : 0)).name); break;
+    case Element: text = tr(ScopeAppearanceCatalog::role(elementRole(option < Elements ? option : 0)).name); break;
     case Source:
         text = ColorRows::optionName(option, tr(element_ == ScopeRole::Trigger ? TextId::TriggerSource : element_ == ScopeRole::TagText
                                                ? TextId::Auto : TextId::AppearanceDefault));
@@ -87,7 +96,7 @@ bool ScopeAppearanceProperties::choose(unsigned index, unsigned option) {
     if (option >= options(index)) return false;
     switch (at(index)) {
     case Scheme: appearance_.scheme = ScopeScheme(option); return true;
-    case Element: element_ = ScopeRole(option); return true;
+    case Element: element_ = elementRole(option); return true;
     case Source: return ColorRows::choose(option, appearance_[element_], inherited(element_), start());
     default: return false;
     }
@@ -112,8 +121,8 @@ bool ScopeAppearanceProperties::optionSwatch(unsigned index, unsigned option, ui
         rgb = ScopeStyles::base(ScopeScheme(option), ScopeRole::Background, *theme_);
         return true;
     case Element: { // Each element as it is drawn now.
-        if (option >= ScopeAppearance::Roles) return false;
-        const auto role = ScopeRole(option);
+        if (option >= Elements) return false;
+        const auto role = elementRole(option);
         return ColorRows::valueSwatch(appearance_[role], inherited(role), rgb);
     }
     case Source: return ColorRows::optionSwatch(option, appearance_[element_], inherited(element_), rgb);

@@ -57,6 +57,7 @@ double Source::mathDivisionQ8(int divisions) const {
 uint8_t Source::byteAt(uint32_t index, unsigned channel) const {
     uint32_t position = uint32_t(origin_ + index);
     position = powerOfTwo_ ? position & mask_ : position % ring_;
+    if constexpr (scope::ContiguousBytes) return reinterpret_cast<const uint8_t *>(banks_[0])[position];
     if (layout_ == scope::Layout::FourByteBanks)
         return reinterpret_cast<const uint8_t *>(banks_[position & 3])[position >> 2];
     const uint16_t word =
@@ -74,7 +75,7 @@ bool Source::sample(uint32_t index, int32_t (&v)[3]) {
     v[0] = v[1] = v[2] = 0;
     if (!read_[0] && !read_[1])
         return true;
-    if (layout_ == scope::Layout::InterleavedCh1) { // CH1 alone: the frame's own pairs, correction and bus rule.
+    if (!scope::ContiguousBytes && layout_ == scope::Layout::InterleavedCh1) { // CH1 alone: the frame's own pairs, correction and bus rule.
         if (!frame_.interleavedQ8(index, v[0])) return false;
         ++statistics_.sourceReads;
         return true;
@@ -82,7 +83,10 @@ bool Source::sample(uint32_t index, int32_t (&v)[3]) {
     uint32_t position = uint32_t(origin_ + index);
     position = powerOfTwo_ ? position & mask_ : position % ring_;
     uint16_t word;
-    if (layout_ == scope::Layout::FourByteBanks) {
+    if constexpr (scope::ContiguousBytes) {
+        const uint8_t byte = reinterpret_cast<const uint8_t *>(banks_[0])[position];
+        word = read_[1] ? uint16_t(byte << 8) : byte;
+    } else if (layout_ == scope::Layout::FourByteBanks) {
         // The one enabled channel's byte, placed in that channel's half of the word.
         const uint8_t byte = reinterpret_cast<const uint8_t *>(banks_[position & 3])[position >> 2];
         word = read_[1] ? uint16_t(byte << 8) : byte;

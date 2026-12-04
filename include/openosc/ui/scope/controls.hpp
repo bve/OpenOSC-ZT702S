@@ -63,6 +63,10 @@ public:
     const char *section() const;
     static TextId groupId(unsigned group);
     static const char *groupName(unsigned group);
+    static constexpr unsigned Views = OPENOSC_BOARD == 702 ? 3 : 4; // Without X-Y with one channel.
+    static constexpr unsigned CounterSources = OPENOSC_BOARD == 702 ? 2 : 3; // Off, then the inputs.
+    static unsigned viewIndex(Mode mode) { return unsigned(mode) - (Views == 3 && mode != Mode::Time); }
+    static Mode viewMode(unsigned index) { return Mode(index + (Views == 3 && index)); }
     Options options;
     int32_t savedPanPpb = 0; // An edit's exact pan (DisplayProperties: the list is rebuilt per key).
     unsigned channel = 0;

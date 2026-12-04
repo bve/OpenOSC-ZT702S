@@ -12,7 +12,11 @@ public:
     // The waveform saves are the gzip ones only (GitHub #187); ScopeRecorder keeps its plain RAW and CSV formats.
     enum Action { Display, Measurements, Cursors, Layout, Colors, Acquisition, Decoder, ArmSingle,
                   SaveCsvGz, SaveRawGz, Spectrum, CenterChannels, ResetPan, TriggerMidpoint, Bode, All };
+#if OPENOSC_BOARD == 702 // One channel: no frequency response.
+    static constexpr unsigned Count = Bode;
+#else
     static constexpr unsigned Count = All;
+#endif
     explicit ScopeActions(const plot::Options &options = {}) : cursors_(options.cursors),
           spectrum_(options.mode == plot::Mode::Spectrum || options.mode == plot::Mode::SpectrumOverlay) {}
     const char *title() const override { return tr(TextId::AnalyzeTitle); }
@@ -25,7 +29,7 @@ public:
         static constexpr T names[] = {T::AnalyzeDisplay, T::ShortcutMeasurements, T::AnalyzeCursors, T::AnalyzeLayout, T::AnalyzeColors,
             T::ShortcutAcquisition, T::AnalyzeDecoder, T::AnalyzeRearmSingle, T::AnalyzeSaveCsv, T::AnalyzeSaveRaw,
             T::AnalyzeSpectrum, T::AnalyzeCenterChannels, T::AnalyzeResetPan, T::AnalyzeTriggerMidpoint, T::AnalyzeBode};
-        static_assert(sizeof names / sizeof *names == Count);
+        static_assert(sizeof names / sizeof *names == All);
         return row == Spectrum && spectrum_ ? T::AnalyzeSpectrumSettings : row < Count ? names[row] : T::Count;
     }
     unsigned options(unsigned row) const override { return row == Cursors ? 4 : 0; }

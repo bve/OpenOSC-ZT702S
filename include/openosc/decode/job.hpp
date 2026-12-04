@@ -97,6 +97,10 @@ private:
     scope::FrameLease lease_, decoded_; // The record being read; the one read through, for the display.
     scope::FrameLease hostShare_;       // The record read through, for the hosts (hostDemand).
     uint32_t hostSharedAt_ = 0;
+#if OPENOSC_BOARD == 702
+    bool storage(); // The result sets' memory, borrowed from the record memory while the decoder is on.
+    bool stored_ = false;
+#endif
     bool hostDemand_ = false;
     RecordKey running_; // The record being decoded.
     RecordKey skippedKey_; // The last record skipped while it ran: counted once, not on every pass.
@@ -114,7 +118,7 @@ private:
     uint32_t minPulse_ = 0;     // In points of the running record.
     bool measuring_ = false;
     DifferenceScale difference_;
-    Transition transitions_[2 * PairBlock + 2], second_[PairBlock + 1];
+    Transition transitions_[2 * PairBlock + 2], second_[scope::InputLanes == 2 ? PairBlock + 1 : 1];
     uint32_t position_ = 0, generation_ = 1, lastSequence_ = 0, skipped_ = 0, block_ = ThresholdStream::Block;
     uint8_t lines_ = 1;                 // Streams of the protocol: 1, or 2 (I2C, SPI).
     bool levelGiven_[2] = {false, false};

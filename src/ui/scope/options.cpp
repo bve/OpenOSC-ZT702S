@@ -7,6 +7,9 @@
 
 namespace openosc::plot {
 bool Options::valid() const {
+#if OPENOSC_BOARD == 702
+    if (mode == Mode::XY || math != Math::Off) return false; // One channel.
+#endif
     if (unsigned(mode) > 3 || unsigned(style) > 2 || unsigned(grid) > 3 || unsigned(math) > 2 || !spectrum.valid() || !counter.valid() ||
         unsigned(reduction)>2 || unsigned(interpolation)>2 || !zoom || !zoomOut ||
         zoom > MaximumZoom || panPpb < -PanFull || panPpb > PanFull ||

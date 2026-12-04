@@ -55,6 +55,9 @@ public:
     // (stopInstruments) is the instrument's own and changes nothing kept.
     bool savePreferences() override {
         a_.followGeneratorOutput(Board::milliseconds());
+#if OPENOSC_BOARD == 702
+        a_.battery_.save();
+#endif
         SettingsStore files(a_); return a_.saves_.flushSettings(files);
     }
     // USB first: the unconfirmed 360 MHz guard's "stopped" (one attempt) is written without a host, while
@@ -93,7 +96,9 @@ private:
     ApplicationController &a_;
     static void cancelCsvFiles() {
         decodeCsvFile().cancel(DecodeCsvShutdown);
+#if OPENOSC_BOARD != 702
         bodeCsvFile().cancel(BodeCsvShutdown);
+#endif
     }
 };
 // RefusedRestart's steps on this instrument: every clock user is still stopped (beginShutdown).

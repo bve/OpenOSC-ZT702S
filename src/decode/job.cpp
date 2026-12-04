@@ -1,5 +1,8 @@
 #include "openosc/decode/job.hpp"
 #include <cmath>
+#if OPENOSC_BOARD == 702
+#include "openosc/acquisition/arena.hpp"
+#endif
 
 namespace openosc::decoding {
 void DecodeJob::configure(const Settings &settings) {
@@ -10,9 +13,29 @@ void DecodeJob::configure(const Settings &settings) {
     if (start) { invalidate(); return; } // A new start: no result of before.
     if (same) return;                    // The view only: the result stands, a running record goes on.
     revoke();
+#if OPENOSC_BOARD == 702
+    if (!settings.enabled && stored_) {
+        stored_ = false; results_.memory(nullptr);
+        scope::AcquisitionArena::giveBack(scope::AcquisitionArena::Results);
+    }
+#endif
     if (!settings.enabled) results_.revoke(); // Off: an export lets go (its set may be rewritten next).
     results_.clear(); // Other parameters: a held set stays whole (its own settings hash) until released.
 }
+#if OPENOSC_BOARD == 702
+bool DecodeJob::storage() {
+    static_assert(2 * ResultSet::Bytes <= scope::AcquisitionArena::TrialBytes);
+    if (stored_) return true;
+    auto *bytes = scope::AcquisitionArena::lend(scope::AcquisitionArena::Results, [](void *self) {
+        // AutoSetup, a screenshot or another user of the area: the record on show is decoded again afterwards.
+        auto &job = *static_cast<DecodeJob *>(self);
+        job.revoke(); job.results_.revoke(); job.results_.clear();
+        job.results_.memory(nullptr); job.stored_ = false;
+    }, this);
+    if (bytes) results_.memory(bytes);
+    return stored_ = bytes != nullptr;
+}
+#endif
 void DecodeJob::invalidate() {
     ++generation_;
     revoke();
@@ -140,6 +163,9 @@ bool DecodeJob::offer(scope::FrameLease &lease) {
     if (seen_ && int32_t(m.sequence - lastSequence_) < 0) ++generation_;
     if (!wants(m)) return false;
     if (lease_.valid()) { skippedKey_ = keyOf(m); ++skipped_; return false; } // Complete: the running record goes on.
+#if OPENOSC_BOARD == 702
+    if (!storage()) return false;
+#endif
     if (!results_.buildingFree()) return false; // Held by an export (wants() is false too): nothing reset.
     seen_ = true; lastSequence_ = m.sequence;
     decoded_.release(); // Not taken by the display: the newer record replaces it.
@@ -187,7 +213,7 @@ void DecodeJob::giveLevels() {
         }
 }
 unsigned DecodeJob::scanBlock(const scope::FrameView &frame, uint32_t n) {
-    if (lines_ == 1) return streams_[0].scan(frame, position_, n, transitions_);
+    if (scope::InputLanes == 1 || lines_ == 1) return streams_[0].scan(frame, position_, n, transitions_);
     // The first line to the top of transitions_, the second to second_; merged from the bottom up: an
     // output slot (i + j) never passes the first line's next unread one (PairBlock + 1 + i).
     Transition *a = transitions_ + PairBlock + 1;

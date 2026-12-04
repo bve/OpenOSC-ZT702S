@@ -1,6 +1,9 @@
 #include "openosc/ui/scope/persistence.hpp"
 #include "openosc/ui/scope/model.hpp"
 #include "raster_line.hpp"
+#if OPENOSC_BOARD == 702
+#include "openosc/acquisition/arena.hpp"
+#endif
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -70,8 +73,23 @@ uint32_t halveLanes(uint32_t n) { return n-(((n+0x7d7d7d7dU)&0x80808080U)>>7); }
 static_assert(Persistence::FirstLevel==2, "halveLanes keeps levels 1 and 2");
 uint32_t halveWord(uint32_t word) { return halveLanes(word&LowNibbles) | (halveLanes((word>>4)&LowNibbles)<<4); }
 } // namespace
+#if OPENOSC_BOARD == 702
+static_assert(sizeof(uint32_t)*MaximumHeight*MaximumWidth/8<=scope::AcquisitionArena::PlaneBytes);
+bool Persistence::ready() {
+    if (!words_) words_=reinterpret_cast<uint32_t *>(scope::AcquisitionArena::lend(scope::AcquisitionArena::Plane,[](void *self) {
+        auto &p=*static_cast<Persistence *>(self);
+        p.words_=nullptr;
+        p.clearPixels();
+    },this));
+    return words_!=nullptr;
+}
+void Persistence::release() {
+    words_=nullptr;
+    scope::AcquisitionArena::giveBack(scope::AcquisitionArena::Plane);
+}
+#endif
 void Persistence::clearPixels() {
-    std::memset(words_,0,sizeof words_);
+    if (held()) std::memset(words_,0,PlaneWords*sizeof *words_);
     std::memset(activeRows_,0,sizeof activeRows_);
     activeChannels_=0;
     peak_[0]=peak_[1]=0;
@@ -81,16 +99,17 @@ void Persistence::clearPlane(unsigned c) {
     if (c<2) peak_[c]=0;
     const auto bit=uint8_t(1U<<c);
     if (!(activeChannels_&bit)) return;
-    std::memset(words_+rowOffset(c,0),0,MaximumHeight*FiniteStride*sizeof *words_);
+    std::memset(words_+rowOffset(c,0),0,MaximumHeight*(bits() ? InfiniteStride : FiniteStride)*sizeof *words_);
     for (auto &row : activeRows_) row &= uint8_t(~bit);
     activeChannels_ &= uint8_t(~bit);
 }
 void Persistence::clear() { clearPixels(); duration_=0; }
 void Persistence::grade(uint8_t channels) {
-    channels &= 3;
+    channels &= (1U<<FinitePlanes)-1;
     if (channels==graded_) return;
     clearPixels();
     graded_=channels;
+    if (!duration_ && !graded_) release();
 }
 bool Persistence::advance(uint32_t now, uint16_t duration) {
     if (duration_ != duration) {
@@ -98,6 +117,7 @@ bool Persistence::advance(uint32_t now, uint16_t duration) {
         if (changed) clearPixels();
         duration_=duration;
         tickAt_=now;
+        if (!duration && !graded_) release();
         return changed;
     }
     // Density planes have their own clocks.
@@ -160,8 +180,8 @@ void Persistence::resize(unsigned width,unsigned height) {
     width_=width; height_=height; clear();
 }
 void Persistence::line(unsigned c,int x1,int y1,int x2,int y2) {
-    if (!duration_ || c>=(bits() ? 3U : 2U) || graded(c) || !width_ || !height_) return;
-    if (!clipLine(x1,y1,x2,y2,width_-1,height_-1)) return;
+    if (!duration_ || c>=(bits() ? 3U : FinitePlanes) || graded(c) || !width_ || !height_) return;
+    if (!clipLine(x1,y1,x2,y2,width_-1,height_-1) || !ready()) return;
     const auto bit=uint8_t(1U<<c);
     activeChannels_ |= bit;
     // A clipped segment visits every row between its endpoints.
@@ -260,7 +280,7 @@ void Persistence::group(unsigned c,unsigned x,const Range *ranges,unsigned count
         pixels+=unsigned(bottom-top+1);
         first=std::min(first,unsigned(top)); end=std::max(end,unsigned(bottom+1));
     }
-    if (!n) return;
+    if (!n || !ready()) return;
     const auto bit=uint8_t(1U<<c);
     activeChannels_ |= bit;
     // The peak rises by one at most a record: to FirstLevel, else to peak + 1 where the gate allows.

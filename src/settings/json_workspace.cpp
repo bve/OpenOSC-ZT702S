@@ -1,4 +1,7 @@
 #include "openosc/settings/json_workspace.hpp"
+#if OPENOSC_BOARD == 702
+#include "openosc/platform/scratch.hpp"
+#endif
 
 namespace openosc {
 namespace {
@@ -8,10 +11,27 @@ namespace {
 #else
 #define JSON_WORKSPACE
 #endif
+constexpr unsigned ThemeSlots = unsigned(JsonWorkspace::ThemeSlot::Count);
+#if OPENOSC_BOARD == 702
+// Every lease ends in the call that took it: the whole workspace is in the Scratch.
+struct Storage {
+    alignas(std::max_align_t) uint8_t document[JsonWorkspace::DocumentBytes];
+    alignas(Theme) uint8_t theme[ThemeSlots][sizeof(Theme)];
+    alignas(uint32_t) char text[JsonWorkspace::TextCapacity];
+};
+static_assert(sizeof(Storage) <= Scratch::Bytes);
+Storage &storage() {
+    Scratch::enter(Scratch::Owner::Json);
+    return *reinterpret_cast<Storage *>(Scratch::memory());
+}
+#define documentStorage storage().document
+#define themeStorage storage().theme
+#define textStorage storage().text
+#else
 alignas(std::max_align_t) uint8_t documentStorage[JsonWorkspace::DocumentBytes] JSON_WORKSPACE;
 alignas(uint32_t) char textStorage[JsonWorkspace::TextCapacity] JSON_WORKSPACE;
-constexpr unsigned ThemeSlots = unsigned(JsonWorkspace::ThemeSlot::Count);
 alignas(Theme) uint8_t themeStorage[ThemeSlots][sizeof(Theme)] JSON_WORKSPACE;
+#endif
 // Foreground only (the main loop and its file operations); no interrupt handler parses JSON.
 bool textLeased = false, documentLeased = false, themeLeased[ThemeSlots] = {};
 void (*reclaimText)() = nullptr;

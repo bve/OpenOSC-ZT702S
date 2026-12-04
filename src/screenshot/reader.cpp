@@ -1,4 +1,5 @@
 #include "openosc/screenshot/reader.hpp"
+#include "openosc/screenshot/pixels.hpp"
 #include "openosc/i18n/text.hpp"
 #include "openosc/acquisition/arena.hpp"
 
@@ -44,7 +45,8 @@ void ImageReader::service() {
             f_read(&file_,rowData_,layout_.stride,&count)!=FR_OK || count!=layout_.stride) {
             fail(tr(TextId::MsgImageReadFailed)); return;
         }
-        layout_.previewRow(rowData_,preview_+row_*width_,width_==BitmapLayout::Width);
+        layout_.previewRow(rowData_,previewRow(preview_,row_,width_),width_==BitmapLayout::Width);
+        previewDone(row_,width_);
     }
     if (row_==height_) finish();
 }

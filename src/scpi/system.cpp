@@ -53,11 +53,20 @@ bool Engine::systemCommand(const Command &c) {
         if (!c.query) { error(-109); return true; }
         const auto instrument = backend_.instrumentFeatures();
         const auto &b = instrument.board;
-        reply("MODEL=%s,FW=%s,CHAN=2,REC=%lu,GEN=%s,DMM=%u,INTL=%s,PAR=1,UPL=1,INST=1,"
-              "DATA=WAVE;ENV;VIEW;MEAS;SPEC;BODE;DEC;CONT;MENU;LOOKS;BODECTL,CAL=ZERO;GAIN%s",
+#if OPENOSC_BOARD == 702
+#define CHANNELS "1"
+#define BODE_DATA
+#define BODE_CONTROL
+#else
+#define CHANNELS "2"
+#define BODE_DATA "BODE;"
+#define BODE_CONTROL ";BODECTL"
+#endif
+        reply("MODEL=%s,FW=%s,CHAN=" CHANNELS ",REC=%lu,GEN=%s,DMM=%u,INTL=%s,PAR=1,UPL=1,INST=1,"
+              "DATA=WAVE;ENV;VIEW;MEAS;SPEC;" BODE_DATA "DEC;CONT;MENU;LOOKS" BODE_CONTROL ",CAL=ZERO;GAIN%s",
               instrument.model, backend_.version(), static_cast<unsigned long>(scope::RecordDepth::Maximum),
               b.generator == board::GeneratorDriver::Dac ? "DAC" : "SERIAL",
-              b.dmmCounts == board::DmmCounts::Counts25000 ? 25000U : 66000U,
+              b.dmmCounts == board::DmmCounts::Counts25000 ? 25000U : b.dmmCounts == board::DmmCounts::Counts9999 ? 9999U : 66000U,
               b.selectableInterleave ? "SEL" : b.adcInterleave ? "AUTO" : "NONE",
               b.selectableInterleave ? ";INT" : "");
         return true;

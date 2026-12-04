@@ -64,7 +64,11 @@ private:
     bool rejectReading(Failure failure, uint32_t now);
     ScopeCalibration &calibration_;
     GainStore &file_;
+#if OPENOSC_BOARD == 702
+    ZeroSampler &sampler_=ZeroSampler::shared(); // One calibration runs at a time.
+#else
     ZeroSampler sampler_;
+#endif
     Step step_ = Step::Ground;
     Failure failure_ = Failure::None;
     unsigned channel_ = 0;

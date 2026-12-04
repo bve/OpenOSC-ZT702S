@@ -90,6 +90,11 @@ void ApplicationController::settingsAction(ui::SettingsAction action, uint32_t n
     case ui::SettingsAction::RestoreSettings:
         confirmOperation(ui::Confirmation(tr(TextId::MsgRestoreSettings),tr(TextId::MsgRestoreAndRestart)),&ApplicationController::restoreSettings);
         break;
+#if OPENOSC_BOARD == 702
+    case ui::SettingsAction::BatteryForget:
+        confirmOperation(ui::Confirmation(tr(TextId::MsgBatteryForget),tr(TextId::MsgBatteryForgetAction)),&ApplicationController::forgetBattery);
+        break;
+#endif
     case ui::SettingsAction::Images: openImages(now); break;
     case ui::SettingsAction::ClearImages:
         if (shots_.busy()) { view_.notify(Tooltip::Unavailable, tr(TextId::MsgFinishScreenshotFirst),now); break; }

@@ -56,6 +56,11 @@ void ApplicationView::menuFrame(ui::TextRef title, bool instrument, bool retaine
     lv_obj_set_style_text_color(menu_, lv_color_hex(menuPalette_.text), 0);
     lv_obj_set_hidden(menu_, false);
     lv_obj_set_style_border_width(menu_,1,0);
+#if OPENOSC_BOARD == 702 // Another menu starts empty: the controls an earlier one added take RAM.
+    static const char *shownTitle = nullptr;
+    if (shownTitle != title.text()) menuRetained_ = false;
+    shownTitle = title.text();
+#endif
     if (!retained || !menuRetained_) {
         lv_obj_clean(menu_); menuContent_.reset(); choicePopup_.reset(); draftPreviewObject_=nullptr; sessionTrendLive_=false;
     }

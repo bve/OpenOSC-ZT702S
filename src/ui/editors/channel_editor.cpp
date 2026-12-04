@@ -15,7 +15,11 @@ PropertyKind ChannelEditor::kind(unsigned row) const {
     }
 }
 TextId ChannelEditor::nameId(unsigned row) const {
-    static constexpr TextId names[] = {TextId::Channel, TextId::Enabled, TextId::Coupling, TextId::Probe, TextId::ScalePerDivision,
+    static constexpr TextId names[] = {
+#if OPENOSC_BOARD != 702
+                                       TextId::Channel, TextId::Enabled,
+#endif
+                                       TextId::Coupling, TextId::Probe, TextId::ScalePerDivision,
                                        TextId::AnalogZero, TextId::Invert, TextId::TraceBrightness, TextId::Density};
     if (row == DensityDetail)
         return plot_.channels[channel_].grade == plot::Grade::Colors ? TextId::DensityDuration : TextId::DensityColor;

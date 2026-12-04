@@ -8,7 +8,7 @@ ScopeRequest ZeroSampler::trial(const ScopeRequest &original,unsigned range,unsi
     request.timebaseNs=1000000; request.rollAuto=false; // DataAccess takes these frames into its trial area.
     request.trigger={};
     for (unsigned c=0;c<2;++c) {
-        request.frontend.enabled[c]=true; request.frontend.range[c]=range<ZeroProfile::Ranges ? range : ZeroProfile::Ranges-1;
+        request.frontend.enabled[c]=c<Channels; request.frontend.range[c]=range<ZeroProfile::Ranges ? range : ZeroProfile::Ranges-1;
         request.frontend.position[c]=ZeroProfile::Positions[point<ZeroProfile::Points ? point : ZeroProfile::Points-1];
         request.frontend.coupling[c]=scope::Coupling::Dc;
         request.probeNumerator[c]=request.probeDenominator[c]=1;
@@ -25,15 +25,15 @@ bool ZeroSampler::matches(const scope::FrameView &frame) const {
     if (metadata.rolling || metadata.timebaseNs!=1000000 || metadata.samples<128 ||
         int32_t(uint32_t(metadata.timestampUs/1000)-appliedAt_)<int32_t(SettleMs)) return false;
     for (const auto &channel:metadata.channels)
-        if (!channel.enabled || channel.coupling!=scope::Coupling::Dc ||
-            channel.millivoltsPerDivision!=scope::VoltageRanges::millivolts(range_)) return false;
+        if (&channel-metadata.channels<int(Channels) && (!channel.enabled || channel.coupling!=scope::Coupling::Dc ||
+            channel.millivoltsPerDivision!=scope::VoltageRanges::millivolts(range_))) return false;
     return true;
 }
 ZeroSampler::Take ZeroSampler::take(const scope::FrameView &frame,uint16_t factoryCrc) {
     if (complete() || !frame.valid() || !matches(frame) || (hasSequence_ && sequence_==frame.metadata().sequence)) return Take::None;
-    for (const auto &channel:frame.metadata().channels)
-        if (!channel.calibrated || channel.calibrationCrc!=factoryCrc) return Take::Uncalibrated;
-    for (unsigned c=0;c<2;++c) {
+    for (unsigned c=0;c<Channels;++c)
+        if (!frame.metadata().channels[c].calibrated || frame.metadata().channels[c].calibrationCrc!=factoryCrc) return Take::Uncalibrated;
+    for (unsigned c=0;c<Channels;++c) {
         const double expected=frame.metadata().channels[c].zeroCode;
         if (!std::isfinite(expected) || (samples_ && expected!=expected_[c])) return Take::Uncalibrated;
         expected_[c]=expected;
@@ -44,7 +44,7 @@ ZeroSampler::Take ZeroSampler::take(const scope::FrameView &frame,uint16_t facto
     for (uint32_t i=0;i<count;++i) {
         const unsigned half=samples_+i<total_/2 ? 0 : 1;
         ++halfCounts_[half];
-        for (unsigned c=0;c<2;++c) {
+        for (unsigned c=0;c<Channels;++c) {
             int16_t code=0;
             if (!frame.signedCode(scope::Channel(c),i,code)) return Take::Uncalibrated;
             ++histogram_[c][uint8_t(int8_t(code))^0x80];
@@ -56,7 +56,7 @@ ZeroSampler::Take ZeroSampler::take(const scope::FrameView &frame,uint16_t facto
 }
 ZeroSampler::Statistics ZeroSampler::statistics(unsigned channel) const {
     constexpr int Window=12;
-    const auto &bins=histogram_[channel];
+    const auto &bins=histogram_[lane(channel)];
     int median=0;
     for (uint32_t seen=0;median<255;++median) { seen+=bins[median]; if (seen*2>=samples_) break; }
     Statistics out;
@@ -75,7 +75,7 @@ ZeroSampler::Statistics ZeroSampler::statistics(unsigned channel) const {
     return out;
 }
 bool ZeroSampler::quality(double deviation) const {
-    for (unsigned c=0;c<2;++c) {
+    for (unsigned c=0;c<Channels;++c) {
         const auto s=statistics(c);
         if (s.outliers>samples_/OutlierDivisor || std::abs(s.mean-expected_[c])>deviation ||
             s.variance>9 || s.minimum<=-125 || s.maximum>=125) return false;
@@ -84,6 +84,7 @@ bool ZeroSampler::quality(double deviation) const {
 }
 double ZeroSampler::drift(unsigned channel) const {
     if (!halfCounts_[0] || !halfCounts_[1]) return 0;
+    channel=lane(channel);
     return std::abs(halves_[channel][0]/halfCounts_[0]-halves_[channel][1]/halfCounts_[1]);
 }
 } // namespace openosc::calibration

@@ -12,18 +12,24 @@ constexpr SettingsEntry root[] = {
 #if defined(__arm__)
     {TextId::SettingsWirelessModule, Action::Companion},
 #endif
+#if OPENOSC_BOARD != 702 // English alone.
     // Each language names this row in itself and in English ("Язык / Language"): found whatever is in force.
     {TextId::SettingsLanguage, Action::Language},
+#endif
     {TextId::Back, Action::Back},
 };
 constexpr SettingsEntry display[] = {
     {TextId::SettingsBrightness, Action::Brightness},
     {TextId::SettingsTopBarCounter, Action::ShowFps},
     {TextId::SettingsBattery, Action::BatteryDisplay},
+#if OPENOSC_BOARD != 702
     {TextId::SettingsClockIndicator, Action::ClockIndicator}, // The Scope top bar's L/M/H run profile glyph (GitHub #47).
+#endif
     {TextId::SettingsPanDirection, Action::PanDirection},
     {TextId::SettingsLeftKeyInMenus, Action::MenuLeftKey},
+#if OPENOSC_BOARD != 702
     {TextId::SettingsSwapCh1Ch2, Action::SwapChannels}, // The Scope view's channel labels, colours and slots (plot::ChannelView).
+#endif
     {TextId::SettingsScopeShortcuts, Action::None, Page::ScopeKeys},
     {TextId::SettingsGeneratorLayout, Action::GeneratorLayout},
     {TextId::SettingsTooltips, Action::None, Page::Tooltips},
@@ -79,7 +85,9 @@ constexpr SettingsEntry device[] = {
     {TextId::Back, Action::Back},
 };
 constexpr SettingsEntry performance[] = {
+#if OPENOSC_BOARD != 702
     {TextId::SettingsRunMode, Action::RunProfile},
+#endif
     {TextId::SettingsRecordMemory, Action::BufferSize}, // Total points of the enabled channels.
     {TextId::SettingsRestartDevice, Action::Restart},
     {TextId::Back, Action::Back},
@@ -102,14 +110,20 @@ constexpr SettingsEntry power[] = {
     {TextId::SettingsGeneratorReference, Action::GeneratorReference}, // GitHub #362: the automatic 1 kHz square.
     {TextId::SettingsBatteryGain, Action::BatteryGain},     // The battery display trim (GitHub #107).
     {TextId::SettingsBatteryOffset, Action::BatteryOffset},
+#if OPENOSC_BOARD == 702
+    {TextId::SettingsBatteryRunTime, Action::BatteryRunTime},
+    {TextId::SettingsBatteryForget, Action::BatteryForget},
+#endif
     {TextId::Back, Action::Back},
 };
 constexpr SettingsEntry calibration[] = {
     {TextId::SettingsHardwareZeroPwm, Action::CalibrateHardwareZero},
     {TextId::SettingsSoftwareZero, Action::CalibrateZero},
     {TextId::SettingsGain, Action::None,Page::Gain},
+#if OPENOSC_BOARD != 702
     {TextId::SettingsInterleaveOffset, Action::CalibrateInterleave}, // The ZT703S's, per clock (the ZT706S page has its own).
     {TextId::SettingsInterleaveGainAndTiming, Action::CalibrateInterleaveMatch},
+#endif
     {TextId::SettingsReloadCalibrationJson, Action::ReloadZero},
     {TextId::SettingsUseFactoryZero, Action::FactoryZero},
     {TextId::Back, Action::Back},
@@ -125,7 +139,9 @@ constexpr SettingsEntry interleaveCalibration[] = {
     {TextId::Back, Action::Back},
 };
 constexpr SettingsEntry gain[] = {
+#if OPENOSC_BOARD != 702
     {TextId::SettingsChannel, Action::GainChannel},
+#endif
     {TextId::SettingsVDiv, Action::GainRange},
     {TextId::SettingsReferenceAtTip, Action::GainReference},
     {TextId::SettingsReferenceStep, Action::GainReferenceStep},
@@ -134,7 +150,9 @@ constexpr SettingsEntry gain[] = {
     {TextId::SettingsGainInForce, Action::GainInForce},
     {TextId::SettingsStartMeasurement, Action::CalibrateGain},
     {TextId::SettingsFactoryGain, Action::GainFactory},       // GitHub #80: each channel's scale from the factory record.
+#if OPENOSC_BOARD != 702
     {TextId::SettingsMatchToOtherChannel, Action::MatchGain}, // The Channel above to the other one, on one source.
+#endif
     {TextId::SettingsUseFactoryGain, Action::FactoryGain},
     {TextId::Back, Action::Back},
 };

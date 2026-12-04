@@ -7,6 +7,7 @@
 #include "openosc/i18n/text.hpp"
 #include "openosc/platform/watchdog.hpp"
 #include "openosc/application/controller.hpp"
+#include "openosc/companion/link.hpp"
 #include "openosc/platform/stack_guard.hpp"
 #include "openosc/storage/layout.hpp"
 #include "openosc/platform/board.hpp"
@@ -71,6 +72,10 @@ void ApplicationController::serviceMcuTemperature(uint32_t now) {
     }
     else if (boot_diagnostics.error==4) view_.notify(Tooltip::Critical, tr(TextId::MsgHighUnavailableNormalActive),Board::milliseconds());
 }
+#if OPENOSC_BOARD == 702
+extern "C" volatile uint32_t board_sleep_always; // Set by the tests over USB (platform.cpp).
+constexpr uint32_t IdlePassUs = 300; // A pass without drawing, decoding or file work takes about 120.
+#endif
 [[noreturn]] void ApplicationController::run() {
     prefs_ = preferences_.values();
     applyPreferences();
@@ -79,11 +84,17 @@ void ApplicationController::serviceMcuTemperature(uint32_t now) {
     const auto applied = applyDataPreferences();
     restoreStartupOutput(applied); // After the saved settings were applied; never with refused ones.
     BootTiming::mark(BootTiming::Data);
+#if OPENOSC_BOARD == 702 // One USB session: the serial port.
+    InstrumentBackend serialBackend(*this);
+    scpi::Engine serialEngine(serialBackend, scpi::Engine::Transport::Usb);
+    InstrumentUsb usb(serialEngine); usb_ = &usb;
+#else
     InstrumentBackend tmcBackend(*this), serialBackend(*this);
     // USB sessions: they may stage and install firmware (scpi::Engine::Transport). InstrumentUsb marks the
     // CDC engine Other while it lends it to the wireless link (takeCompanionSerial).
     scpi::Engine tmcEngine(tmcBackend, scpi::Engine::Transport::Usb), serialEngine(serialBackend, scpi::Engine::Transport::Usb);
     InstrumentUsb usb(tmcEngine,serialEngine); usb_ = &usb;
+#endif
 #ifdef OPENOSC_DIAG_MAILBOX
     // Diagnostic builds: the SWD mailbox, served through a backend of its own (local_control.hpp).
     InstrumentBackend localBackend(*this);
@@ -117,7 +128,9 @@ void ApplicationController::serviceMcuTemperature(uint32_t now) {
         self.data_.serviceBackground(now);
         self.prepareColumns();
     }, this);
+#if OPENOSC_BOARD != 702
     view_.waveform().columnCache(&plot::applicationColumns());
+#endif
     boot_diagnostics.stage = 10;
     if (uiReady_) {
         if (prefs_.useBuiltinTheme()) themes_.loadBuiltin();
@@ -148,6 +161,9 @@ void ApplicationController::serviceMcuTemperature(uint32_t now) {
     InputService::enable();
     while (true) {
         const uint32_t passStart = Board::milliseconds();
+#if OPENOSC_BOARD == 702
+        const uint32_t passCycles = DWT->CYCCNT;
+#endif
         performance_.tick(DWT->CYCCNT);
         Watchdog::heartbeat(); // The one proof that the application's loop goes on (docs/WATCHDOG.md).
         StackGuard::check();   // A stack that reached .bss resets (recorded) instead of running on (issue #8).
@@ -259,13 +275,28 @@ void ApplicationController::serviceMcuTemperature(uint32_t now) {
             stalls_.frame(data_.scopeFrameSequence(), expecting, held, end, recordMs);
             stalls_.pass(passStart, end);
         }
+#if OPENOSC_BOARD == 702
+        // A pass that had nothing to do: asleep until the next interrupt (the battery lasts longer). Not with a
+        // computer connected, with the wireless link on, or while edges are timed (waking delays their stamps).
+        if (uint32_t(DWT->CYCCNT - passCycles) < SystemCoreClock / 1000000U * IdlePassUs && !data_.timingScopeCounter() &&
+            !companion::link().engaged() && (!usb.connected() || board_sleep_always))
+            Board::sleep();
+#else
         // Keep the foreground polling loop awake while the PIO USB core is active.
         // WFI caused reproducible EP0 stalls/re-enumeration on this ZT703S.
+#endif
     }
 }
 // One refresh; its waits on DMA2D reduce the next frame ahead (prepareColumns). The look at that
 // frame ends with the refresh: no lease stays held between loops (clock changes, SCPI).
 void ApplicationController::render() {
+#if OPENOSC_BOARD == 702
+    // The picture on the display is read back for a screenshot or shows a stored image: it stays as it is.
+    const bool viewing = imageShowing_ || imageReader_.busy();
+    if (viewed_ && !viewing) lv_obj_invalidate(lv_screen_active());
+    viewed_ = viewing;
+    display_.hold(viewing || shots_.busy() || screenLease_.busy(Board::milliseconds()));
+#endif
     rendering_ = true;
     display_.render();
     BootTiming::mark(BootTiming::Frame);
@@ -405,6 +436,9 @@ void ApplicationController::onKeys(const KeyEvents& events, uint32_t now) {
     } else if (scopeHoldKeys(events.longPress, now)) {
         // F1-F4 held on the Scope waveform screen; a hold never also gives its tap (KeyGestures).
     } else if (state_.settingsOpen) settingsKeys(keys, now);
+#if OPENOSC_BOARD == 702
+    else if (menuShortcut(events.shortPress, now)) {}
+#endif
     else panelKeys(keys, now, !(events.repeat & (Keypad::Up | Keypad::Down | Keypad::Left | Keypad::Right)),
                    events.repeat & ~events.shortPress);
 }

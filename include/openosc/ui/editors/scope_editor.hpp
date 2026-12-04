@@ -25,7 +25,13 @@ class ChannelEditor final : public ScopeEditor {
 public:
     // Trace brightness (GitHub #86), Density and its colour (GitHub #85) are the view's, as Invert;
     // the last row selects a duration for Colors or a colour for Mono.
+#if OPENOSC_BOARD == 702 // One channel: no row to choose or switch it.
+    enum Row : unsigned { Coupling, Probe, Scale, Zero, Invert, TraceBrightness, Density, DensityDetail, Fields, Channel = 100, Enabled };
+    static constexpr Row First = Coupling;
+#else
     enum Row : unsigned { Channel, Enabled, Coupling, Probe, Scale, Zero, Invert, TraceBrightness, Density, DensityDetail, Fields };
+    static constexpr Row First = Channel;
+#endif
     void channelView(plot::ChannelView view) { view_ = view; }
     const char *title() const override { return tr(TextId::ChannelTitle); }
     int softKey() const override { return 0; } // F1: the channel's card.

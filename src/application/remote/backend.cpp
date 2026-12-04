@@ -412,7 +412,11 @@ uint32_t InstrumentBackend::screenCapture() {
     if (!ticket) return 0; // Another stream's.
     lv_refr_now(nullptr);
     a.display_.settle(); // The frame just drawn is on screen, as for a screenshot.
+#if OPENOSC_BOARD != 702
     std::memcpy(screenshot::previewMemory(), a.display_.frame(), BmpImage::PixelBytes);
+#else
+    screenshot::previewMemory(); // Forgets the rows read before.
+#endif
     return ticket;
 }
 void InstrumentBackend::screenEnd(uint32_t ticket) { application_.screenLease_.end(ticket); }

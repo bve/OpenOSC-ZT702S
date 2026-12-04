@@ -90,7 +90,7 @@ bool Engine::menuCommand(const Command &c) {
     if (!served) return false; // The other profile's command: -113 as before.
     Menu menu = route->menu;
     if (menu == Menu::Channel1) {
-        if (channel < 1 || channel > 2) { error(-114, c.query); return true; }
+        if (channel < 1 || channel > (OPENOSC_BOARD == 702 ? 1 : 2)) { error(-114, c.query); return true; }
         if (channel == 2) menu = Menu::Channel2;
     }
     if (!action) { menuRows(c, menu, options); return true; }

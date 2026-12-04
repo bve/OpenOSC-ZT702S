@@ -34,7 +34,9 @@ struct ThresholdCodes {
 // wrap). shift is 0 (1 uV) for any scale below 1073 V at the probe tip; a larger one (a x1000 probe)
 // only coarsens the unit. The threshold is taken into the same unit conservatively (beginDifference).
 struct DifferenceScale {
-    int32_t units[2][256]; // By the code's byte (uint8_t of the signed code).
+    static constexpr unsigned Codes = scope::InputLanes == 2 ? 256 : 1; // One input has no difference: of() is always false.
+    int32_t units[2][Codes]; // By the code's byte (uint8_t of the signed code).
+    int32_t difference(int16_t a, int16_t b) const { return units[0][uint8_t(a) % Codes] - units[1][uint8_t(b) % Codes]; }
     uint8_t shift = 0;
     static bool of(const scope::FrameMetadata &metadata, DifferenceScale &out);
     // `percent` of a difference swing (in the table's unit, < 2^31) in millivolts, rounded to nearest.

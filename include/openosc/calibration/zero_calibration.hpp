@@ -41,7 +41,11 @@ private:
     void resetPoint(uint32_t now);
     ZeroStore &file_;
     const ScopeCalibration &calibration_;
+#if OPENOSC_BOARD == 702
+    ZeroSampler &sampler_=ZeroSampler::shared(); // One calibration runs at a time.
+#else
     ZeroSampler sampler_;
+#endif
     ZeroProfile result_;
     uint32_t rangeDeadline_=0,totalDeadline_=0;
 };

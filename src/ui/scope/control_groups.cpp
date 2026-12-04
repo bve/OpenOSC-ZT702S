@@ -3,6 +3,21 @@
 
 namespace openosc::plot {
 namespace {
+#if OPENOSC_BOARD == 702 // One channel.
+constexpr unsigned rows[][14] = {
+    {Controls::View, Controls::Zoom, Controls::Pan, Controls::CenterTrigger, Controls::Visible,
+     Controls::Invert, Controls::Gain, Controls::Position, Controls::GridStyle, Controls::GridBrightness, Controls::SquareGrid},
+    {Controls::SampleReduction, Controls::TraceInterpolation, Controls::TraceStyle, Controls::Average,
+     Controls::PeakHold, Controls::Glow},
+    {Controls::TimeCursors, Controls::VoltageCursors, Controls::CursorAX,
+     Controls::CursorBX, Controls::CursorAY, Controls::CursorBY},
+    {Controls::Persistence, Controls::Reference, Controls::Clear},
+    {Controls::FftSource, Controls::FftWindow, Controls::FftScale, Controls::FftDc, Controls::FftFullRate, Controls::FftAverages},
+    {Controls::CounterSource, Controls::CounterAverage, Controls::CounterDecimals, Controls::CounterPpm, Controls::CounterEstimate,
+     Controls::CounterTimed}
+};
+constexpr unsigned counts[] = {11, 6, 6, 3, 6, 6};
+#else
 constexpr unsigned rows[][14] = {
     {Controls::View, Controls::Channel, Controls::Zoom, Controls::Pan, Controls::CenterTrigger, Controls::Visible,
      Controls::Invert, Controls::Gain, Controls::Position, Controls::GridStyle, Controls::GridBrightness, Controls::SquareGrid, Controls::MathTrace, Controls::MathCoupling},
@@ -16,6 +31,7 @@ constexpr unsigned rows[][14] = {
      Controls::CounterTimed}
 };
 constexpr unsigned counts[] = {14, 6, 7, 3, 6, 6};
+#endif
 constexpr TextId names[] = {TextId::ControlsView, TextId::ControlsRendering, TextId::AnalyzeCursors, TextId::ControlsHistory,
                             TextId::ControlsFft, TextId::ControlsCounter};
 }

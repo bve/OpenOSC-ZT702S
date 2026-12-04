@@ -12,10 +12,10 @@ class ColumnCache;
 // every record point the window covers; the series holds one record sample per display column
 // (its first point), or every point when the window shows fewer points than columns.
 struct ScreenSeries {
-    int8_t codes[2][MaximumWidth]; // ADC codes are signed 8-bit; the arena shares AXI with this.
+    int8_t codes[scope::InputLanes][MaximumWidth]; // ADC codes are signed 8-bit; the arena shares AXI with this.
     // With one sample per column, the span of that column's own envelope (high - low of all its
     // record points); `aggregated` is false when the series holds every point instead.
-    uint8_t spans[2][MaximumWidth];
+    uint8_t spans[scope::InputLanes][MaximumWidth];
     bool aggregated = false;
     unsigned count[2]{};
     int16_t minimum[2]{}, maximum[2]{};
@@ -27,6 +27,29 @@ struct ScreenSeries {
     uint32_t sequence = 0, projection = 0;
     bool valid[2]{};
 };
+#if OPENOSC_BOARD == 702
+// One channel: CH2 and Math are never enabled. Their trace is one that is always off, in the flash: only
+// read (Storage::lane is for writing).
+constexpr unsigned TraceLanes = 1;
+inline constexpr Trace NoTrace{};
+struct SingleTrace {
+    Trace lane;
+    const Trace &operator[](unsigned i) const { return i ? NoTrace : lane; }
+    Trace *begin() { return &lane; }
+    Trace *end() { return &lane + 1; }
+};
+struct Storage {
+    SingleTrace traces;
+    Trace reference, peaks[1], fft;
+    ScreenSeries screen;
+    Point xy[1];
+    int32_t averages[1][MaximumWidth];
+    bool averageValid[1][MaximumWidth];
+    Persistence persistence;
+    Trace &lane(unsigned) { return traces.lane; } // To write it: c < TraceLanes.
+};
+#else
+constexpr unsigned TraceLanes = 3;
 struct Storage {
     Trace traces[3], reference, peaks[2], fft;
     ScreenSeries screen;
@@ -34,7 +57,9 @@ struct Storage {
     int32_t averages[3][MaximumWidth];
     bool averageValid[3][MaximumWidth];
     Persistence persistence;
+    Trace &lane(unsigned c) { return traces[c]; } // To write it: c < TraceLanes.
 };
+#endif
 struct CursorReadout {
     double deltaSeconds = 0, reciprocalHz = 0, deltaCodes = 0, deltaVolts = 0;
     bool timeValid = false, reciprocalValid = false, codesValid = false, voltsValid = false;

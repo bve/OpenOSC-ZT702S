@@ -22,12 +22,13 @@ ScopeRequest InstrumentState::scope(const Preferences &p) {
     request.trigger.videoLine = p.scope.triggerVideoLine;
     for (unsigned c = 0; c < 2; ++c) {
         scope::AnalogFrontend::rangeForMillivolts(p.millivolts[c], request.frontend.range[c]);
-        request.frontend.enabled[c] = p.scope.enabled[c];
+        request.frontend.enabled[c] = p.scope.enabled[c] && !(OPENOSC_BOARD == 702 && c);
         request.frontend.coupling[c] = scope::Coupling(p.scope.coupling[c]);
         request.frontend.position[c] = p.scope.position[c];
         request.probeNumerator[c] = p.scope.probeNumerator[c];
         request.probeDenominator[c] = p.scope.probeDenominator[c];
     }
+    if (OPENOSC_BOARD == 702) request.frontend.enabled[0] = true;
     request.followChannels(); // A file may name a trigger source that is switched off.
     return request;
 }

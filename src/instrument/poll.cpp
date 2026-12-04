@@ -44,7 +44,7 @@ void DataAccess::serviceDmmWatchdog(uint32_t now) {
 // The streams: no FAT, no UI and no LVGL. Also run while a refresh waits on DMA2D.
 bool DataAccess::referenceAllowed() const {
     return generator::ReferencePolicy::allowed({referenceOutputEnabled_, initialized_, active_, stopping_, clockSuspended_,
-                                                scopeEnabled(), zeroBusy(), serial_.enabled()});
+                                                OPENOSC_BOARD == 702 || scopeEnabled(), zeroBusy(), serial_.enabled()});
 }
 void DataAccess::serviceStreams(uint32_t now) {
     timeUs_ += uint64_t(uint32_t(now - previousTick_)) * 1000;

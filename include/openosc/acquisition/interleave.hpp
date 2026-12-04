@@ -41,7 +41,7 @@ struct InterleavePolicy {
     // The factory's interleave needs a non-zero clock setting: here the 280 MHz profile (140 M words/s,
     // 280 MS/s of CH1), the High one. 200 MHz (USB data) and the 360 MHz trial profile never interleave.
     static constexpr uint32_t TimerHz = RunModes[1].coreHz;
-    static_assert(RunModes[1].coreHz == 280000000 && RunModes[1].adcDivider == 2, "Interleave runs on the 280 MHz profile");
+    static_assert(OPENOSC_BOARD == 702 || (RunModes[1].coreHz == 280000000 && RunModes[1].adcDivider == 2), "Interleave runs on the 280 MHz profile");
     static constexpr bool timebase(uint64_t timebaseNs) { return InterleaveConditions::timebase(timebaseNs); }
     // board: the build's Capabilities::adcInterleave.
     static constexpr bool enabled(bool board, uint32_t timerHz, uint64_t timebaseNs, bool ch1, bool ch2, bool rolling,
@@ -69,8 +69,8 @@ struct SelectableInterleave {
 // here (no Roll, internal capture or DAC stream). Explicit On stays SelectableInterleave's.
 struct MkrInterleavePolicy {
     static constexpr bool profile(uint32_t timerHz) { return timerHz == RunModes[0].coreHz || timerHz == RunModes[1].coreHz; }
-    static_assert(RunModes[0].coreHz == 200000000 && RunModes[1].coreHz == 280000000 && RunModes[0].adcDivider == 2 &&
-                  RunModes[1].adcDivider == 2, "MKR's profiles: 200 and 280 MHz at ADC divider 2");
+    static_assert(OPENOSC_BOARD == 702 || (RunModes[0].coreHz == 200000000 && RunModes[1].coreHz == 280000000 && RunModes[0].adcDivider == 2 &&
+                  RunModes[1].adcDivider == 2), "MKR's profiles: 200 and 280 MHz at ADC divider 2");
     static constexpr uint32_t blockers(const InterleaveConditions::Inputs &in) {
         return (profile(in.timerHz) ? 0U : uint32_t(InterleaveConditions::Clock)) | InterleaveConditions::capture(in);
     }

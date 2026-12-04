@@ -14,11 +14,11 @@ Function Functions::identify(const Result &r) {
     case Kind::Ac: {
         const bool ac = r.kind == Kind::Ac;
         if (r.primary.quantity == Quantity::Current) {
-            const bool fine = !std::strcmp(r.unit, "mA") || !std::strcmp(r.unit, "uA");
+            const bool fine = !r.coarseKey && (!std::strcmp(r.unit, "mA") || !std::strcmp(r.unit, "uA"));
             return fine ? (ac ? Function::MilliampsAc : Function::MilliampsDc) : (ac ? Function::CurrentAc : Function::CurrentDc);
         }
         if (r.primary.quantity == Quantity::Voltage) {
-            const bool fine = !std::strcmp(r.unit, "mV") || !std::strcmp(r.unit, "uV");
+            const bool fine = !r.coarseKey && (!std::strcmp(r.unit, "mV") || !std::strcmp(r.unit, "uV"));
             return fine ? (ac ? Function::MillivoltsAc : Function::MillivoltsDc) : (ac ? Function::VoltageAc : Function::VoltageDc);
         }
         return Function::Unknown;

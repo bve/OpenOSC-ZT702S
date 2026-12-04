@@ -21,8 +21,8 @@ void robust(SignalSummary &result, const SignalBand &band) {
 uint32_t EdgeScanner::laneBurst(const FrameMetadata &metadata) {
     // The four DMA lanes of every capture layout; InterleavedCh1's words (two points each) are read by
     // the same lanes, so the same skew in time is twice the points at its rate.
-    if (metadata.layout != Layout::FourBanks && metadata.layout != Layout::FourByteBanks &&
-        metadata.layout != Layout::InterleavedCh1) return 1;
+    if (ContiguousBytes || (metadata.layout != Layout::FourBanks && metadata.layout != Layout::FourByteBanks &&
+        metadata.layout != Layout::InterleavedCh1)) return 1;
     const double points = std::ceil(LaneSkewNs * 1e-9 * metadata.samplesPerSecond.value());
     return points > 1 ? uint32_t(std::min(points, 1e6)) : 1;
 }

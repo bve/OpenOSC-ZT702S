@@ -1,4 +1,6 @@
 #include "openosc/screenshot/bmp.hpp"
+#include "openosc/screenshot/pixels.hpp"
+#include <algorithm>
 #include <cstring>
 
 namespace openosc {
@@ -26,7 +28,12 @@ size_t BmpImage::read(uint32_t offset, void* output, size_t count) const {
         std::memcpy(target, header_ + offset, bytes);
         target += bytes; offset += bytes; count -= bytes;
     }
-    if (count) std::memcpy(target, reinterpret_cast<const uint8_t*>(pixels_) + offset - HeaderBytes, count);
+    for (uint32_t at = offset - HeaderBytes; count;) {
+        const uint32_t column = at % (Width * 2);
+        const size_t bytes = std::min<size_t>(count, Width * 2 - column);
+        std::memcpy(target, reinterpret_cast<const uint8_t*>(screenshot::frameRow(pixels_, at / (Width * 2))) + column, bytes);
+        target += bytes; at += bytes; count -= bytes;
+    }
     return total;
 }
 }

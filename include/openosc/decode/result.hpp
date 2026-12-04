@@ -29,7 +29,16 @@ enum class DecodeStatus : uint8_t { Idle, Decoding, Done, Cancelled, NoScale, Ou
 // One record's result: descriptors and their byte pool, filled in order, never evicted (plan §5.5).
 class ResultSet {
 public:
+#if OPENOSC_BOARD == 702
+    static constexpr unsigned Events = 256, Pool = 2048;
+    static constexpr size_t Bytes = Events * sizeof(DecodeEvent) + Pool;
+    void memory(uint8_t *bytes) { // Borrowed (DecodeJob::storage); null: none, and then nothing may be stored.
+        events_ = reinterpret_cast<DecodeEvent *>(bytes);
+        pool_ = bytes ? bytes + Events * sizeof(DecodeEvent) : nullptr;
+    }
+#else
     static constexpr unsigned Events = 512, Pool = 4096;
+#endif
     void reset(const RecordKey &key, uint32_t settingsHash, Protocol protocol);
     // False once full: the event is counted as lost (EVT>), nothing stored is changed.
     bool append(const DecodeEvent &event);
@@ -87,8 +96,13 @@ public:
     bool measuring = false;
     uint32_t timeOrigin() const { return triggered ? triggerIndex : 0; }
 private:
+#if OPENOSC_BOARD == 702
+    DecodeEvent *events_ = nullptr;
+    uint8_t *pool_ = nullptr;
+#else
     DecodeEvent events_[Events];
     uint8_t pool_[Pool];
+#endif
     RecordKey key_;
     uint32_t settingsHash_ = 0, lost_ = 0;
     uint32_t uartFramePoints_ = 0;
@@ -123,6 +137,9 @@ public:
     const ResultSet *leased(const ResultLease &lease) const; // nullptr once released or revoked.
     bool buildingFree() const { return leased_ != 1 - published_; }
     bool held() const { return leased_ != 0xFF; }
+#if OPENOSC_BOARD == 702
+    void memory(uint8_t *bytes) { for (auto &set : sets_) { set.memory(bytes); if (bytes) bytes += ResultSet::Bytes; } }
+#endif
 private:
     ResultSet sets_[2];
     unsigned published_ = 0;

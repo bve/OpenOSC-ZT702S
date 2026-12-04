@@ -4,6 +4,9 @@
 #include "src/draw/lv_draw_private.h"
 #include "src/draw/sw/blend/lv_draw_sw_blend_private.h"
 #include <cstring>
+#if OPENOSC_BOARD == 702
+#include "openosc/platform/scratch.hpp"
+#endif
 #if defined(__ARM_FEATURE_DSP)
 #include <arm_acle.h>
 #endif
@@ -22,15 +25,23 @@ struct GlowScratch {
     uint32_t rings[Radius][RingRows][RowWords];
     uint8_t band[BandRows * MaximumWidth];
 };
+#if OPENOSC_BOARD == 702
+static_assert(sizeof(GlowScratch) <= Scratch::Bytes);
+#define scratch (*reinterpret_cast<GlowScratch *>(Scratch::memory()))
+#else
 #if defined(OPENOSC_APPLICATION)
 __attribute__((section(".scope_glow"), aligned(8)))
 #endif
 GlowScratch scratch;
+#endif
 
 class Silhouette {
 public:
     Silhouette(int width, int height, int offset)
         : right_(width - 1), bottom_(height - 1), offset_(offset), bounds_{width, height, -1, -1} {
+#if OPENOSC_BOARD == 702
+        Scratch::enter(Scratch::Owner::Glow);
+#endif
         std::memset(scratch.silhouette, 0, height * sizeof(scratch.silhouette[0]));
     }
 

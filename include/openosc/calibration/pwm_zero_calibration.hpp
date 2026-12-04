@@ -50,7 +50,11 @@ private:
     bool beginNode(uint32_t now);
     ScopeCalibration &calibration_;
     PwmFile &file_;
+#if OPENOSC_BOARD == 702
+    ZeroSampler &sampler_=ZeroSampler::shared(); // One calibration runs at a time.
+#else
     ZeroSampler sampler_;
+#endif
     PwmSolver solvers_[2];
     PwmProfile result_;
     uint32_t pointDeadline_=0,totalDeadline_=0;

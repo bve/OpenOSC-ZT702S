@@ -34,7 +34,12 @@ struct SpectrumStorage {
     static constexpr unsigned Capacity=2048, MinimumCount=Capacity;
     // real: the windowed input (the FFT works in place on it), then this frame's magnitudes while they
     // join the mean; imaginary: the packed FFT output; amplitude: the shown magnitudes (their power mean).
+#if OPENOSC_BOARD == 702
+    float *real=nullptr,*imaginary=nullptr,*weights=nullptr; // In the Scratch, during calculate().
+    float amplitude[Capacity/2+1];
+#else
     float real[Capacity],imaginary[Capacity],weights[Capacity],amplitude[Capacity/2+1];
+#endif
     SpectrumResult result;
     unsigned windowCount=0;
     SpectrumWindow cachedWindow=SpectrumWindow::Rectangular;

@@ -1,4 +1,5 @@
 #pragma once
+#include "openosc/power/battery_curve.hpp"
 #include <cstdint>
 
 namespace openosc::power {
@@ -25,10 +26,23 @@ struct BatteryState {
 // scale: no trim moves the automatic shutdown.
 class BatteryGauge {
 public:
+#if OPENOSC_BOARD == 702 // The factory firmware goes off at 3.0 V. Its charger ends at 4.13 to 4.14 V on this scale.
+    static constexpr uint16_t BarMv[4] = {3600, 3700, 3800, 3900}; // The factory firmware's; here the bars follow the percent.
+    static constexpr uint16_t LowMv = 3300;
+    static constexpr uint16_t FullMv = 4130;
+    static constexpr uint16_t TopMv = FullMv;
+#else
     static constexpr uint16_t BarMv[4] = {3520, 3660, 3810, 3960}; // At or above: 2, 3, 4, 5 bars (20/40/60/80 %).
     static constexpr uint16_t LowMv = 3400; // The factory firmware's cutoff.
     static constexpr uint16_t FullMv = 4200;
     static constexpr uint16_t TopMv = 4120; // 100 %: a full cell a few minutes off the charger, under load.
+#endif
+    // ZT702S: the charger lifts the cell, and off the cable its voltage comes down in minutes (measured: 4.15 V charging,
+    // 4.06 after 5 s, 4.02 after 1 min, 3.94 after 8). What is left of that is taken off for bars and percent: at first
+    // as much as the voltage fell at once, then falling with the time constant RestWindows. Volts stay as measured.
+    // Percent and bars come from BatteryCurve, which learns the cell's run time; the trim does not touch them.
+    static constexpr bool ChargeLift = OPENOSC_BOARD == 702;
+    static constexpr int32_t RestWindows = 80, MaximumLiftMv = 150, ChargedOne = 1 << 20;
     static constexpr uint16_t HysteresisMv = 40;
     static constexpr uint16_t NoCellMv = 3000; // A running cell browns the meter out before this.
     static constexpr uint16_t ShownStepMv = 20; // Display deadband, except at the FullMv and TopMv boundaries.
@@ -56,25 +70,49 @@ public:
         else if (stable_<11) ++stable_;
         if (stable_==11) {
             known_=true;
-            if (state_.external!=external) { sum_=0; averaged_=0; lowRun_=clearRun_=0; } // A new power path: a fresh verdict.
+            if (state_.external!=external) { sum_=0; averaged_=0; lowRun_=clearRun_=0; // A new power path: a fresh verdict.
+                restart_=OPENOSC_BOARD==702; } // Its charger lifts the cell by 0.1 V and more: no average over both.
             // A plug-in ends a countdown at once; with PC9 stuck high it shows only as charging.
             if (external && (!state_.external || !chargeStatusHigh)) { lowRun_=clearRun_=0; low_=state_.low=false; }
             state_.external=external; state_.full=external && chargeStatusHigh;
             if (!state_.measured) { lowRun_=clearRun_=0; low_=false; }
         }
     }
+#if OPENOSC_BOARD == 702
+    BatteryCurve &curve() { return curve_; }
+    const BatteryCurve &curve() const { return curve_; }
+    void time(uint32_t now) { now_=now; } // Before sample().
+#endif
     void sample(uint16_t raw) {
         if (raw>4095) return;
         sum_+=raw;
         if (++averaged_<Window) return;
         const int32_t mv=int32_t(sum_*AdcScaleMv/AdcScaleCounts/Window);
         sum_=0; averaged_=0;
-        filtered_=state_.measured ? filtered_+(mv*16-filtered_)/4 : mv*16; // 1/16 mV; about 8 s to settle.
+        const bool restart=restart_ || !state_.measured; restart_=false;
+        if (ChargeLift && restart) {
+            const int32_t step=state_.measured && !state_.external ? filtered_/16-mv : 0; // What the charger's current lifted.
+            lift_=(step<0 ? 0 : step>MaximumLiftMv ? MaximumLiftMv : step)*16*(charged_/64)/(ChargedOne/64);
+        }
+        filtered_=!restart ? filtered_+(mv*16-filtered_)/4 : mv*16; // 1/16 mV; about 8 s to settle.
         if (!state_.measured) { lowRun_=clearRun_=0; low_=false; }
         if (state_.external && !state_.full) { lowRun_=clearRun_=0; low_=false; } // Charging: a flat cell on precharge reads under LowMv for minutes.
         else if (!state_.external || mv>=NoCellMv) qualify(mv);
         else { lowRun_=clearRun_=0; } // No cell on PC4: no verdict, and the runs around it are not consecutive.
-        show(uint16_t((filtered_+8)/16), !state_.valid || !state_.measured);
+        if (ChargeLift) { // Toward 1 while charging, toward 0 without.
+            if (!state_.measured) charged_=state_.external && !state_.full ? ChargedOne : 0;
+            else charged_+=((state_.external && !state_.full ? ChargedOne : 0)-charged_)/RestWindows;
+            lift_=lift_*(RestWindows-1)/RestWindows;
+        }
+#if OPENOSC_BOARD == 702
+        const int32_t rested=(filtered_-lift_)/16;
+        if (state_.external) { curve_.charged(rested,state_.full); charger_=true; full_=state_.full; }
+        else if (charger_) { curve_.charged(rested,full_); charger_=false; }
+        else if (!state_.measured) curve_.start(rested);
+        else curve_.run(rested,now_-level_>10000 ? 10000 : now_-level_);
+        level_=now_;
+#endif
+        show(uint16_t((filtered_+8)/16), !state_.valid || restart);
     }
     static uint8_t percent(uint32_t millivolts) {
         // Run time left on a ZT703S discharge (FFT at full rate, 5.8 h to LowMv).
@@ -115,7 +153,7 @@ private:
             state_.bars=level(mv);
             state_.millivolts=mv;
         } else {
-            const uint8_t up=level(int32_t(mv)-HysteresisMv), down=level(int32_t(mv)+HysteresisMv);
+            const uint8_t up=level(mv-HysteresisMv), down=level(mv+HysteresisMv);
             if (up>state_.bars) state_.bars=up;
             else if (down<state_.bars) state_.bars=down;
             // Crossing 4.20 V (full) or TopMv (100 %) shows at once: the deadband would hold the step before it.
@@ -123,7 +161,12 @@ private:
             if (fullChanged || mv>=state_.millivolts+ShownStepMv || mv+ShownStepMv<=state_.millivolts) state_.millivolts=mv;
         }
         state_.low=low_;
+#if OPENOSC_BOARD == 702
+        state_.percent=state_.full ? 100 : curve_.percent();
+        state_.bars=uint8_t(state_.percent>=80 ? 5 : state_.percent/20+1);
+#else
         state_.percent=percent(state_.millivolts);
+#endif
         if (state_.external && !state_.full && state_.percent==100) state_.percent=99; // Charging until PC11 says full.
         state_.valid=state_.measured=true;
     }
@@ -132,9 +175,14 @@ private:
     int8_t gain_=0;
     int16_t offset_=0;
     uint32_t sum_=0;
-    int32_t filtered_=0;
+    int32_t filtered_=0, charged_=0, lift_=0; // lift_: 1/16 mV.
     uint8_t lowRun_=0,clearRun_=0;
-    bool low_=false,known_=false;
+    bool low_=false,known_=false,restart_=false;
+#if OPENOSC_BOARD == 702
+    BatteryCurve curve_;
+    uint32_t now_=0,level_=0; // ms; level_: of the last window.
+    bool charger_=false,full_=false; // The window before: on the cable, the charger finished.
+#endif
 };
 
 class LowBatteryPolicy {

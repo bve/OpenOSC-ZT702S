@@ -29,6 +29,8 @@ private:
     uint32_t bytesLeft_ = 0, nextId_ = 1;
     const char* error_ = nullptr;
     char temporary_[40]{}, final_[48]{}; // "/openosc/SCREENSHOTS/SCR00001-0123ABCD.PNG".
+#if OPENOSC_BOARD != 702 // There the Scratch, within service().
     alignas(4) uint8_t buffer_[4096];
+#endif
 };
 }

@@ -30,6 +30,17 @@ constexpr RangeInfo milliamps[] = {{"mA",3,.066},{"mA",2,.66}};
 constexpr RangeInfo resistance[] = {{"Ohm",2,660},{"kOhm",4,6600},{"kOhm",3,66000},{"kOhm",2,660000},
     {"MOhm",4,6600000},{"MOhm",3,66000000}};
 }
+// ZT702S: 9999 counts, the ranges of its manual's multimeter specifications. The displays of the V, mV, A and mA
+// keys' ranges were also seen on the instrument.
+namespace zt702s {
+constexpr RangeInfo voltsDc[] = {{"mV",1,.9999},{"V",3,9.999},{"V",2,99.99},{"V",1,1000}};
+constexpr RangeInfo voltsAc[] = {{"mV",1,.9999},{"V",3,9.999},{"V",2,99.99},{"V",1,750}};
+constexpr RangeInfo millivolts[] = {{"mV",3,9.999e-3},{"mV",2,99.99e-3}};
+constexpr RangeInfo amps[] = {{"mA",1,.9999},{"A",3,9.999}};
+constexpr RangeInfo milliamps[] = {{"uA",0,9.999e-3},{"mA",2,99.99e-3}};
+constexpr RangeInfo resistance[] = {{"Ohm",2,99.99},{"Ohm",1,999.9},{"kOhm",3,9999},{"kOhm",2,99990},{"kOhm",1,999900},
+    {"MOhm",3,9999000},{"MOhm",2,99990000}};
+}
 // An overload display that does not carry its range's decimals: the controller's own OL packet,
 // captured on the instrument, recognised as that range only while it is an overload.
 struct OverloadAlias { Function function; const char *unit; unsigned decimals, index; };
@@ -47,7 +58,11 @@ constexpr Model Zt703s{table(zt703s::voltsDc), table(zt703s::voltsAc), table(zt7
                        zt703sOverload, sizeof zt703sOverload / sizeof *zt703sOverload};
 constexpr Model Zt706s{table(zt706s::voltsDc), table(zt706s::voltsAc), table(zt706s::millivolts),
                        table(zt706s::amps), table(zt706s::milliamps), table(zt706s::resistance), nullptr, 0};
-const Model &model(board::DmmCounts counts) { return counts == board::DmmCounts::Counts66000 ? Zt706s : Zt703s; }
+constexpr Model Zt702s{table(zt702s::voltsDc), table(zt702s::voltsAc), table(zt702s::millivolts),
+                       table(zt702s::amps), table(zt702s::milliamps), table(zt702s::resistance), nullptr, 0};
+const Model &model(board::DmmCounts counts) {
+    return counts == board::DmmCounts::Counts66000 ? Zt706s : counts == board::DmmCounts::Counts9999 ? Zt702s : Zt703s;
+}
 Table of(const Model &m, Function f) {
     switch (f) {
     case Function::VoltageDc: return m.voltsDc;
@@ -56,7 +71,7 @@ Table of(const Model &m, Function f) {
     case Function::CurrentDc: case Function::CurrentAc: return m.amps;
     case Function::MilliampsDc: case Function::MilliampsAc: return m.milliamps;
     case Function::Resistance: return m.resistance;
-    case Function::Capacitance: return table(capacitance);
+    case Function::Capacitance: return {capacitance, unsigned(sizeof capacitance / sizeof *capacitance - (&m == &Zt702s))}; // Ends at 9.999 mF there.
     default: return {nullptr, 0};
     }
 }

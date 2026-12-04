@@ -12,6 +12,9 @@ public:
     static constexpr uint32_t SettleMs=scope::AnalogFrontend::SettleMs,OutlierDivisor=2048;
     enum class Take { None,Taken,Uncalibrated };
     struct Statistics { double mean=0,variance=0; int minimum=0,maximum=0; uint32_t outliers=0; };
+#if OPENOSC_BOARD == 702
+    static ZeroSampler &shared() { static ZeroSampler sampler; return sampler; }
+#endif
     // Both channels on, DC, at `range` and node `point`, 1 ms/div, no trigger, probe 1:1.
     static ScopeRequest trial(const ScopeRequest &original,unsigned range,unsigned point);
     // A new measurement of `total` samples per channel at `range`, the analog path changed at `now`.
@@ -21,7 +24,7 @@ public:
     Take take(const scope::FrameView &frame,uint16_t factoryCrc);
     uint32_t samples() const { return samples_; }
     bool complete() const { return samples_>=total_; }
-    double expected(unsigned channel) const { return expected_[channel]; }
+    double expected(unsigned channel) const { return expected_[lane(channel)]; }
     Statistics statistics(unsigned channel) const;
     // Outliers at most one in OutlierDivisor, |mean - expected| within `deviation` codes (the
     // procedure's limit), variance at most 9 codes^2, never at the ADC's ends.
@@ -30,11 +33,17 @@ public:
     // moving (an offset PWM not yet settled) where it should stand.
     double drift(unsigned channel) const;
 private:
+#if OPENOSC_BOARD == 702 // One channel: the other one's answers are the first one's.
+    static constexpr unsigned Channels=1;
+#else
+    static constexpr unsigned Channels=2;
+#endif
+    static unsigned lane(unsigned channel) { return channel<Channels ? channel : 0; }
     bool matches(const scope::FrameView &frame) const;
     unsigned range_=0;
     uint32_t samples_=0,total_=0,appliedAt_=0,sequence_=0;
     bool hasSequence_=false;
-    uint32_t histogram_[2][256]{};
+    uint32_t histogram_[Channels][256]{};
     double expected_[2]{},halves_[2][2]{};
     uint32_t halfCounts_[2]{};
 };
