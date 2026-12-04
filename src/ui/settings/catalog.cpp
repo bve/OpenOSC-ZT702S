@@ -30,6 +30,7 @@ constexpr SettingsEntry display[] = {
 #if OPENOSC_BOARD != 702
     {TextId::SettingsSwapCh1Ch2, Action::SwapChannels}, // The Scope view's channel labels, colours and slots (plot::ChannelView).
 #endif
+    {TextId::SettingsAdjustmentPopups, Action::ScopeAdjustmentPopups}, // Scope and DMM pop-ups (GitHub #395).
     {TextId::SettingsScopeShortcuts, Action::None, Page::ScopeKeys},
     {TextId::SettingsGeneratorLayout, Action::GeneratorLayout},
     {TextId::SettingsTooltips, Action::None, Page::Tooltips},
