@@ -21,6 +21,7 @@ a long hold, and a battery percent that learns the cell's run time. See [Added i
 - [Wireless Module](../boards/zt702s/README.md#wireless-module)
 - [Build](../boards/zt702s/README.md#build): `pio run -e zt702s_firmware`
 - [Take over a newer OpenOSC](../boards/zt702s/README.md#taking-over-a-newer-openosc)
+- [Hardware](../boards/zt702s/HARDWARE.md): pins, display, keys, front end, multimeter chip, flash map
 - [Origin and licences](../boards/zt702s/README.md#origin-and-licences): GPL-3.0
 
 The [OpenOSC wiki](https://github.com/bve/OpenOSC/wiki) explains the instruments and the SCPI commands. It describes the two-channel devices, so not everything there applies here.

@@ -183,6 +183,8 @@ bootloader installs the first, and `startup/loader.c` finds the others behind it
 
 GPL-3.0 as OpenOSC. The pins, register values and the multimeter's frames were found by analysing the stock firmware and by
 measuring on the device; none of its code, pictures or fonts is in here.
+They are written up in [HARDWARE.md](HARDWARE.md): the MCU and its flash, display bus, keys, scope front end, multimeter
+chip, storage chip, power and charger.
 
 - `drivers/usbcdc.c`, `drivers/bytefifo.*` and the structure of `drivers/lcd.c`: from Jacob Rossel's FNIRSI DSO-510
   firmware, MIT (`drivers/LICENSE-DSO510-MIT.txt`).
