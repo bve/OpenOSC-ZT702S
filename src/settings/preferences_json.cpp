@@ -272,7 +272,7 @@ size_t PreferencesJson::encode(const Preferences &values, char *output, size_t c
     document["display"]["show_fps"] = values.showFps == 1;
     document["display"]["show_sample_rate"] = values.showFps == 2;
     document["display"]["pan_moves_waveform"] = values.panReverse == 1;
-    if (values.menuLeftStep) document["display"]["menu_left_step"] = true;
+    if (values.menuLeftStep != (OPENOSC_BOARD == 702)) document["display"]["menu_left_step"] = values.menuLeftStep;
     if (values.menuContrast != MenuContrast::Theme) document["display"]["menu_contrast"] = MenuContrastKeys[unsigned(values.menuContrast)];
     if (values.language != i18n::English) document["display"]["language"] = i18n::code(values.language); // English: as older files.
     document["display"]["tooltips_off"] = unsigned(values.tooltipsHidden); // A bit per kind hidden (Tooltips).

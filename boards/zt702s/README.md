@@ -7,6 +7,12 @@ RAM, 1 MB flash) in place of the STM32H7B0.
 
 It is not affiliated with or endorsed by the manufacturer.
 
+**Which devices.** It was developed on an **XEAST XE-702S**. A user reported it running on a **ZOYI ZT-702S** too
+([#402](https://github.com/bve/OpenOSC/issues/402)), and the XE-702S's own updates are named `ZOYI-702S-FW-V<n>.ZTK`: as far
+as known they are the same device under two brands. The same device may be sold under other names. What counts is the
+firmware file name: if the maker's update for your device is a `ZOYI-702S-FW-V<n>.ZTK`, this firmware is meant for it.
+Please report other names and stock firmware versions in an [issue](https://github.com/bve/OpenOSC-ZT702S/issues).
+
 | | |
 | --- | --- |
 | ![Scope: the generator's 1 kHz square](images/scope.png) | ![Multimeter](images/multimeter.png) |
@@ -50,6 +56,9 @@ factory settings or the calibration; `startup/loader.c` checks every address it 
 | AUTO | Auto setup; hold: zoom and pan | Auto range |
 | HOLD | Run/stop; hold: screenshot to the drive | Hold |
 | REL, hold | Power off | Power off |
+
+In menus, up and down choose a row, right and left raise and lower its value, F4 goes back. OpenOSC's other devices use
+left for back by default; it is the setting Settings > Display > Left key in menus (**Step** here, or Back).
 
 The holds are OpenOSC's. Because nobody finds them without a manual, the menus here also have them as labelled keys: see
 [Added in this port](#added-in-this-port).

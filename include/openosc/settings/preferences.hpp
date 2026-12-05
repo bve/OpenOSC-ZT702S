@@ -47,7 +47,9 @@ struct Preferences {
     // (generator::Settings::arbitrarySamplesPerSecond), so the size stays.
     uint16_t generatorShape = OPENOSC_BOARD == 702, generatorDutyPermille = 500;
     uint32_t generatorArbitraryRate = 1024000;
-    bool menuLeftStep = false; // Settings > Display > Left key in menus. Uses the padding before generatorMillihertz.
+    // Settings > Display > Left key in menus. Uses the padding before generatorMillihertz. The ZT702S steps values by
+    // default: its LEFT is the only key that lowers a value in place.
+    bool menuLeftStep = OPENOSC_BOARD == 702;
     MenuContrast menuContrast = MenuContrast::Theme; // Settings > Display > Menu contrast (GitHub #44). The same padding.
     // Settings > Language: the i18n language index (i18n::find of settings.json display.language;
     // absent in older files, or unknown: English). The same padding.
