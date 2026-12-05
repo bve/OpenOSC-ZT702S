@@ -43,7 +43,7 @@ jobs:
         run: |
           if [ -z "$TAG" ]; then
             TAG=$(gh release list -R bve/OpenOSC --exclude-drafts --limit 30 --json tagName,createdAt \
-              --jq '[.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(.createdAt) | last | .tagName')
+              --jq '[.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))] | sort_by(.createdAt) | last | .tagName')
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if [ "$DRY_RUN" != "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG-702s" >/dev/null; then
