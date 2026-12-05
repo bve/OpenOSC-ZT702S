@@ -20,6 +20,10 @@ BUILD = OSC / 'build' / 'zt702s'
 OBJ = BUILD / 'obj'
 GEN = BUILD / 'i18n'
 VERSION = (OSC / 'VERSION').read_text().strip()
+# REVISION ("<OpenOSC version> <n>") numbers a release of this port between two OpenOSC releases: 0.23.17-702s.1.
+# It counts only while VERSION is the one it names, so a newer OpenOSC starts again at -702s.
+_rev = (HERE / 'REVISION').read_text().split() if (HERE / 'REVISION').exists() else []
+PORT_VERSION = VERSION + '-702s' + (f'.{_rev[1]}' if len(_rev) == 2 and _rev[0] == VERSION and _rev[1] != '0' else '')
 KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
 BASE1, MAX1 = 0x08001000, 256 * 2048
 BASE2, END2 = 0x08081000, 0x080C0000
@@ -32,7 +36,7 @@ ARCH = ['-mcpu=cortex-m4', '-mthumb', '-mfpu=fpv4-sp-d16', '-mfloat-abi=hard']
 INC = [f'-I{p}' for p in (HERE / 'include', START, GEN / 'include', OSC / 'vendor/lvgl', OSC / 'include', OSC / 'vendor/arduinojson/src',
        cmsis_dsp.INCLUDE, OSC / 'vendor/cmsis', OSC / 'vendor/fatfs', OSC / 'vendor/fatfs/source', OSC / 'vendor/zlib/src', DRV)]
 FLAGS = ARCH + [OPT, '-g', '-ffunction-sections', '-fdata-sections', '-DLV_CONF_INCLUDE_SIMPLE=1', '-DOPENOSC_BOARD=702', '-DOPENOSC_APPLICATION=1',
-                f'-DOPENOSC_VERSION="{VERSION}-702s"', '-DSCOPE_BUF=4', '-DCDC_TX_SIZE=1024u', '-DRING=128', '-DMON_NAME="openosc702 0.27"', '-DZ_SOLO', '-DNO_GZIP'] + (['-DOPENOSC_FAKE_MODULE'] if '--fake-module' in sys.argv else []) + INC + [f'-D{d}' for d in cmsis_dsp.DEFINES]
+                f'-DOPENOSC_VERSION="{PORT_VERSION}"', '-DSCOPE_BUF=4', '-DCDC_TX_SIZE=1024u', '-DRING=128', '-DMON_NAME="openosc702 0.27"', '-DZ_SOLO', '-DNO_GZIP'] + (['-DOPENOSC_FAKE_MODULE'] if '--fake-module' in sys.argv else []) + INC + [f'-D{d}' for d in cmsis_dsp.DEFINES]
 CXX = ['-std=gnu++17', '-fno-use-cxa-atexit', '-fno-exceptions', '-fno-rtti', '-fno-threadsafe-statics']
 LTO = ['-flto']
 # The C drivers and the start-up code: part 1, no LTO, warnings on.
@@ -99,7 +103,7 @@ def english_catalog():
 
 
 def newest_header():
-    return max(p.stat().st_mtime for p in [OSC / 'VERSION'] + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
+    return max(p.stat().st_mtime for p in [OSC / 'VERSION'] + list(HERE.glob('REVISION')) + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
 
 
 HOT_BYTES = 92 << 10       # of the 128 KB without wait states; libgcc, the tables and what link.ld names get the rest

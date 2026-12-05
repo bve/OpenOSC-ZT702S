@@ -60,7 +60,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git describe --tags --abbrev=0 --match 'v*-702s' HEAD > prev-tag || echo "" > prev-tag
+          git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
           if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
             { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; git diff --name-only --diff-filter=U | sed 's/^/- /'; } \

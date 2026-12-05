@@ -189,6 +189,10 @@ marked as not yet tried on a device. Its notes carry OpenOSC's "What's new" and 
 or the build fails, the run stops before it pushes anything, and the steps below are done by hand. "Run workflow" in the
 Actions tab starts it at once; with "Merge and build only" it publishes nothing.
 
+A release of the port alone between two OpenOSC releases: write `<OpenOSC version> <n>` into `boards/zt702s/REVISION`
+(`0.23.17 1` gives `0.23.17-702s.1`), commit, tag `v0.23.17-702s.1` and publish it by hand. The number counts only while
+`VERSION` names that version, so the next OpenOSC release builds as `-702s` again.
+
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once
 git fetch upstream && git merge --no-commit upstream/main
