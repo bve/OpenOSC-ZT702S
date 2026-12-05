@@ -55,7 +55,7 @@ The holds are OpenOSC's. Because nobody finds them without a manual, the menus h
 
 ## Added in this port
 
-Two things that OpenOSC does not have (yet):
+Three things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
@@ -72,6 +72,11 @@ Two things that OpenOSC does not have (yet):
   is saved at power-off. Settings > Device > Power shows **Full battery lasts** (the run time and how much of it is learned)
   and **Relearn battery** (after a new cell). While charging the top bar shows CHG, as in OpenOSC. Checked on a computer with
   the recorded discharge (`tests/battery_curve.cpp`), not yet over days on battery.
+- **Sleep when idle.** The clock stays at 240 MHz; it is not lowered. Instead, after a pass of the main loop that had
+  nothing to do (under 300 µs), the CPU sleeps (WFI) until the next interrupt. Timers, DMA and the display go on, so the
+  frame rate is the same. Measured: asleep 77 % of the time in the multimeter, 15 % in the scope at 1 µs/div, less on slower
+  time bases, none in roll mode; the chip runs about 2 °C cooler in the multimeter. It does not sleep with a computer
+  connected over USB, with the wireless module on, or while the scope times edges. The current saved is not measured.
 
 ## What it has and what it has not
 

@@ -75,6 +75,9 @@ The register-level details are in the drivers: [`drivers/board.h`](drivers/board
 - The charger also charges while the device runs, and it reports "done" in that case too. A full charge from empty took
   about 5 hours with the device on (peak 4.18 V).
 - A reset releases every pin, PC14 included; without USB power the device then switches off.
+- The stock firmware and this port both run at a fixed 240 MHz. This port lets the core sleep (WFI) between idle passes
+  of its main loop; see [Added in this port](README.md#added-in-this-port). On this chip the DWT cycle counter keeps
+  counting during WFI sleep, so it can time the sleep.
 
 ## Keys
 
