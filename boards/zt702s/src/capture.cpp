@@ -30,8 +30,22 @@ constexpr uint32_t Channel2Request = 1U << 10; // TMR3 IDEN: a DMA request on ch
 constexpr uint32_t LaneRequests = 0x1E00;      // TMR5 IDEN: all four channels' compares.
 constexpr uint32_t DmaOff = 0x2080, DmaRing = 1U << 5, DmaInterrupts = (1U << 1) | (1U << 3);
 void clockAdc(const CaptureTiming &timing) {
+    const bool coldFast = !(tmr3->ctrl1 & 1U) && timing.fourLanes();
     tmr3->ctrl1 = 0;
     tmr3->iden = 0;
+    if (coldFast) {
+        // Warm up the MS9280 at 8 MHz (50 % duty) before stepping to >24 MS/s so a cold start
+        // never leaves the ADC pipeline latched at a constant code.
+        tmr3->div = 0;
+        tmr3->pr = 29;
+        tmr3->c2dt = tmr3->c3dt = 15;
+        tmr3->cval = 0;
+        tmr3->swevt = 1;
+        tmr3->ists = 0;
+        tmr3->ctrl1 = 1;
+        for (volatile uint32_t i = 0; i < 2400; ++i) __asm volatile("nop");
+        tmr3->ctrl1 = 0;
+    }
     tmr3->div = timing.prescaler;
     tmr3->pr = timing.period - 1U;
     tmr3->c2dt = tmr3->c3dt = (timing.period + 1U) / 2U;

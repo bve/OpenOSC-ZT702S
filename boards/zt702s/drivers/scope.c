@@ -69,15 +69,34 @@ static void pin(uint32_t port, unsigned n, int level) {
 }
 
 /* Latching relay on the H-bridge PC5..PC8. Idle PC5=1 PC6=0 PC7=1 PC8=0. PC5 low with PC6 high, or PC7 low
-   with PC8 high, would short the bridge: each step below keeps clear of both. */
+   with PC8 high, would short the bridge: each step below keeps clear of both.
+   Pause TMR3 (ADC clock) across the 30 ms coil pulse and run a brief 8 MHz burst after release so any
+   supply-rail dip from the relay pulse cannot leave the MS9280 latched at a static code at >24 MS/s. */
 static void relay(int pos) {
     if (pos == relay_pos) return;
+    uint32_t tmr3_ctrl = T_CTRL1(TMR3);
+    uint32_t tmr3_div  = T_DIV(TMR3);
+    uint32_t tmr3_pr   = T_PR(TMR3);
+    uint32_t tmr3_c2   = T_C2DT(TMR3);
+    uint32_t tmr3_c3   = T_C3DT(TMR3);
+    T_CTRL1(TMR3) = 0;
     if (pos == 0) { pin(GPIOC, 7, 0); pin(GPIOC, 6, 1); }
     else          { pin(GPIOC, 8, 1); pin(GPIOC, 5, 0); }
     delay_ms(30);
     if (pos == 0) { pin(GPIOC, 6, 0); pin(GPIOC, 7, 1); }
     else          { pin(GPIOC, 5, 1); pin(GPIOC, 8, 0); }
     relay_pos = pos;
+    delay_ms(2);
+    if (tmr3_ctrl & 1u) {
+        T_DIV(TMR3) = 0; T_PR(TMR3) = 29; T_C2DT(TMR3) = 15; T_C3DT(TMR3) = 15; /* 8 MHz, 50 % duty */
+        T_CVAL(TMR3) = 0; T_SWEVT(TMR3) = 1; T_ISTS(TMR3) = 0;
+        T_CTRL1(TMR3) = 1;
+        delay_ms(1);
+        T_CTRL1(TMR3) = 0;
+        T_DIV(TMR3) = tmr3_div; T_PR(TMR3) = tmr3_pr; T_C2DT(TMR3) = tmr3_c2; T_C3DT(TMR3) = tmr3_c3;
+        T_CVAL(TMR3) = 0; T_SWEVT(TMR3) = 1; T_ISTS(TMR3) = 0;
+        T_CTRL1(TMR3) = tmr3_ctrl;
+    }
 }
 
 void scope_set_range(int i) {
