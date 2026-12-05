@@ -30,7 +30,7 @@ constexpr SettingsEntry display[] = {
 #if OPENOSC_BOARD != 702
     {TextId::SettingsSwapCh1Ch2, Action::SwapChannels}, // The Scope view's channel labels, colours and slots (plot::ChannelView).
 #endif
-    {TextId::SettingsAdjustmentPopups, Action::ScopeAdjustmentPopups}, // Scope and DMM pop-ups (GitHub #395).
+    {TextId::SettingsAdjustmentPopups, Action::AdjustmentPopups}, // Scope and DMM pop-ups (GitHub #395, #418).
     {TextId::SettingsScopeShortcuts, Action::None, Page::ScopeKeys},
     {TextId::SettingsGeneratorLayout, Action::GeneratorLayout},
     {TextId::SettingsTooltips, Action::None, Page::Tooltips},
@@ -129,7 +129,7 @@ constexpr SettingsEntry calibration[] = {
     {TextId::SettingsUseFactoryZero, Action::FactoryZero},
     {TextId::Back, Action::Back},
 };
-// The ZT706S's (interleaved CH1): the same page with its service offset.
+// The ZT706S's (interleaved CH1): the same page with its service offset, set by hand or measured.
 constexpr SettingsEntry interleaveCalibration[] = {
     {TextId::SettingsHardwareZeroPwm, Action::CalibrateHardwareZero},
     {TextId::SettingsSoftwareZero, Action::CalibrateZero},
@@ -161,6 +161,7 @@ constexpr SettingsEntry interleave[] = {
     {TextId::SettingsOffset, Action::InterleaveOffset},
     {TextId::SettingsInForce, Action::InterleaveInForce},
     {TextId::SettingsSaved, Action::InterleaveSaved},
+    {TextId::SettingsStartMeasurement, Action::MeasureInterleave}, // GitHub #405: the offset measured on grounded CH1 and saved.
     {TextId::SettingsSave, Action::SaveInterleave},
     {TextId::Cancel, Action::CancelInterleave},
     {TextId::SettingsResetToFactory, Action::ResetInterleave},

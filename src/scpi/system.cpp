@@ -68,7 +68,7 @@ bool Engine::systemCommand(const Command &c) {
               b.generator == board::GeneratorDriver::Dac ? "DAC" : "SERIAL",
               b.dmmCounts == board::DmmCounts::Counts25000 ? 25000U : b.dmmCounts == board::DmmCounts::Counts9999 ? 9999U : 66000U,
               b.selectableInterleave ? "SEL" : b.adcInterleave ? "AUTO" : "NONE",
-              b.selectableInterleave ? ";INT" : "");
+              b.interleaveControl() ? ";INT" : "");
         return true;
     }
     const bool power = match("SYSTem:POWer:TIMeout"), timeout = match("SYSTem:DISPlay:TIMeout"), dim = match("SYSTem:DISPlay:DIM");

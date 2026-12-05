@@ -26,7 +26,8 @@ enum class SettingsAction : uint8_t {
     GeneratorReference, // Settings > Device > Power > 1 kHz reference (GitHub #362): the automatic probe-compensation square.
     BatteryRunTime, BatteryForget, // ZT702S, Settings > Device > Power: a full charge in run time as learned; start again.
     Language, // Settings > Language: the user interface's language (i18n), in each language's own name.
-    ScopeAdjustmentPopups // Settings > Display > Adjustment pop-ups (GitHub #395): Off or On.
+    AdjustmentPopups, // Settings > Display > Adjustment pop-ups (GitHub #395, #418): Off, DMM, Scope or Both.
+    MeasureInterleave // Scope calibration > Interleave offset > Start measurement (ZT706S, GitHub #405).
 };
 struct SettingsEntry {
     TextId name;

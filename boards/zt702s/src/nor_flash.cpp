@@ -33,23 +33,47 @@ bool NorFlash::read(uint32_t address, void* data, size_t size) {
     sflash_read(address, static_cast<uint8_t*>(data), size);
     return true;
 }
-bool NorFlash::writeSector(uint32_t address, const uint8_t* data) {
+bool NorFlash::matches(uint32_t address, const uint8_t* data, uint32_t size, bool& identical) {
+    uint8_t verify[256];
+    identical = false;
+    while (size) {
+        const uint32_t chunk = size < sizeof verify ? size : sizeof verify;
+        if (!read(address, verify, chunk)) return false;
+        if (std::memcmp(verify, data, chunk)) return true;
+        address += chunk; data += chunk; size -= chunk;
+    }
+    identical = true;
+    return true;
+}
+bool NorFlash::eraseSector(uint32_t address) {
+    if ((address & 4095) || address >= geometry_.capacity || geometry_.capacity - address < 4096) return fail("NOR ERASE OUT OF RANGE");
+    if (!ready() || sflash_erase4k(address)) return fail("NOR ERASE FAILED");
+    return true;
+}
+bool NorFlash::programPage(uint32_t address, const uint8_t* data, uint16_t size) {
+    if ((address & 255) + size > 256 || address >= geometry_.capacity || geometry_.capacity - address < size || !data || !size)
+        return fail("NOR PROGRAM OUT OF RANGE");
+    bool identical;
+    if (!ready() || sflash_program(address, data, size)) return fail("NOR PROGRAM FAILED");
+    if (!matches(address, data, size, identical)) return false;
+    return identical || fail("NOR WRITE VERIFY FAILED");
+}
+bool NorFlash::writeSector(uint32_t address, const uint8_t* data, bool forceErase) {
     if ((address & 4095) || address >= geometry_.capacity || geometry_.capacity - address < 4096 || !data)
         return fail("NOR WRITE OUT OF RANGE");
-    uint8_t verify[256];
-    bool identical = true;
-    for (unsigned offset = 0; offset < 4096 && identical; offset += 256) {
-        if (!read(address + offset, verify, sizeof verify)) return false;
-        identical = !std::memcmp(verify, data + offset, sizeof verify);
+    if (!forceErase) {
+        bool identical;
+        if (!matches(address, data, 4096, identical)) return false;
+        if (identical) return true;
     }
-    if (identical) return true;
-    if (!ready() || sflash_erase4k(address)) return fail("NOR ERASE FAILED");
+    if (!eraseSector(address)) return false;
     for (unsigned offset = 0; offset < 4096; offset += 256) {
         bool erased = true;
         for (unsigned i = 0; i < 256 && erased; ++i) erased = data[offset + i] == 0xff;
-        if (!erased && sflash_program(address + offset, data + offset, 256)) return fail("NOR PROGRAM FAILED");
-        if (!read(address + offset, verify, sizeof verify)) return false;
-        if (std::memcmp(verify, data + offset, sizeof verify)) return fail("NOR WRITE VERIFY FAILED");
+        bool identical;
+        if (!erased) { if (!programPage(address + offset, data + offset, 256)) return false; }
+        else if (!matches(address + offset, data + offset, 256, identical)) return false;
+        else if (!identical) return fail("NOR ERASE VERIFY FAILED");
         Board::service();
         CooperativeService::poll(Board::milliseconds());
     }
