@@ -6,13 +6,13 @@ This is a port of [OpenOSC](https://github.com/bve/OpenOSC), with the same scree
 
 | | |
 | --- | --- |
-| ![Scope](../boards/zt702s/images/scope.png) | ![Multimeter](../boards/zt702s/images/multimeter.png) |
-| ![Generator](../boards/zt702s/images/generator.png) | ![Settings](../boards/zt702s/images/settings.png) |
+| ![Scope: the generator's 1 kHz square](../boards/zt702s/images/scope.png) | ![Multimeter](../boards/zt702s/images/multimeter.png) |
+| ![FFT with THD](../boards/zt702s/images/fft.png) | ![Generator](../boards/zt702s/images/generator.png) |
 
 > [!WARNING]
 > You install this at your own risk. So far it has been tested on **one** device, an XE-702S that came with stock firmware 1.03.51.
 
-- **[Install, and go back to the stock firmware](../boards/zt702s/README.md#install)**
+- **[Download](https://github.com/bve/OpenOSC-ZT702S/releases)** and **[install, or go back to the stock firmware](../boards/zt702s/README.md#install)**
 - [Keys](../boards/zt702s/README.md#keys)
 - [What it has and what it has not](../boards/zt702s/README.md#what-it-has-and-what-it-has-not)
 - [Wireless Module](../boards/zt702s/README.md#wireless-module)

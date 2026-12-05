@@ -9,8 +9,11 @@ It is not affiliated with or endorsed by the manufacturer.
 
 | | |
 | --- | --- |
-| ![Scope](images/scope.png) | ![Multimeter](images/multimeter.png) |
+| ![Scope: the generator's 1 kHz square](images/scope.png) | ![Multimeter](images/multimeter.png) |
+| ![FFT with THD](images/fft.png) | ![Analyze menu](images/analyze.png) |
 | ![Generator](images/generator.png) | ![Settings](images/settings.png) |
+
+Taken on the device with OpenOSC 0.23.16, the probe on the generator's own terminal.
 
 > [!WARNING]
 > You install this at your own risk. It was developed and tried on **one** device, an XE-702S that came with firmware
@@ -21,8 +24,9 @@ It is not affiliated with or endorsed by the manufacturer.
 
 1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand, for the way back. It is not part of this repository.
 2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
-3. Copy `702S-OPENOSC.ZTK` into the folder `firmware` of that drive as `ZOYI-702S-FW-V90.ZTK`. The number is free. A file
-   with any other form of name is deleted without being installed.
+3. Download `OpenOSC-Firmware-ZT702S-v<version>.ZTK` from the [releases](https://github.com/bve/OpenOSC-ZT702S/releases)
+   (or build it, see below). Copy it into the folder `firmware` of that drive and rename it to `ZOYI-702S-FW-V90.ZTK`. The
+   number is free. The bootloader deletes files with any other form of name without installing them.
 4. Eject the drive and leave the mode with **F2**. The factory bootloader installs the first part, then the new firmware
    installs the rest out of the same file and starts. Do not switch off meanwhile.
 
@@ -53,8 +57,10 @@ shows F1 Measure, F2 FFT (off, spectrum, spectrum with trace) and F3 Device sett
 ## What it has and what it has not
 
 - **Scope:** 20 mV to 10 V per division, up to 34.3 MS/s, records up to 32K points, Roll, all of OpenOSC's triggers that
-  need one channel, FFT, persistence, density, history, cursors, reference, UART and other one-wire decoders.
-- **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, charge counter, hold modes and log.
+  need one channel, FFT with THD, persistence, density, history, cursors, reference, UART and other one-wire decoders,
+  pop-ups while adjusting (Settings > Display > Adjustment pop-ups).
+- **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, charge counter, hold modes, log and
+  dBm (AC voltage).
 - **Generator:** the probe compensation terminal beside the USB socket. It gives 1 kHz at about 3 V as with the stock
   firmware, or a square wave of 0.1 Hz to 5 MHz with adjustable duty.
 - **Multimeter readings as text:** Multimeter > MENU > Serial 115200 sends them from the same terminal (8N1, 3 V, at most
@@ -65,7 +71,8 @@ shows F1 Measure, F2 FFT (off, spectrum, spectrum with trace) and F3 Device sett
 - **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
   generator's signal, so there is no sine and no AWG, and with those no frequency response.
 - **Wireless Module:** OpenOSC's ESP32-C3 add-on is supported in the firmware, see below.
-- **Left out:** other languages than English.
+- **Left out:** other languages than English, and OpenOSC's storage journal (0.23.16): the factory bootloader shows the
+  whole 16 MiB storage chip as its USB disk, so there is no room outside it.
 
 ## Wireless Module
 
@@ -147,7 +154,8 @@ git fetch upstream && git merge --no-commit upstream/main
    into `exclude.txt`, and functions the linker then misses get a stand-in in `src/no_waveforms.cpp`.
 3. A change to an interface of a file in `exclude.txt` has to be carried over by hand to its counterpart in `src/` and `include/`.
    `git diff <old> <new> -- $(files in exclude.txt)` shows whether there is one.
-4. Set the version in `build.py`. Look at the sizes it prints: if a part of the flash is full, move functions to another part in
+4. The version comes from OpenOSC's `VERSION` with `-702s` added; `MON_NAME` in `build.py` is the port's own count. Look at
+   the sizes it prints: if a part of the flash is full, move functions to another part in
    `link.ld`; if the RAM is full, the linker says so.
 5. On the device: the scope and its trigger, all multimeter functions, the analog dial (it needs the most of the display's
    memory: the peak in `SYST:MEM?` should stay 2 KB below the total), saving a file, a restart.
