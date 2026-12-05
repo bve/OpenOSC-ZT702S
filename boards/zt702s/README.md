@@ -166,6 +166,12 @@ simulated. Touch `src/companion_uart.cpp` when you change between them and the n
 
 ### Taking over a newer OpenOSC
 
+This runs by itself on GitHub: twice a day `.github/workflows/zt702s-follow.yml` looks for a new release of bve/OpenOSC.
+If one merges without a conflict and builds, it is pushed to `main` and published as the pre-release `v<version>-702s`,
+marked as not yet tried on a device. After the checks of step 5 below, edit the release and delete that note. If the merge
+or the build fails, the run stops before it pushes anything, and the steps below are done by hand. "Run workflow" in the
+Actions tab starts it at once; with "Merge and build only" it publishes nothing.
+
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once
 git fetch upstream && git merge --no-commit upstream/main

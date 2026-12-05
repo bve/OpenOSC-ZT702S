@@ -1,0 +1,110 @@
+name: Follow OpenOSC releases
+
+# Twice a day: when bve/OpenOSC has a release this port has not taken over, merge it into main, build the ZT-702S
+# image and publish it as a pre-release v<version>-702s. A merge conflict or a failed build stops the run before
+# anything is pushed; then the merge is done by hand as boards/zt702s/README.md describes.
+on:
+  schedule:
+    - cron: "23 5,17 * * *"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "OpenOSC tag to take over (empty: the newest release)"
+        required: false
+      dry_run:
+        description: "Merge and build only: push and publish nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zt702s-follow
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    if: github.repository == 'bve/OpenOSC-ZT702S'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Find the release
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release list -R bve/OpenOSC --exclude-drafts --limit 30 --json tagName,createdAt \
+              --jq '[.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))] | sort_by(.createdAt) | last | .tagName')
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN" != "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG-702s" >/dev/null; then
+            echo "$TAG-702s exists already." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge it
+        if: steps.find.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
+          if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
+            { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; git diff --name-only --diff-filter=U | sed 's/^/- /'; } \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          # The 702 bootloader shows the whole storage chip as its USB disk: the block journal must stay off there.
+          grep -q "OPENOSC_BOARD == 702" src/storage/block_journal.cpp \
+            || { echo "The merge lost the 702 guard in src/storage/block_journal.cpp." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+          [ "$(cat VERSION)" = "${TAG#v}" ] \
+            || { echo "VERSION says $(cat VERSION), the tag $TAG." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+
+      - uses: actions/setup-python@v7
+        if: steps.find.outputs.new == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        if: steps.find.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          python -m pip install platformio==6.1.19
+          pio run -e zt702s_firmware
+          mkdir out
+          cp build/zt702s/702S-OPENOSC.ZTK "out/OpenOSC-Firmware-ZT702S-$TAG.ZTK"
+          (cd out && sha256sum *.ZTK > SHA256SUMS && cat SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: steps.find.outputs.new == 'true'
+        with:
+          name: OpenOSC-Firmware-ZT702S-${{ steps.find.outputs.tag }}
+          path: out/
+          retention-days: 14
+
+      - name: Push and publish
+        if: steps.find.outputs.new == 'true' && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          VER=${TAG#v}
+          git push origin HEAD:main
+          git tag "$TAG-702s"
+          git push origin "refs/tags/$TAG-702s"
+          sed -e "s/@VERSION@/$VER/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
+          gh release create "$TAG-702s" out/* --prerelease --verify-tag \
+            --title "OpenOSC $VER for ZT-702S / XE-702S" --notes-file notes.md
