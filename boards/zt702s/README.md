@@ -77,6 +77,8 @@ Three things that OpenOSC does not have (yet):
   frame rate is the same. Measured: asleep 77 % of the time in the multimeter, 15 % in the scope at 1 µs/div, less on slower
   time bases, none in roll mode; the chip runs about 2 °C cooler in the multimeter. It does not sleep with a computer
   connected over USB, with the wireless module on, or while the scope times edges. The current saved is not measured.
+  Code: `Board::sleep()` in `src/platform.cpp`, called at the end of the main loop in `src/application/controller.cpp`
+  (only for this board).
 
 ## What it has and what it has not
 
