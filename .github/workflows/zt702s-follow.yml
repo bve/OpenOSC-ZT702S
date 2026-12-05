@@ -117,7 +117,7 @@ jobs:
             echo "## Changes in this port"
             echo
             if [ -n "$PREV" ]; then
-              git log --first-parent --no-merges --format='- %s' "$PREV..HEAD" | grep . || echo "- None besides OpenOSC's."
+              git log --first-parent --format='- %s' "$PREV..HEAD" | grep -v '^- Merge OpenOSC' | grep . || echo "- None besides OpenOSC's."
               echo
               echo "[All changes since $PREV](https://github.com/bve/OpenOSC-ZT702S/compare/$PREV...$TAG-702s)"
             else

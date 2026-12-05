@@ -10,7 +10,7 @@ This is a port of [OpenOSC](https://github.com/bve/OpenOSC), with the same scree
 | ![FFT with THD](../boards/zt702s/images/fft.png) | ![Generator](../boards/zt702s/images/generator.png) |
 
 > [!WARNING]
-> You install this at your own risk. So far it has been tested on **one** device, an XE-702S that came with stock firmware 1.03.51.
+> You install this at your own risk. It was developed on an XE-702S that came with stock firmware 1.03.51; a user reported it also starts on a ZOYI ZT-702S with 1.03.55.
 
 **Added in this port:** labelled menu keys for Measure, Generator, FFT and Device settings, so nothing is hidden behind
 a long hold, a battery percent that learns the cell's run time, and a CPU that sleeps when it has nothing to do. See [Added in this port](../boards/zt702s/README.md#added-in-this-port).

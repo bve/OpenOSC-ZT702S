@@ -202,7 +202,7 @@ it sends and presses its keys.
 
 | Pin | Use |
 | --- | --- |
-| PA13, PA14 | SWDIO, SWCLK. Presumably the four holes S D G V beside the battery holder *(assumed, not measured)*. This port can run the ESP32-C3 wireless module's UART on them, paced by TMR7 and DMA. |
+| PA13, PA14 | SWDIO, SWCLK, on the pads S (PA14) and D (PA13) beside the battery holder, with G (ground) and V. A user ran an ESP32-C3 module wired that way, and measured 4.15 V on V with the meter on, probably the battery voltage, not 3.3 V *(reported by a user, [#402](https://github.com/bve/OpenOSC/issues/402))*. This port runs the wireless module's UART on PA13/PA14, paced by TMR7 and DMA. |
 | PC1, PC2, PC3 | Inputs read once at start by the stock firmware, presumably a board variant ID; this device reads 7 without pull *(from the stock firmware)* |
 | PC10, PC15 | Inputs, read high; no use found |
 | ADC1 channel 16 | The MCU's internal temperature sensor (used for the device temperature in Device info) |
@@ -210,6 +210,6 @@ it sends and presses its keys.
 ## Open questions
 
 - What PB11 and PC9 switch, and PB15's second configuration.
-- Which pins the S D G V holes really are.
+- Where V comes from: the battery directly or a switched rail.
 - The multimeter frame's remaining symbol bits.
 - The 20 mV and 40 mV ranges' exact gain, and negative inputs.

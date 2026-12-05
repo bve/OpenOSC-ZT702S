@@ -16,9 +16,10 @@ It is not affiliated with or endorsed by the manufacturer.
 Taken on the device with OpenOSC 0.23.16, the probe on the generator's own terminal.
 
 > [!WARNING]
-> You install this at your own risk. It was developed and tried on **one** device, an XE-702S that came with firmware
-> 1.03.51. Check your device's inside or its stock firmware's file name (`ZOYI-702S-FW-V<n>.ZTK`) before you install it on
-> a similar one.
+> You install this at your own risk. It was developed and tried on an XE-702S that came with firmware 1.03.51. A user
+> reported that it also installs and starts on a ZOYI-branded ZT-702S with stock firmware 1.03.55
+> ([#402](https://github.com/bve/OpenOSC/issues/402)). Check your device's inside or its stock firmware's file name
+> (`ZOYI-702S-FW-V<n>.ZTK`) before you install it on a similar one.
 
 ## Install
 
@@ -106,18 +107,24 @@ The firmware has OpenOSC's Wireless Module menu (MENU > F3 Device > Wireless Mod
 for the same ESP32-C3 SuperMini and the same `esp32c3-addon` image of the OpenOSC release this is built on. Follow
 [the wiki page](https://github.com/bve/OpenOSC/wiki/Mod-ESP32-C3-Wireless-Module), and measure the supply first as it says.
 
-> [!WARNING]
-> **Not tried with a real module yet.** What was tried is the firmware alone, with the module simulated on the same two pins:
-> 12,800 transactions from 500 kbit/s to 2 Mbit/s without an error, then SCPI, screenshots and file reads over the simulated
-> link. On photos of a ZT-702S the four holes beside the battery holder are marked S D G V. That they are SWCLK, SWDIO, GND and
-> the supply is an assumption from the order and not verified. Check each one with a meter before you solder.
+**Tried with a real module by one user** ([#402](https://github.com/bve/OpenOSC/issues/402#issuecomment-7445468288)): an
+ESP32-C3 SuperMini marked `V1601` on a ZOYI ZT-702S (stock firmware 1.03.55 before). Wi-Fi worked as access point and as
+station, and Bluetooth LE worked. The four pads beside the battery holder are marked **S D G V**, wired as below.
 
-| ESP32-C3 SuperMini | ZT-702S | |
-| --- | --- | --- |
-| GPIO4 | PA14 (SWCLK), presumably **S** | Instrument to module, and the wake pulse |
-| GPIO3 | PA13 (SWDIO), presumably **D** | Module to instrument |
-| GND | presumably **G** | |
-| 3V3 at 3.0 to 3.6 V, else as the wiki page says | presumably **V** | |
+> [!WARNING]
+> **V is not 3.3 V.** That user measured **4.15 V** between V and G with the meter on, probably the battery's voltage (up to
+> 4.2 V when full). Do not connect V to the SuperMini's 3.3 V pin: connect it to its **5V** input, which goes through the
+> module's regulator, and leave 3.3 V unconnected. Measure your own unit first: this is one meter and one module.
+
+| ESP32-C3 SuperMini | ZT-702S pad | MCU pin | |
+| --- | --- | --- | --- |
+| GPIO4 | **S** | PA14 (SWCLK) | Instrument to module, and the wake pulse |
+| GPIO3 | **D** | PA13 (SWDIO) | Module to instrument |
+| GND | **G** | | |
+| 5V (input of the module's regulator), **not** 3.3 V | **V** | | 4.15 V measured with the meter on |
+
+Before that report the link was tried only against a simulated module on the same two pins: 12,800 transactions from
+500 kbit/s to 2 Mbit/s without an error, then SCPI, screenshots and file reads.
 
 Without a module the pins are left alone; switching Power on then says "No reply" after a second. The link runs at 2 Mbit/s at
 most (the ZT703S: 4). While it is on, the scope's frame rate is about a sixth lower, because the module's buffers take a third of
