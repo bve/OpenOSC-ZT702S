@@ -168,8 +168,8 @@ simulated. Touch `src/companion_uart.cpp` when you change between them and the n
 
 This runs by itself on GitHub: twice a day `.github/workflows/zt702s-follow.yml` looks for a new release of bve/OpenOSC.
 If one merges without a conflict and builds, it is pushed to `main` and published as the pre-release `v<version>-702s`,
-marked as not yet tried on a device. After the checks of step 5 below, edit the release, delete that note and untick "Set as a pre-release", so that
-it shows as the latest release on the front page. If the merge
+marked as not yet tried on a device. Its notes carry OpenOSC's "What's new" and this port's own commits since the last release. Like OpenOSC's
+0.23 releases it stays a pre-release. After the checks of step 5 below, edit the release and delete the note. If the merge
 or the build fails, the run stops before it pushes anything, and the steps below are done by hand. "Run workflow" in the
 Actions tab starts it at once; with "Merge and build only" it publishes nothing.
 

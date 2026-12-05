@@ -60,6 +60,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git describe --tags --abbrev=0 --match 'v*-702s' HEAD > prev-tag || echo "" > prev-tag
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
           if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
             { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; git diff --name-only --diff-filter=U | sed 's/^/- /'; } \
@@ -105,6 +106,25 @@ jobs:
           git push origin HEAD:main
           git tag "$TAG-702s"
           git push origin "refs/tags/$TAG-702s"
-          sed -e "s/@VERSION@/$VER/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
+          PREV=$(cat prev-tag)
+          {
+            echo "## What's new in OpenOSC $VER"
+            echo
+            echo "From [OpenOSC's release notes](https://github.com/bve/OpenOSC/releases/tag/$TAG). Some of it is for the ZT703S and ZT706S only, such as a second channel, two interleaved ADCs or their OpenOSC Recovery; that does not apply here."
+            echo
+            gh release view "$TAG" -R bve/OpenOSC --json body --jq .body | awk '/^## What.s new/ {on = 1; next} /^## |^### Testing/ {on = 0} on' | sed 's/^### /#### /'
+            echo
+            echo "## Changes in this port"
+            echo
+            if [ -n "$PREV" ]; then
+              git log --first-parent --no-merges --format='- %s' "$PREV..HEAD" | grep . || echo "- None besides OpenOSC's."
+              echo
+              echo "[All changes since $PREV](https://github.com/bve/OpenOSC-ZT702S/compare/$PREV...$TAG-702s)"
+            else
+              echo "- First automatic release."
+            fi
+          } > changes.md
+          sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@TAG@/$TAG/g" \
+            .github/zt702s-release.md > notes.md
           gh release create "$TAG-702s" out/* --prerelease --verify-tag \
             --title "OpenOSC $VER for ZT-702S / XE-702S" --notes-file notes.md

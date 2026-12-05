@@ -5,7 +5,7 @@ OpenOSC @VERSION@ for the one-channel **ZT-702S** (also sold as the XEAST **XE-7
 >
 > You install this at your own risk. The port was developed and tested on **one** device, an XE-702S that came with stock firmware 1.03.51. Check that your stock firmware file is named `ZOYI-702S-FW-V<n>.ZTK` before you install this on a similar device.
 
-What changed in OpenOSC: see [its release notes](https://github.com/bve/OpenOSC/releases/tag/@TAG@).
+@CHANGES@
 
 ## Install
 
