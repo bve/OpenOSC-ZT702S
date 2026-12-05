@@ -12,6 +12,9 @@ This is a port of [OpenOSC](https://github.com/bve/OpenOSC), with the same scree
 > [!WARNING]
 > You install this at your own risk. So far it has been tested on **one** device, an XE-702S that came with stock firmware 1.03.51.
 
+**Added in this port:** labelled menu keys for Measure, Generator, FFT and Device settings, so nothing is hidden behind
+a long hold, and a battery percent that learns the cell's run time. See [Added in this port](../boards/zt702s/README.md#added-in-this-port).
+
 - **[Download](https://github.com/bve/OpenOSC-ZT702S/releases)** and **[install, or go back to the stock firmware](../boards/zt702s/README.md#install)**
 - [Keys](../boards/zt702s/README.md#keys)
 - [What it has and what it has not](../boards/zt702s/README.md#what-it-has-and-what-it-has-not)

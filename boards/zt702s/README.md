@@ -50,9 +50,28 @@ factory settings or the calibration; `startup/loader.c` checks every address it 
 | HOLD | Run/stop; hold: screenshot to the drive | Hold |
 | REL, hold | Power off | Power off |
 
-The holds are OpenOSC's. Because nobody finds them without a manual, the menus here also have them as labelled keys (upstream
-leaves these empty): **MENU** shows F1 Measure (choose the readouts), F2 Generator and F3 Device settings; **F4 Analyze**
-shows F1 Measure, F2 FFT (off, spectrum, spectrum with trace) and F3 Device settings.
+The holds are OpenOSC's. Because nobody finds them without a manual, the menus here also have them as labelled keys: see
+[Added in this port](#added-in-this-port).
+
+## Added in this port
+
+Two things that OpenOSC does not have (yet):
+
+| | |
+| --- | --- |
+| ![Menu keys: Measure, Generator, Device settings](images/menu.png) | ![Battery: full charge in run time, relearn](images/battery.png) |
+
+- **Labelled menu keys.** In OpenOSC the settings and the generator are behind long holds (MENU 2 s, MODE 2 s), and the
+  readouts and FFT are deep in Analyze. Here every menu shows them on its empty soft keys:
+  - **MENU** (channel menu): F1 **Measure** (the readouts), F2 **Generator** (on or off), F3 **Device settings**.
+  - **F4 Analyze**: F1 **Measure**, F2 **FFT** (off, spectrum, spectrum with trace), F3 **Device settings**.
+  - Multimeter **MENU**: F2 Generator and F3 Device settings.
+- **Battery percent from run time.** OpenOSC turns the cell voltage into percent with a fixed curve. Here the percent is the
+  share of the run time left, and the device learns it from ordinary use: each 20 mV step a discharge passes through without
+  charging counts, also across several days and partial discharges. It starts from one measured discharge (2 h 57 min) and
+  is saved at power-off. Settings > Device > Power shows **Full battery lasts** (the run time and how much of it is learned)
+  and **Relearn battery** (after a new cell). While charging the top bar shows CHG, as in OpenOSC. Checked on a computer with
+  the recorded discharge (`tests/battery_curve.cpp`), not yet over days on battery.
 
 ## What it has and what it has not
 
@@ -107,10 +126,6 @@ edge and pulse width triggers, single, roll, FFT, cursors, UART decoding, and th
 10 V per division. Both sides run from one crystal, and no other instrument was at hand: absolute accuracy is not verified.
 The stock firmware always gives 1 kHz on that terminal; here it is at
 0 V until the output is switched on (F4 on the generator page), where 1 kHz and 50 % are the default.
-
-**Battery percent** is the share of the run time that is left. It starts from one discharge measured on the test device (2 h 57 min
-with its used cell) and learns the cell in use from ordinary, partial discharges. After a new cell: Settings > Device > Power >
-Relearn battery. Not tried on battery yet, only with the recorded discharge on a computer.
 
 **Why not 48 MS/s?** The box names this rate, and the ADC (an MS9280 according to a teardown) has data sheets that say 50 MSPS
 (V1.2) and 35 MSPS (V1.3). Measured here, four DMA channels read the pins in time at 48 MHz, but the ADC's line is bent by 9
