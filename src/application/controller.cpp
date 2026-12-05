@@ -494,6 +494,21 @@ void ApplicationController::store(uint32_t now) {
                           data_.scopeRequest().trigger.mode == scope::TriggerMode::Single && !data_.scopeHeld());
     if (fs_.service(now, unused)) stalls_.mark(StallLog::Save); // A cache flush happened: a NOR erase in this pass.
     followGeneratorOutput(now); // A confirmed OUTP ON just before a save is in it.
+#if OPENOSC_BOARD == 702
+    // A reset, an update or an empty cell would lose what only a power-off saves: write the changes once
+    // the keys are left alone, at most one attempt per UnusedMs. Unlike the cache's pulse also with a computer
+    // on USB (a charger port is one): its USB is a serial port, the computer does not hold the volume.
+    static uint32_t lastSaveTry = 0;
+    const bool quiet = !shutdownSequence_.active() && !recoveryPending_ && idle_.quietMs(now) >= UnusedMs && !autoBusy() &&
+                       !data_.zeroBusy() && !shots_.busy() && !imageReader_.busy() && !data_.scopeHoldPending();
+    if (quiet && uiReady_ && fs_.mounted() && (saves_.settingsPending() || saves_.themePending()) &&
+        int32_t(now - lastSaveTry) >= int32_t(UnusedMs)) {
+        lastSaveTry = now;
+        SettingsStore files(*this);
+        saves_.flushSettings(files);
+        saves_.flushTheme(files);
+    }
+#endif
     // The power-off save's volume while changes wait (UI only): every minute, at once when they start or Settings opens.
     const bool pending = saves_.settingsPending() && uiReady_ && !shutdownSequence_.active(); // The sequence reports its own save.
     const char *before = saveProblem_;
