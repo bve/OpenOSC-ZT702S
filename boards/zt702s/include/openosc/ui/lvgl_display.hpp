@@ -1,6 +1,5 @@
 #pragma once
 #include "lvgl.h"
-#include "openosc/display/boot_splash.hpp"
 #include <cstdint>
 
 namespace openosc {
@@ -9,7 +8,7 @@ namespace openosc {
 // holds LVGL off meanwhile.
 class LvglDisplay {
 public:
-    bool showBootSplash(bool inherited, boot_splash::Style style);
+    bool showBootSplash(bool inherited);
     bool initialize();
     void render();
     // The last third of the strip the views are drawn in, for the wireless module while it is on (the frame

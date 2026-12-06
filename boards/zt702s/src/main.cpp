@@ -43,7 +43,7 @@ Static<ApplicationController> controller_;
 extern "C" int main(void) {
     StackGuard::arm();
     auto &display = display_.make();
-    display.showBootSplash(false, {});
+    display.showBootSplash(false);
     if (!Board::initialize()) Watchdog::fatal(boot_diagnostics.error);
     BootTiming::mark(BootTiming::Start);
     auto &battery = battery_.make();

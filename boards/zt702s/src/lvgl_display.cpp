@@ -18,7 +18,7 @@ void lines(lv_display_t *display, size_t bytes) {
     lv_display_set_buffers(display, strip, nullptr, uint32_t(bytes), LV_DISPLAY_RENDER_MODE_PARTIAL);
 }
 }
-bool LvglDisplay::showBootSplash(bool, boot_splash::Style) {
+bool LvglDisplay::showBootSplash(bool) {
     backlight(0);
     lcd_init();
     GPIO_SCR(GPIOB) = 1U << 11;                     // As the stock firmware, once the display is set up.
