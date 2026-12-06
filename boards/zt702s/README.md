@@ -96,7 +96,9 @@ Three things that OpenOSC does not have (yet):
   need one channel, FFT with THD, persistence, density, history, cursors, reference, UART and other one-wire decoders,
   pop-ups while adjusting (Settings > Display > Adjustment pop-ups).
 - **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, charge counter, hold modes, log and
-  dBm (AC voltage).
+  dBm (AC voltage). The meter chip measures by itself and sends about three readings a second, as with the stock firmware,
+  so the top bar's fps counter shows 3 to 4 there: it counts redraws, and the screen is redrawn only when something on it
+  changes. The analog dial's needle moves between readings at the full frame rate.
 - **Generator:** the probe compensation terminal beside the USB socket. It gives 1 kHz at about 3 V as with the stock
   firmware, or a square wave of 0.1 Hz to 5 MHz with adjustable duty.
 - **Multimeter readings as text:** Multimeter > MENU > Serial 115200 sends them from the same terminal (8N1, 3 V, at most

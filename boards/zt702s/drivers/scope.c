@@ -71,9 +71,13 @@ static void pin(uint32_t port, unsigned n, int level) {
 /* Latching relay on the H-bridge PC5..PC8. Idle PC5=1 PC6=0 PC7=1 PC8=0. PC5 low with PC6 high, or PC7 low
    with PC8 high, would short the bridge: each step below keeps clear of both.
    Pause TMR3 (ADC clock) across the 30 ms coil pulse and run a brief 8 MHz burst after release so any
-   supply-rail dip from the relay pulse cannot leave the MS9280 latched at a static code at >24 MS/s. */
+   supply-rail dip from the relay pulse cannot leave the MS9280 latched at a static code at >24 MS/s.
+   TMR3's DMA request stays off meanwhile: CaptureDma::start() sets the range before it quiesces, so a rolling
+   capture's channel can still be armed here, and the burst's 8 MHz would otherwise write into its ring. */
 static void relay(int pos) {
     if (pos == relay_pos) return;
+    uint32_t tmr3_iden = T_IDEN(TMR3);
+    T_IDEN(TMR3) = 0;
     uint32_t tmr3_ctrl = T_CTRL1(TMR3);
     uint32_t tmr3_div  = T_DIV(TMR3);
     uint32_t tmr3_pr   = T_PR(TMR3);
@@ -97,6 +101,7 @@ static void relay(int pos) {
         T_CVAL(TMR3) = 0; T_SWEVT(TMR3) = 1; T_ISTS(TMR3) = 0;
         T_CTRL1(TMR3) = tmr3_ctrl;
     }
+    T_IDEN(TMR3) = tmr3_iden;
 }
 
 void scope_set_range(int i) {
