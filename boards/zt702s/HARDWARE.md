@@ -5,8 +5,9 @@ the device, works on this port or writes other firmware for it.
 
 Where the facts come from: static analysis of the stock firmware (V51 and V58) and measurements on one device, through a
 USB monitor that ran beside the stock firmware and through test firmware. Each fact below was checked on the device unless
-it is marked *(from the stock firmware)*, *(teardown)* or *(assumed)*. The part names marked *(teardown)* come from photos of
-the board published by others; they were not read off this device's chips. None of the stock firmware's code is in this
+it is marked *(from the stock firmware)*, *(teardown)*, *(photo)* or *(assumed)*. The part names marked *(teardown)* come from
+photos of the board published by others; they were not read off this device's chips. Those marked *(photo)* were read off a
+second unit's chips in close-up photos of both sides of its board; nothing was measured on that board. None of the stock firmware's code is in this
 repository.
 
 The register-level details are in the drivers: [`drivers/board.h`](drivers/board.h) (pin map, keys, power),
@@ -17,13 +18,13 @@ The register-level details are in the drivers: [`drivers/board.h`](drivers/board
 
 | Part | What | Connection |
 | --- | --- | --- |
-| MCU | Artery AT32F403AVGT7, Cortex-M4F | 8 MHz crystal, PLL ×30 = 240 MHz; APB1 and APB2 at 120 MHz |
+| MCU | Artery AT32F403AVGT7, Cortex-M4F, LQFP100 (by its chip ID; the marking on the package is not legible *(photo)*) | 8 MHz crystal, PLL ×30 = 240 MHz; APB1 and APB2 at 120 MHz |
 | Display | ST7789, 320 × 240, RGB565 | 16-bit parallel bus on the XMC (external memory controller) |
 | Scope ADC | MS9280, 10 bits *(teardown)* | read as 8 bits on PB0–PB7, clocked from TMR3 on PA7 |
-| Multimeter | DM1109EN, a complete meter chip *(teardown)* | USART1 on PA9/PA10, 9600 8N1 |
-| Storage | Puya 128 Mbit SPI NOR (ID 0x85 0x17) | SPI2 on PB12–PB15 |
+| Multimeter | DM1109EN, a complete meter chip, LQFP64, with its own 4 MHz crystal, ICL8069 reference and 24C02 EEPROM *(photo)* | USART1 on PA9/PA10, 9600 8N1 |
+| Storage | Puya PY25Q128HA, 128 Mbit SPI NOR (ID 0x85 0x17; part number *(photo)*) | SPI2 on PB12–PB15 |
 | USB | the MCU's own full-speed device | PA11/PA12 |
-| Charger | TP4056 *(teardown)* | status on PC11, USB power sense on PE3 |
+| Charger | TP4056 (marked `4056` *(photo)*) | status on PC11, USB power sense on PE3 |
 | Battery | one 18650 cell *(manual; 2000 mAh per teardown)* | half its voltage on PA1 |
 | Keys | 13, one pin each | see [Keys](#keys) |
 
@@ -79,6 +80,14 @@ The register-level details are in the drivers: [`drivers/board.h`](drivers/board
   of its main loop; see [Added in this port](README.md#added-in-this-port). On this chip the DWT cycle counter keeps
   counting during WFI sleep, so it can time the sleep.
 
+**Supply parts** *(photo; what they feed is assumed, nothing was measured)*. Beside the display connector: an SMD transformer
+marked `VPT 85BB-02A` with two `S4` Schottky diodes (SS14), a 4.7 µH inductor (`4R7`) with a regulator in SOT-23-6, and an
+unmarked SOIC-8; presumably the analog front end's supplies, which this document does not yet describe. Along the edge by the
+USB-C socket: the TP4056, SOT-23 MOSFETs marked `A2SHB` and `A5SHB` (SI2302 N-channel and SI2305 P-channel, if they follow the
+common markings; presumably the power path and the hold switch on PC14), a second `4R7` inductor, `A6` diodes, and `6V8C`
+transient suppressors here and at the multimeter's inputs. An SOIC-8 marked about `T122U3T` beside the S D G V pads is not
+identified.
+
 ## Keys
 
 Twelve keys are active **low** with the MCU's internal pull-up; the power key is active high without pull. There is no key
@@ -130,7 +139,7 @@ One channel. The analog front end is set by a few GPIOs and two PWM/DAC levels; 
 | ADC data | PB0–PB7 | DMA reads the port's input register (GPIOB IDT, 0x40010C08) byte by byte |
 | ADC clock | PA7 | TMR3 channel 2, PWM 50 %; TMR3 also requests the DMA transfers |
 | Gain select | PC4 (bit 0), PA3 (bit 1), PA6 (bit 2) | see the ranges below |
-| Attenuator relay | PC5, PC6, PC7, PC8 | latching relay on an H-bridge, see below |
+| Attenuator relay | PC5, PC6, PC7, PC8 | Hongfa HFD4/2.4-LS, latching, on an H-bridge, see below |
 | Coupling | PB10 | high = DC, low = AC |
 | Zero line (offset) | PD12 | TMR4 channel 1, PWM at 20 kHz with 6000 steps, filtered to a voltage |
 | Trigger level | PA4 | DAC1, 12 bits |
@@ -151,6 +160,17 @@ zero code is about 134 to 138 depending on the range. The ranges below 200 mV/di
 PC5 = 0, PC6 = 0, PC7 = 1, PC8 = 1. Pulse it (30 ms was enough), then return to rest. **Never** set PC5 = 0 with PC6 = 1, or
 PC7 = 0 with PC8 = 1: that shorts a half of the bridge.
 
+The relay is a Hongfa **HFD4/2.4-LS** (latching, 2.4 V coil) *(photo)* on an H-bridge of SOT-23 transistors marked `Y1`
+and `Y2` (SS8050 NPN and SS8550 PNP by the common markings). It sits beside the multimeter's VΩHz and COM sockets, at the
+other end of the board from the BNC socket and its shield can. On the second unit, running this port, it clicks when the
+scope steps between 200 mV and 500 mV per division, the step where the relay position changes: it is the scope's attenuator.
+Continuity from PC5–PC8 to its transistors was not checked.
+
+**Relay pulse and the ADC.** At more than 24 MS/s the MS9280 could stay at one code after a relay pulse. `relay()` in
+[`drivers/scope.c`](drivers/scope.c) therefore stops the ADC clock during the pulse and runs it at 8 MHz for 1 ms before the
+old rate returns (a cold start at a fast rate gets the same in `src/capture.cpp`). The cause, presumably a dip in a supply
+while the coil draws its current, was not measured.
+
 **Zero line.** The ADC code moves by about one per 9.94 PWM steps, in every range: the offset is added after the amplifier.
 With the zero line far off, the ADC reads 0 or 255 and looks dead.
 
@@ -163,8 +183,13 @@ linear enough (the MS9280's data sheets name 50 and 35 MS/s); see the README's "
 
 ## Multimeter
 
-The multimeter is a separate chip (DM1109EN per teardown) that measures, ranges and beeps by itself. The MCU only shows what
-it sends and presses its keys.
+The multimeter is a separate chip (DM1109EN, marked so *(photo)*) that measures, ranges and beeps by itself. The MCU only shows
+what it sends and presses its keys.
+
+- Beside it *(photo)*: a 4.000 MHz crystal (HC-49), an **ICL8069** 1.2 V band-gap reference (TO-92) and a **24C02** EEPROM
+  (marked `T24C02A`). Presumably the meter's calibration is in that EEPROM, on the meter chip's side: the MCU has no known
+  way to it, so this firmware cannot change the multimeter's calibration *(assumed)*.
+- The inputs have a PTC thermistor, leaded precision resistors and a `6V8C` suppressor; two ceramic fuses for 10 A and mA.
 
 - USART1, TX on PA9, RX on PA10, 9600 baud, 8N1. The chip sends about three frames a second, also while the scope runs.
 - **Frame:** 18 bytes. Byte 0 is 0xFF, bytes 1–16 data, byte 17 the sum of bytes 0–16 with the carry folded back, low 8 bits.
@@ -184,7 +209,7 @@ it sends and presses its keys.
 ## Storage chip
 
 - SPI2, master, mode 3, 8 bits, on PB13 (SCK), PB14 (MISO), PB15 (MOSI); chip select PB12 in software.
-- Puya, 16 MiB (`90` read ID: 0x85 0x17). Commands 06, 02, 03, 05, 20 and 90 with 3-byte addresses work.
+- Puya PY25Q128HA *(photo)*, 16 MiB (`90` read ID: 0x85 0x17). Commands 06, 02, 03, 05, 20 and 90 with 3-byte addresses work.
 - **Chip select must stay high a little (about 2 µs) between two commands.** Without that pause the chip silently ignored
   write enable, erase and program at 240 MHz.
 - The whole chip is the FAT disk the bootloader shows over USB, the same one the firmware uses for screenshots and files.
@@ -203,13 +228,30 @@ it sends and presses its keys.
 | Pin | Use |
 | --- | --- |
 | PA13, PA14 | SWDIO, SWCLK, on the pads S (PA14) and D (PA13) beside the battery holder, with G (ground) and V. A user ran an ESP32-C3 module wired that way, and measured 4.15 V on V with the meter on, probably the battery voltage, not 3.3 V *(reported by a user, [#402](https://github.com/bve/OpenOSC/issues/402))*. This port runs the wireless module's UART on PA13/PA14, paced by TMR7 and DMA. |
-| PC1, PC2, PC3 | Inputs read once at start by the stock firmware, presumably a board variant ID; this device reads 7 without pull *(from the stock firmware)* |
+| PC1, PC2, PC3 | Inputs read once at start by the stock firmware, presumably a board variant ID; this device reads 7 without pull *(from the stock firmware)*. Beside the BNC shield are three footprints marked `0`, `1`, `2`, not all of them fitted *(photo)*: perhaps these straps, perhaps the gain select's three lines (PC4, PA3, PA6). |
 | PC10, PC15 | Inputs, read high; no use found |
 | ADC1 channel 16 | The MCU's internal temperature sensor (used for the device temperature in Device info) |
 
+## Keypad and board *(photo)*
+
+- The keys are 13 carbon contacts on the board's display side, below the display: eight in two rows (F1–F4, REL, AUTO, HOLD,
+  MODE) and five in the circle (the arrows and MENU). A `GND` mark sits between them.
+- The MCU, its 8 MHz crystal and the storage chip are on the display side too, under the display, beside an L-shaped shield.
+  Four plated holes in a row below the MCU are presumably the S D G V pads seen from that side.
+- The display's flexible cable has 40 contacts, numbered 1 and 40 on the board.
+
 ## Open questions
 
-- What PB11 and PC9 switch, and PB15's second configuration.
-- Where V comes from: the battery directly or a switched rail.
+Pin numbers below assume the LQFP100 pin-out of the STM32F103V, which the AT32F403AV shares *(assumed)*.
+
+- **Why the ADC sticks after a relay pulse.** Watch the front end's supplies (the transformer's outputs and the regulator
+  by it) during a range change. If they dip, a shorter pulse than 30 ms (within the HFD4 data sheet's minimum) may do without
+  the workaround.
+- **Where V comes from**: the battery directly or a switched rail. Measure V against G with the device switched off: if it
+  still shows the cell's voltage, a module on V stays powered and drains the cell while the device is off.
+- **What the `0 1 2` footprints by the BNC are**: continuity from pins 16–18 (PC1–PC3) or 33, 26, 31 (PC4, PA3, PA6).
+- What PB11 (pin 48) and PC9 (pin 66) switch: continuity to the display's 40-way connector would show whether they belong
+  to it. And PB15's second configuration.
+- The unmarked SOIC-8 by the transformer and the one marked about `T122U3T`.
 - The multimeter frame's remaining symbol bits.
 - The 20 mV and 40 mV ranges' exact gain, and negative inputs.

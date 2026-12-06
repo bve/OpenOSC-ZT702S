@@ -209,11 +209,13 @@ uint16_t temp_adc_read(void) {
 }
 
 /* ---- USART1 receive ring ---- */
+/* 512 bytes hold about 530 ms of the chip's 9600 baud: a main loop held up by a write to the storage chip loses
+   nothing. A byte that finds the ring full is dropped and counted with the UART's own overruns, so the reader
+   sees the loss (DataAccess resets the framer and reports Overflow) instead of a silent gap. */
 #ifndef RING
 #define RING 512        /* bytes; a power of two */
 #endif
 static volatile uint8_t ring_b[RING];
-static volatile uint32_t ring_t[RING];
 static volatile uint32_t ring_w, ring_r;
 volatile uint32_t uart_bytes, uart_overruns;
 
@@ -223,10 +225,10 @@ void USART1_IRQHandler(void) {
     if (s & 8u) uart_overruns++;
     if (s & 0x20u) {
         uint32_t w = ring_w;
-        ring_b[w % RING] = d;
-        ring_t[w % RING] = g_ms;
-        ring_w = w + 1;
         uart_bytes++;
+        if (w - ring_r >= RING) { uart_overruns++; return; }
+        ring_b[w % RING] = d;
+        ring_w = w + 1;
     }
 }
 
@@ -248,11 +250,10 @@ int uart_send(const uint8_t *p, uint32_t n) {
     return (int)i;
 }
 
-int uart_get(uint8_t *b, uint32_t *t_ms) {
-    if (ring_r == ring_w) return 0;
-    if (ring_w - ring_r > RING) ring_r = ring_w - RING;
-    *b = ring_b[ring_r % RING];
-    *t_ms = ring_t[ring_r % RING];
-    ring_r++;
+int uart_get(uint8_t *b) {
+    uint32_t r = ring_r;
+    if (r == ring_w) return 0;
+    *b = ring_b[r % RING];
+    ring_r = r + 1;                                 /* after the read: the interrupt may then use the slot */
     return 1;
 }

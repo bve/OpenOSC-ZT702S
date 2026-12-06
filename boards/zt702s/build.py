@@ -36,7 +36,7 @@ ARCH = ['-mcpu=cortex-m4', '-mthumb', '-mfpu=fpv4-sp-d16', '-mfloat-abi=hard']
 INC = [f'-I{p}' for p in (HERE / 'include', START, GEN / 'include', OSC / 'vendor/lvgl', OSC / 'include', OSC / 'vendor/arduinojson/src',
        cmsis_dsp.INCLUDE, OSC / 'vendor/cmsis', OSC / 'vendor/fatfs', OSC / 'vendor/fatfs/source', OSC / 'vendor/zlib/src', DRV)]
 FLAGS = ARCH + [OPT, '-g', '-ffunction-sections', '-fdata-sections', '-DLV_CONF_INCLUDE_SIMPLE=1', '-DOPENOSC_BOARD=702', '-DOPENOSC_APPLICATION=1',
-                f'-DOPENOSC_VERSION="{PORT_VERSION}"', '-DSCOPE_BUF=4', '-DCDC_TX_SIZE=1024u', '-DRING=128', '-DMON_NAME="openosc702 0.27"', '-DZ_SOLO', '-DNO_GZIP'] + (['-DOPENOSC_FAKE_MODULE'] if '--fake-module' in sys.argv else []) + INC + [f'-D{d}' for d in cmsis_dsp.DEFINES]
+                f'-DOPENOSC_VERSION="{PORT_VERSION}"', '-DSCOPE_BUF=4', '-DCDC_TX_SIZE=1024u', '-DRING=512', '-DMON_NAME="openosc702 0.27"', '-DZ_SOLO', '-DNO_GZIP'] + (['-DOPENOSC_FAKE_MODULE'] if '--fake-module' in sys.argv else []) + INC + [f'-D{d}' for d in cmsis_dsp.DEFINES]
 CXX = ['-std=gnu++17', '-fno-use-cxa-atexit', '-fno-exceptions', '-fno-rtti', '-fno-threadsafe-statics']
 LTO = ['-flto']
 # The C drivers and the start-up code: part 1, no LTO, warnings on.

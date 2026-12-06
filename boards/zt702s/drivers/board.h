@@ -110,6 +110,6 @@ uint16_t batt_adc_read(void);    // raw 12-bit
 uint16_t temp_adc_read(void);    // the internal sensor's, raw; after batt_adc_init()
 void board_tick(uint32_t ms);    // called by the 1 ms interrupt; weak, empty
 void uart_init(void);
-int uart_get(uint8_t *b, uint32_t *t_ms);   // 1 = one received byte with its arrival time
+int uart_get(uint8_t *b);                    // 1 = one received byte, oldest first
 int uart_send(const uint8_t *p, uint32_t n); // to the multimeter chip; bytes sent
-extern volatile uint32_t uart_bytes, uart_overruns;
+extern volatile uint32_t uart_bytes, uart_overruns;   // overruns: the UART's own and bytes the full ring dropped

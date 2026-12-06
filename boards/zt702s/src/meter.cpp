@@ -21,16 +21,14 @@ enum class Group : uint8_t { None, Coarse, Fine } lastGroup;
 }
 bool UartDma::start() {
     uint8_t byte;
-    uint32_t at;
-    while (uart_get(&byte, &at)) {}
+    while (uart_get(&byte)) {}
     overflowsAt_ = uart_overruns;
     status_ = DataStatus::Ok;
     txStatus_ = DataStatus::NoData;
     return true;
 }
 bool UartDma::read(uint8_t &byte) {
-    uint32_t at;
-    return status_ == DataStatus::Ok && uart_get(&byte, &at);
+    return status_ == DataStatus::Ok && uart_get(&byte);
 }
 uint32_t UartDma::overflows() const { return uart_overruns - overflowsAt_; }
 bool UartDma::send(CommandGroup group, uint32_t now) {
