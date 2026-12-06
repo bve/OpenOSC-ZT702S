@@ -240,6 +240,34 @@ what it sends and presses its keys.
   Four plated holes in a row below the MCU are presumably the S D G V pads seen from that side.
 - The display's flexible cable has 40 contacts, numbered 1 and 40 on the board.
 
+## Photos of an XE-702S
+
+The XE-702S this port was developed on (stock firmware 1.03.51), opened. Its board carries the same parts in the same places
+as the ZT-702S whose chips the *(photo)* notes above were read from, so the two names are one board. The board is marked
+**V4.14** beside the display connector, with the date code `2323` by the UL mark; the transformer says `2120`. The photos are
+cropped and colour-corrected; nothing on them was measured.
+
+![The board in the case](images/board/overview.jpg)
+
+*Component side in the case. Left: the BNC input under its shield, the USB-C socket (bottom left) and the generator terminal.
+Middle: the 18650 cell, above it the S D G V pads for the wireless module and the transformer `VPT 85BB-02A`. Right: the
+multimeter's sockets and fuses, the relay HFD4/2.4-LS, and the multimeter chip with its 4.000 MHz crystal.*
+
+![USB, BNC and the S D G V pads](images/board/usb-bnc-pads.jpg)
+
+*USB-C socket and the generator's lugs (top), the scope input's shield with the `0 1 2` footprints below it, the display
+connector and the board revision V4.14 (bottom right), and the S D G V pads (bottom left).*
+
+| | |
+| --- | --- |
+| ![The upper half](images/board/top-half.jpg) | ![The lower half](images/board/bottom-half.jpg) |
+| *Upper half: USB-C, the scope's shield, the display connector, S D G V and the supply parts.* | *Lower half: the multimeter chip, its crystal, the relay by `VCRH`, the sockets COM, mA/µA and 10 A with their fuses, the buzzer.* |
+
+| | |
+| --- | --- |
+| ![The display side](images/board/keypad-side.jpg) | ![The MCU under the display](images/board/mcu.jpg) |
+| *Display side: the 13 key contacts below the display, eight in two rows and five in the circle.* | *Under the display: the MCU (LQFP100, marking not legible), its 8.000 MHz crystal, the storage chip (SOIC-8, left), the L-shaped shield, unlabelled test points, and the S D G V pads seen from this side (four holes).* |
+
 ## Open questions
 
 Pin numbers below assume the LQFP100 pin-out of the STM32F103V, which the AT32F403AV shares *(assumed)*.

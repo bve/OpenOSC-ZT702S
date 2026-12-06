@@ -9,7 +9,8 @@ It is not affiliated with or endorsed by the manufacturer.
 
 **Which devices.** It was developed on an **XEAST XE-702S**. A user reported it running on a **ZOYI ZT-702S** too
 ([#402](https://github.com/bve/OpenOSC/issues/402)), and the XE-702S's own updates are named `ZOYI-702S-FW-V<n>.ZTK`: as far
-as known they are the same device under two brands. The same device may be sold under other names. What counts is the
+as known they are the same device under two brands. Opened, the XE-702S shows the same board as photos of a ZT-702S
+([photos](HARDWARE.md#photos-of-an-xe-702s)). The same device may be sold under other names. What counts is the
 firmware file name: if the maker's update for your device is a `ZOYI-702S-FW-V<n>.ZTK`, this firmware is meant for it.
 Please report other names and stock firmware versions in an [issue](https://github.com/bve/OpenOSC-ZT702S/issues).
 
