@@ -236,8 +236,18 @@ void uart_init(void) {
     gpio_mode(GPIOA, 10, CFG_IN_FLOAT);             /* RX */
     gpio_mode(GPIOA, 9, CFG_AF_PP);                 /* TX idles high; only the monitor's "t" command sends */
     USART1_BAUDR = pclk2 / 9600;
-    USART1_CTRL1 = (1u << 13) | (1u << 5) | (1u << 3) | (1u << 2);
+    USART1_CTRL1 = (1u << 13) | (1u << 3);          /* transmitter only: uart_receive() turns the receiver on */
     NVIC_ISER(IRQ_USART1 / 32) = 1u << (IRQ_USART1 % 32);
+}
+
+/* The chip sends about three frames a second whatever the mode: receive only while the multimeter reads them,
+   so the ring does not fill and drop bytes in the scope. On, the ring starts empty. */
+void uart_receive(int on) {
+    if (!on) { USART1_CTRL1 &= ~((1u << 5) | (1u << 2)); return; }
+    USART1_CTRL1 &= ~((1u << 5) | (1u << 2));
+    ring_r = ring_w;
+    (void)USART1_STS; (void)USART1_DT;              /* clears a stale overrun */
+    USART1_CTRL1 |= (1u << 5) | (1u << 2);
 }
 
 int uart_send(const uint8_t *p, uint32_t n) {

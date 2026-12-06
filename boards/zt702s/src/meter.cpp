@@ -20,8 +20,7 @@ namespace {
 enum class Group : uint8_t { None, Coarse, Fine } lastGroup;
 }
 bool UartDma::start() {
-    uint8_t byte;
-    while (uart_get(&byte)) {}
+    uart_receive(1);
     overflowsAt_ = uart_overruns;
     status_ = DataStatus::Ok;
     txStatus_ = DataStatus::NoData;
@@ -29,6 +28,11 @@ bool UartDma::start() {
 }
 bool UartDma::read(uint8_t &byte) {
     return status_ == DataStatus::Ok && uart_get(&byte);
+}
+bool UartDma::stop() {
+    uart_receive(0);
+    status_ = txStatus_ = DataStatus::NoData;
+    return true;
 }
 uint32_t UartDma::overflows() const { return uart_overruns - overflowsAt_; }
 bool UartDma::send(CommandGroup group, uint32_t now) {

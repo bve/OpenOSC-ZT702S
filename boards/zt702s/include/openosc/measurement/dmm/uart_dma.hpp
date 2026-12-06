@@ -8,7 +8,7 @@ class UartDma final : public CommandPort {
 public:
     explicit UartDma(PeripheralResources &) {}
     bool start();
-    bool stop() { status_ = txStatus_ = DataStatus::NoData; return true; }
+    bool stop();
     bool read(uint8_t &byte);
     bool send(CommandGroup group, uint32_t nowMs) override;
     void service(uint32_t nowMs);
