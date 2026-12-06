@@ -713,6 +713,7 @@ private:
     uint32_t diodeHoldAt_ = 0;
     bool diodeHoldQueued_ = false;
 #endif
+    bool lastMeterContinuity_ = false; // The continuity flash shown (Preferences::continuityFlash).
     dmm::Function meterSelecting() const;
     char lastMeterHoldWord_[16] = ""; // The hold mode's state pill word as last shown.
     const char *saveProblem_ = nullptr, *saveWarned_ = nullptr; // store(): the power-off save's volume, its notice.

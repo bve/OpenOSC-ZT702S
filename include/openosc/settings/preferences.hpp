@@ -67,8 +67,8 @@ struct Preferences {
     // In the padding after generatorReference.
     bool scopeAdjustmentPopups = false, meterAdjustmentPopups = false;
     // Startup output (GeneratorStartup): 0 off after power-up, 1 restore the last confirmed state;
-    // generatorLastOutput is that state (1 on). A byte each, with companionState
-    // after them: the word they free holds it (the struct is at its size limit, 632).
+    // generatorLastOutput is that state (1 on). A byte each, with companionState and continuityFlash
+    // after them: the word they free holds the four (the struct is at its size limit, 632).
     uint8_t generatorStartup = 0, generatorLastOutput = 0;
     // Wireless Module retention: bit 0 = the last user-confirmed link power (0 off, 1 on); bits 1-2 = the
     // last confirmed Wi-Fi mode (protocol::Mode: 0 Off, 1 Station, 2 AccessPoint). At startup
@@ -82,6 +82,9 @@ struct Preferences {
     void setCompanionPower(bool on) { companionState = (uint8_t)((companionState & ~1u) | (on ? 1u : 0u)); }
     void setCompanionWifiMode(uint8_t mode) { companionState = (uint8_t)((companionState & ~6u) | ((mode & 3u) << 1)); }
     void setCompanionInstalled(bool fitted) { companionState = (uint8_t)((companionState & ~8u) | (fitted ? 8u : 0u)); }
+    // Settings > Display > DMM continuity: 0 beep (the meter's own, older files), 1 beep and the DMM
+    // body flashes yellow on a closed circuit (dmm::Continuity::closed, ui::MeterScreen::flash).
+    uint8_t continuityFlash = 0;
     GeneratorArrangement generatorArrangement; // The main GEN screen's blocks (default: frequency, preview, buttons).
     // Settings > Display > Swap CH1/CH2: 1 shows input CH1 as the on-screen CH2 and CH2 as CH1 in the
     // Scope view (plot::ChannelView); 0 (older files) as wired. In the padding after the 3-byte arrangement.
@@ -103,7 +106,7 @@ struct Preferences {
                generatorDutyPermille <= generator::Capabilities::MaximumDutyPermille &&
                generatorAmplitudeMillivolts <= generator::Capabilities::amplitudeLimitMillivolts(generator::Shape(generatorShape), generatorMillihertz) &&
                (!generator::Capabilities::AmplitudeStepMillivolts || !(generatorAmplitudeMillivolts % (generator::Capabilities::AmplitudeStepMillivolts ? generator::Capabilities::AmplitudeStepMillivolts : 1))) &&
-               generatorLevel<4 && generatorSquareDrive<2 && generatorStartup<2 && generatorLastOutput<2 && companionWifiMode()<3 && generatorArrangement.valid() && generatorMinimumCode<=generatorMaximumCode &&
+               generatorLevel<4 && generatorSquareDrive<2 && generatorStartup<2 && generatorLastOutput<2 && companionWifiMode()<3 && continuityFlash<2 && generatorArrangement.valid() && generatorMinimumCode<=generatorMaximumCode &&
                generatorMaximumCode<=4095 && scope.valid() && meter.valid() && idle.valid() &&
                scope::SamplePlan::calculate(timebaseNs,
                     scope::RecordBudget::perChannel(scope.recordPoints,scope::RecordBudget::channels(scope.enabled[0],scope.enabled[1])),
