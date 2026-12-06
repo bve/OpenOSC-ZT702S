@@ -36,8 +36,17 @@ bool AnalogFrontend::scope(const FrontendSettings &settings, int16_t triggerLeve
     ++applies_;
     return true;
 }
-// The multimeter chip is always supplied on this board.
-void AnalogFrontend::scopeMeterPower(bool enabled) { scopeMeterPowered_ = enabled; }
-void AnalogFrontend::multimeterOff() { scopeActive_ = false; scopeMeterPowered_ = false; }
-void AnalogFrontend::multimeter(uint16_t) { scopeActive_ = false; scopeMeterPowered_ = false; }
+// PC9 supplies the multimeter chip (measured: low, it stops sending; high, it sends again after 0.23 s and gives
+// readings after 2 to 3 s, in its default function). The factory firmware switches it on at start and never off, so
+// the chip stays on in every mode here too: no power-on wait on entering the DMM. Only dmm::LinkWatchdog switches it off,
+// to restart a chip that went silent (multimeterOff, then multimeter after LinkWatchdog::OffMs).
+namespace {
+void meterSupply(bool on) { if (on) GPIO_SCR(GPIOC) = 1U << 9; else GPIO_CLR(GPIOC) = 1U << 9; }
+}
+void AnalogFrontend::scopeMeterPower(bool enabled) {
+    scopeMeterPowered_ = enabled;
+    if (enabled) meterSupply(true);                 // Off only for the watchdog: a scope keeps the chip on.
+}
+void AnalogFrontend::multimeterOff() { scopeActive_ = false; scopeMeterPowered_ = false; meterSupply(false); }
+void AnalogFrontend::multimeter(uint16_t) { scopeActive_ = false; scopeMeterPowered_ = false; meterSupply(true); }
 } // namespace openosc::scope

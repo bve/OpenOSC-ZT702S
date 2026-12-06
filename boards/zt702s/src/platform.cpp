@@ -130,15 +130,24 @@ void ResetDiagnostics::capture(bool) {}
 namespace {
 unsigned percent_ = 50;
 bool lit_ = false;
+// PB11 switches the backlight's supply (measured: low, the screen goes dark at once and comes back as it was; the
+// display keeps its contents). The factory firmware sets it once at start and only dims; here the supply also goes
+// off whenever the light is at 0: the backlight timeout's idle level 0, a display switched off, power-off.
+void lightUp() {
+    const bool on = lit_ && percent_;
+    if (on) GPIO_SCR(GPIOB) = 1U << 11;
+    scope_backlight_permille(on ? percent_ * 10 : 0);
+    if (!on) GPIO_CLR(GPIOB) = 1U << 11;
+}
 }
 void PowerControl::brightness(unsigned percent) {
     percent_ = percent > 100 ? 100 : percent;
-    if (lit_) scope_backlight_permille(percent_ * 10);
+    if (lit_) lightUp();
 }
 void PowerControl::retime() {}
 void PowerControl::backlight(bool enabled) {
     lit_ = enabled;
-    scope_backlight_permille(enabled ? percent_ * 10 : 0);
+    lightUp();
 }
 // PC14 low lets the supply go as soon as the key is up. With external power the MCU may keep running:
 // dark, and the key held again for a second restarts it.

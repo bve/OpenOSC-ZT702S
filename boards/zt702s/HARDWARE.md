@@ -123,8 +123,8 @@ stock firmware reads that as a press.
 | RS = A16 | PD11 |
 | Reset | PD3: high, 10 ms; low, 20 ms; high, 120 ms |
 | Backlight | PD13: **low = lit**. TMR4 channel 2, PWM at 20 kHz with 6000 steps (TMR4 remapped to PD12–PD15). |
-| PB11 | Low during the display's init, high after *(from the stock firmware; purpose unknown)* |
-| PC9 | High at the end of the display's init *(from the stock firmware; purpose unknown)* |
+| PB11 | **The backlight's supply**, high = on. Low turns the screen dark at once; high brings it back as it was, without a new init (the controller keeps its contents and keeps running). The stock firmware sets it low during the display's init and high once before fading the light in, and never again: it only dims. This port also switches it off whenever the light is at 0 (backlight timeout with idle level 0, power-off). |
+| PC9 | **The multimeter chip's supply**, high = on (it is set at the end of the display's init only because that is where the stock firmware starts the meter). Low, the chip stops sending at once; high, it sends again after 0.23 s, gives readings after 2 to 3 s and starts in its default function (DC volts). The stock firmware never switches it off. This port keeps it on in every mode and switches it off only to restart a chip that went silent for 5 s (OpenOSC's DMM link watchdog: 1 s off, then on). |
 
 Init sequence (hex, command then parameters): `11` (sleep out), `36 00`, `3A 05` (RGB565), `21` (inversion on),
 `B2 0C 0C 00 33 33`, `B7 35`, `BB 21`, `C0 2C`, `C2 01`, `C3 0B`, `C4 20`, `C6 0F`, `D0 A4 A1`, `D6 A1`, `E0 …`, `E1 …`
@@ -278,8 +278,8 @@ Pin numbers below assume the LQFP100 pin-out of the STM32F103V, which the AT32F4
 - **Where V comes from**: the battery directly or a switched rail. Measure V against G with the device switched off: if it
   still shows the cell's voltage, a module on V stays powered and drains the cell while the device is off.
 - **What the `0 1 2` footprints by the BNC are**: continuity from pins 16–18 (PC1–PC3) or 33, 26, 31 (PC4, PA3, PA6).
-- What PB11 (pin 48) and PC9 (pin 66) switch: continuity to the display's 40-way connector would show whether they belong
-  to it. And PB15's second configuration.
-- The unmarked SOIC-8 by the transformer and the one marked about `T122U3T`.
+- PB15's second configuration.
+- The unmarked SOIC-8 by the transformer and the one marked about `T122U3T`: perhaps the switches or converters behind
+  PB11 (backlight) and PC9 (multimeter chip). Continuity from their pins to PB11 (pin 48) and PC9 (pin 66) would show it.
 - The multimeter frame's remaining symbol bits.
 - The 20 mV and 40 mV ranges' exact gain, and negative inputs.

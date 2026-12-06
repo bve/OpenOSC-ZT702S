@@ -66,7 +66,7 @@ The holds are OpenOSC's. Because nobody finds them without a manual, the menus h
 
 ## Added in this port
 
-Three things that OpenOSC does not have (yet):
+Four things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
@@ -90,6 +90,13 @@ Three things that OpenOSC does not have (yet):
   connected over USB, with the wireless module on, or while the scope times edges. The current saved is not measured.
   Code: `Board::sleep()` in `src/platform.cpp`, called at the end of the main loop in `src/application/controller.cpp`
   (only for this board).
+- **Backlight supply off when dark, multimeter chip restarted when silent.** Two pins whose purpose was unknown were
+  measured: PB11 switches the backlight's supply, PC9 the multimeter chip's ([HARDWARE.md](HARDWARE.md#display)). The
+  backlight's supply now goes off whenever the screen is dark (Display > Backlight timeout with idle level 0, power-off) and
+  comes back with the first key, the screen as it was; the stock firmware only dims it. The multimeter chip stays on in
+  every mode as with the stock firmware, so entering the multimeter waits for no power-on; but a chip that stops sending
+  for 5 s is now switched off for 1 s and on again by OpenOSC's watchdog, which had no switch on this board before.
+  Code: `PowerControl` in `src/platform.cpp`, `AnalogFrontend` in `src/frontend.cpp`.
 
 ## What it has and what it has not
 

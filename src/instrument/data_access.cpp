@@ -84,7 +84,9 @@ bool DataAccess::select(MeasurementMode view) {
     }
     counters_.stop();
     const auto previous = measurement_;
+#if OPENOSC_BOARD != 702 // The ZT702S's meter chip stays supplied in other modes: no off-time owed on return.
     if (previous == MeasurementMode::Multimeter && view != previous) watchdog_.left(Board::milliseconds());
+#endif
     const bool restore = active_;
     active_ = false;
     if (activate(view)) {
@@ -193,7 +195,9 @@ bool DataAccess::setParallel(bool enabled, MeasurementMode view) {
     }
     if (!dmm_.close(Board::milliseconds()) || uart_.txStatus() == DataStatus::Busy ||
         !serial_.stop() || !uart_.stop()) return false;
+#if OPENOSC_BOARD != 702
     watchdog_.left(Board::milliseconds());
+#endif
     watchdog_.deactivate();
     frontend_.scopeMeterPower(false);
     meter_.cancelHold();
