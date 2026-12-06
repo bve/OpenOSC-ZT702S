@@ -199,9 +199,12 @@ marked as not yet tried on a device. Its notes carry OpenOSC's "What's new" and 
 or the build fails, the run stops before it pushes anything, and the steps below are done by hand. "Run workflow" in the
 Actions tab starts it at once; with "Merge and build only" it publishes nothing.
 
-A release of the port alone between two OpenOSC releases: write `<OpenOSC version> <n>` into `boards/zt702s/REVISION`
-(`0.23.17 1` gives `0.23.17-702s.1`), commit, tag `v0.23.17-702s.1` and publish it by hand. The number counts only while
-`VERSION` names that version, so the next OpenOSC release builds as `-702s` again.
+Changes of the port alone between two OpenOSC releases go into the current release, without a number of their own: delete
+the release `v<version>-702s` with its tag, run the workflow again, and describe the changes in the release's notes.
+
+Every build ends with `Flash free:` for the three parts of the image. They cannot grow, since the bootloader and the
+calibration sit between them; under 4096 bytes in one of them the build warns (on GitHub in the run's summary), as a newer
+OpenOSC may then no longer fit.
 
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once

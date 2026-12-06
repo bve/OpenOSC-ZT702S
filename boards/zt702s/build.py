@@ -20,10 +20,8 @@ BUILD = OSC / 'build' / 'zt702s'
 OBJ = BUILD / 'obj'
 GEN = BUILD / 'i18n'
 VERSION = (OSC / 'VERSION').read_text().strip()
-# REVISION ("<OpenOSC version> <n>") numbers a release of this port between two OpenOSC releases: 0.23.17-702s.1.
-# It counts only while VERSION is the one it names, so a newer OpenOSC starts again at -702s.
-_rev = (HERE / 'REVISION').read_text().split() if (HERE / 'REVISION').exists() else []
-PORT_VERSION = VERSION + '-702s' + (f'.{_rev[1]}' if len(_rev) == 2 and _rev[0] == VERSION and _rev[1] != '0' else '')
+PORT_VERSION = VERSION + '-702s'
+FREE_WARN = 4096                # bytes left in a flash part below which a build warns: a newer OpenOSC may not fit
 KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
 BASE1, MAX1 = 0x08001000, 256 * 2048
 BASE2, END2 = 0x08081000, 0x080C0000
@@ -103,7 +101,7 @@ def english_catalog():
 
 
 def newest_header():
-    return max(p.stat().st_mtime for p in [OSC / 'VERSION'] + list(HERE.glob('REVISION')) + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
+    return max(p.stat().st_mtime for p in [OSC / 'VERSION'] + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
 
 
 HOT_BYTES = 92 << 10       # of the 128 KB without wait states; libgcc, the tables and what link.ld names get the rest
@@ -259,6 +257,22 @@ def main():
     print(f'part 3: {len(part3)} of {END3 - BASE3} bytes, crc of both {crc:08x}; zero-wait code ends at {sym["_hot_end"]:#x}')
     print(f'RAM: {sym["end"] - 0x20000000} of {0x37F00} bytes before heap and stack')
     print(f'{out}  sha256 {hashlib.sha256(packed).hexdigest()[:16]}')
+    report_free({'part 1': MAX1 - used, 'part 2': END2 - BASE2 - len(part2), 'part 3': END3 - BASE3 - len(part3)})
+
+
+def report_free(free):
+    # The three parts are fixed by the stock flash layout and cannot grow: the bootloader and the calibration
+    # sit between them. Tell early when an OpenOSC update is about to stop fitting (on GitHub also as a warning).
+    line = 'Flash free: ' + ', '.join(f'{k} {v} bytes' for k, v in free.items())
+    print(line)
+    low = [k for k, v in free.items() if v < FREE_WARN]
+    if low: print(f'warning: under {FREE_WARN} bytes left in {", ".join(low)}', file=sys.stderr)
+    if os.environ.get('GITHUB_ACTIONS'):
+        if low: print(f'::warning title=Flash nearly full::{line}')
+        summary = os.environ.get('GITHUB_STEP_SUMMARY')
+        if summary:
+            note = f' **(under {FREE_WARN} in {", ".join(low)})**' if low else ''
+            with open(summary, 'a') as f: print(line + note, file=f, end='\n\n')
 
 
 if __name__ == '__main__':
