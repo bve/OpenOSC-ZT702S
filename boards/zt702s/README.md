@@ -119,6 +119,9 @@ Seven things that OpenOSC does not have (yet):
   key, F1 shifts, F2 switches to the symbols, F3 deletes, F4 goes back; Connect joins. The field shows the last character
   typed and hides the others. Proposed to OpenOSC. Code: `src/ui/editors/text_keyboard.cpp`, `ApplicationView::keyboard`.
 
+  ![The Wi-Fi password keyboard](images/keyboard.png)
+
+
 ## What it has and what it has not
 
 - **Scope:** 20 mV to 10 V per division, up to 34.3 MS/s, records up to 32K points, Roll, all of OpenOSC's triggers that
