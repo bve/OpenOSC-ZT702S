@@ -66,7 +66,7 @@ The holds are OpenOSC's. Because nobody finds them without a manual, the menus h
 
 ## Added in this port
 
-Four things that OpenOSC does not have (yet):
+Five things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
@@ -90,6 +90,16 @@ Four things that OpenOSC does not have (yet):
   connected over USB, with the wireless module on, or while the scope times edges. The current saved is not measured.
   Code: `Board::sleep()` in `src/platform.cpp`, called at the end of the main loop in `src/application/controller.cpp`
   (only for this board).
+- **The factory flash backed up to the disk.** The chip cannot be read over SWD (FAP = 1), so the factory
+  bootloader and this device's own calibration page exist nowhere outside the chip, and unprotecting it for a
+  debugger erases them. At its first start this firmware copies the regions no update ever writes - the
+  bootloader's vector table (0x08000000) and code (0x080C0000), the stock settings page and the factory
+  configuration and calibration page ([HARDWARE.md](HARDWARE.md#internal-flash)) - into `/openosc/BACKUP` on
+  the disk, each checked by readback before it is committed, with `FACTORY_702S.txt` naming each file's
+  address, size and CRC32. Copy that folder to a computer and keep it: after an unprotect-erase (a repair
+  with a debugger), programming the files back at their addresses restores the bootloader and the
+  calibration. Later starts only see that the files are there and write nothing.
+  Code: `src/factory_backup.cpp`, run from `src/main.cpp` before USB can reach the disk.
 - **Backlight supply off when dark, multimeter chip restarted when silent.** Two pins whose purpose was unknown were
   measured: PB11 switches the backlight's supply, PC9 the multimeter chip's ([HARDWARE.md](HARDWARE.md#display)). The
   backlight's supply now goes off whenever the screen is dark (Display > Backlight timeout with idle level 0, power-off) and
