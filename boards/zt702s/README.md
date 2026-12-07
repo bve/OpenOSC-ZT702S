@@ -23,9 +23,9 @@ Please report other names and stock firmware versions in an [issue](https://gith
 Taken on the device with OpenOSC 0.23.16, the probe on the generator's own terminal.
 
 > [!WARNING]
-> You install this at your own risk. It was developed and tried on an XE-702S that came with firmware 1.03.51. A user
-> reported that it also installs and starts on a ZOYI-branded ZT-702S with stock firmware 1.03.55
-> ([#402](https://github.com/bve/OpenOSC/issues/402)). Check your device's inside or its stock firmware's file name
+> You install this at your own risk. It was developed and tried on an XE-702S that came with firmware 1.03.51. Users
+> reported that it also installs and starts on ZOYI-branded ZT-702S units with stock firmware 1.03.55
+> ([#402](https://github.com/bve/OpenOSC/issues/402)) and 1.03.58 ([#6](https://github.com/bve/OpenOSC-ZT702S/issues/6)). Check your device's inside or its stock firmware's file name
 > (`ZOYI-702S-FW-V<n>.ZTK`) before you install it on a similar one.
 
 ## Install

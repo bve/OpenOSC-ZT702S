@@ -24,8 +24,8 @@ PORT_VERSION = VERSION + '-702s'
 FREE_WARN = 4096                # bytes left in a flash part below which a build warns: a newer OpenOSC may not fit
 KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
 BASE1, MAX1 = 0x08001000, 256 * 2048
-# Part 1 goes into the update file in whole 4 KiB: up to 0.23.19 it happened to, and the first image of 2 KiB more
-# did not start on a ZT-702S with stock 1.03.58 (GitHub #6), while 1.03.51 took it.
+# Part 1 goes into the update file in whole 4 KiB, as every image up to 0.23.19 happened to. A start failure first put
+# down to the 2 KiB images (GitHub #6) was a copy cut short; both kinds start on stock 1.03.51 and 1.03.58.
 PAGES1 = 4096
 BASE2, END2 = 0x08081000, 0x080C0000
 BASE3, END3 = 0x080D2000, 0x080FF000
