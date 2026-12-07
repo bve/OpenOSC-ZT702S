@@ -24,6 +24,9 @@ PORT_VERSION = VERSION + '-702s'
 FREE_WARN = 4096                # bytes left in a flash part below which a build warns: a newer OpenOSC may not fit
 KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
 BASE1, MAX1 = 0x08001000, 256 * 2048
+# Part 1 goes into the update file in whole 4 KiB: up to 0.23.19 it happened to, and the first image of 2 KiB more
+# did not start on a ZT-702S with stock 1.03.58 (GitHub #6), while 1.03.51 took it.
+PAGES1 = 4096
 BASE2, END2 = 0x08081000, 0x080C0000
 BASE3, END3 = 0x080D2000, 0x080FF000
 BLOCK_MAGIC, BLOCK_DATA = 0x3142374F, 500
@@ -238,14 +241,14 @@ def main():
     if image[5] != 0x11: sys.exit(f'reset vector {reset:#x}: second byte must be 0x11 for the ZTK checksum table')
     used = len(image)
     if used > MAX1: sys.exit(f'part 1 is {used} bytes: the bootloader installs at most {MAX1}; move objects to .part2 in link.ld')
-    image = bytes(image) + bytes([0xFF]) * (-used % 2048)
+    image = bytes(image) + bytes([0xFF]) * (-used % PAGES1)
     model = ztk.ModelProfile('702S', KEY)
     while True:
         packed = ztk.ZtkContainer.pack(image, model)
         size, checksum, key = struct.unpack_from('<II8s', packed)
         if checksum & 0xFFFF: break
-        if len(image) + 2048 > MAX1: sys.exit('checksum 0 and no room for one more page')
-        image += bytes([0xFF]) * 2048           # a checksum of 0 is avoided: one more page moves it
+        if len(image) + PAGES1 > MAX1: sys.exit('checksum 0 and no room for one more page')
+        image += bytes([0xFF]) * PAGES1         # a checksum of 0 is avoided: one more page moves it
     plain = ztk.ZtkCipher(key).decrypt_ecb(packed[16:])
     if key != KEY or size != len(packed) - 16 or plain[:len(image)] != image or ztk.ZtkChecksum.compute(plain) != checksum:
         sys.exit('packed file does not unpack to the image')
@@ -253,7 +256,7 @@ def main():
     # Parts 2 and 3 behind it, as blocks on 512-byte borders (src/loader.h): the bootloader reads `size` bytes and no more.
     rest = part2 + part3
     count = -(-len(rest) // BLOCK_DATA)
-    if size % 2048: sys.exit('the image is not whole pages: the bootloader would read into the tail')
+    if size % PAGES1: sys.exit('the image is not whole pages: the bootloader would read into the tail')
     tail = b''.join(struct.pack('<IIHH', BLOCK_MAGIC, crc, i, count) + rest[i * BLOCK_DATA:(i + 1) * BLOCK_DATA].ljust(BLOCK_DATA, b'\xff') for i in range(count))
     out.write_bytes(packed + bytes(-len(packed) % 512) + tail)
     print(f'part 1: {used} of {MAX1} bytes, reset {reset:#010x}, stack {sp:#010x}')
