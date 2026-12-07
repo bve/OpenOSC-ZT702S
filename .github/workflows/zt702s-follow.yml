@@ -67,6 +67,14 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
+          # The run's token may not push workflow files: keep ours, and name OpenOSC's changes to them for a hand merge.
+          if ! git diff --quiet HEAD^1 HEAD -- .github/workflows; then
+            { echo "OpenOSC $TAG changes workflows; kept this port's, take these over by hand:"; \
+              git diff --name-only HEAD^1 HEAD -- .github/workflows | sed 's/^/- /'; } | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Workflows not taken over::OpenOSC $TAG changes .github/workflows"
+            git checkout HEAD^1 -- .github/workflows
+            git commit -q --amend --no-edit
+          fi
           # The 702 bootloader shows the whole storage chip as its USB disk: the block journal must stay off there.
           grep -q "OPENOSC_BOARD == 702" src/storage/block_journal.cpp \
             || { echo "The merge lost the 702 guard in src/storage/block_journal.cpp." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
