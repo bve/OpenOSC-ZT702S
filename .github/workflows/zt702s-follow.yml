@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: zt702s-follow
@@ -82,6 +83,30 @@ jobs:
           [ "$(cat VERSION)" = "${TAG#v}" ] \
             || { echo "VERSION says $(cat VERSION), the tag $TAG." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
 
+      - name: Find new code for the ZT703S or ZT706S alone
+        if: steps.find.outputs.new == 'true'
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          sh .github/zt702s-guards.sh > guards-now.txt
+          LC_ALL=C comm -13 .github/zt702s-guards.txt guards-now.txt > guards-new.txt
+          [ -s guards-new.txt ] || exit 0
+          SHA=$(git rev-parse HEAD)
+          {
+            echo "OpenOSC $TAG has code for the ZT703S or ZT706S alone, or a new board capability, that this port has not checked yet:"
+            echo
+            uniq -c guards-new.txt | while read -r count spot; do
+              file=${spot%%: *}; text=${spot#*: }
+              [ "$file" = capability ] && file=include/openosc/board/capabilities.hpp
+              lines=$(grep -nF -- "$text" "$file" | cut -d: -f1 | paste -sd, -)
+              echo "- [$file:${lines%%,*}](https://github.com/bve/OpenOSC-ZT702S/blob/$SHA/$file#L${lines%%,*}): \`$text\`, $count new (in the file at lines ${lines})"
+            done
+            echo
+            echo "Each needs a look at the ZT-702S's hardware: enable what it has, as with the diode tones, then add the line to \`.github/zt702s-guards.txt\` (\`sh .github/zt702s-guards.sh\` lists them all). A new capability is off on this board until \`include/openosc/board/zt702s.hpp\` sets it."
+          } > guards-report.md
+          cat guards-report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=New 703/706-only code::OpenOSC $TAG: $(wc -l < guards-new.txt) spots to check for the ZT-702S"
+
       - uses: actions/setup-python@v7
         if: steps.find.outputs.new == 'true'
         with:
@@ -132,8 +157,17 @@ jobs:
             else
               echo "- First automatic release."
             fi
+            if [ -s guards-report.md ]; then
+              echo
+              echo "#### Not yet checked for the ZT-702S"
+              echo
+              cat guards-report.md
+            fi
           } > changes.md
           sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@TAG@/$TAG/g" \
             .github/zt702s-release.md > notes.md
           gh release create "$TAG-702s" out/* --prerelease --verify-tag \
             --title "OpenOSC $VER for ZT-702S / XE-702S" --notes-file notes.md
+          if [ -s guards-report.md ]; then
+            gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
+          fi

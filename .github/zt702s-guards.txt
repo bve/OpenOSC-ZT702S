@@ -1,0 +1,26 @@
+capability: DmmCounts dmmCounts;
+capability: GeneratorDriver generator;
+capability: bool adcInterleave;
+capability: bool diodeTones;
+capability: bool dmmSerialOutput;
+capability: bool selectableInterleave;
+include/openosc/application/controller.hpp: #if OPENOSC_BOARD == 703
+include/openosc/application/controller.hpp: #if OPENOSC_BOARD == 703
+include/openosc/instrument/data_access.hpp: #if OPENOSC_BOARD == 703
+include/openosc/instrument/data_access.hpp: #if OPENOSC_BOARD == 703
+include/openosc/instrument/data_access.hpp: #if OPENOSC_BOARD == 703
+src/application/companion/link.cpp: #if OPENOSC_BOARD == 706
+src/application/controller.cpp: #if OPENOSC_BOARD == 703
+src/application/controller.cpp: #if OPENOSC_BOARD == 703
+src/application/controller.cpp: #if OPENOSC_BOARD == 703
+src/application/data_display.cpp: #if OPENOSC_BOARD == 703
+src/application/interleave_match.cpp: #if OPENOSC_BOARD == 703
+src/application/settings/actions.cpp: #if OPENOSC_BOARD == 703
+src/generator/module_output.cpp: #if OPENOSC_BOARD == 706
+src/instrument/data_access.cpp: #if OPENOSC_BOARD != 706
+src/instrument/data_access.cpp: #if OPENOSC_BOARD == 703
+src/instrument/interleave_match.cpp: #if OPENOSC_BOARD == 703
+src/instrument/scope_capture.cpp: #if OPENOSC_BOARD == 703
+src/instrument/scope_capture.cpp: #if OPENOSC_BOARD == 703
+src/instrument/scope_capture.cpp: #if OPENOSC_BOARD == 703
+src/instrument/scope_capture.cpp: #if OPENOSC_BOARD == 703

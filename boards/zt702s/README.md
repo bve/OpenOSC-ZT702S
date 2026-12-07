@@ -210,6 +210,12 @@ marked as not yet tried on a device. Its notes carry OpenOSC's "What's new" and 
 or the build fails, the run stops before it pushes anything, and the steps below are done by hand. "Run workflow" in the
 Actions tab starts it at once; with "Merge and build only" it publishes nothing.
 
+Code OpenOSC builds for the ZT703S or ZT706S alone (`#if OPENOSC_BOARD == 703` and the like) and new board capabilities
+may suit this device too. `.github/zt702s-guards.txt` lists the spots already checked; the run compares it with
+`.github/zt702s-guards.sh` after the merge and names new ones in its summary, in the release's notes and in an issue.
+Check each against the hardware, enable what fits in `include/openosc/board/zt702s.hpp` or the guard, and add the line to
+the list.
+
 Changes of the port alone between two OpenOSC releases go into the current release, without a number of their own: delete
 the release `v<version>-702s` with its tag, run the workflow again, and describe the changes in the release's notes.
 
