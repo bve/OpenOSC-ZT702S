@@ -5,6 +5,7 @@
 #include "ota/web_page.hpp"
 #include "scpi_trusted_hosts.hpp"
 #include "signal_page.hpp"
+#include "target.hpp"
 #include "web_layout.hpp"
 
 namespace openosc::companion::web {
@@ -13,7 +14,7 @@ inline constexpr char SettingsStart[] = R"html(
 <div class="settings-menu">
 <button class="quiet menu-toggle" type="button" aria-expanded="false" aria-controls="settings-nav" hidden>Menu</button>
 <nav class="settings-nav" id="settings-nav" aria-label="Settings sections">
-<a href="#network">Wi-Fi</a><a href="#services">Services</a><a href="#files">Files</a><a href="#firmware">ESP32-C3 Update</a>
+<a href="#network">Wi-Fi</a><a href="#services">Services</a><a href="#files">Files</a><a href="#firmware">)html" OPENOSC_COMPANION_CHIP R"html( Update</a>
 )html"
 #if OPENOSC_PANEL_BUNDLE
 R"html(<a href="/panel/">OpenOSC Panel</a>)html"
@@ -109,8 +110,8 @@ inline constexpr char SettingsEnd[] = R"html(
 </div>
 </section>
 <section id="firmware" aria-labelledby="firmware-heading">
-<h2 id="firmware-heading">ESP32-C3 Update</h2>
-<p class="hint update-target">Update the ESP32-C3 Wireless Module here. To update the instrument, use OpenOSC Recovery on the instrument.</p>
+<h2 id="firmware-heading">)html" OPENOSC_COMPANION_CHIP R"html( Update</h2>
+<p class="hint update-target">Update the )html" OPENOSC_COMPANION_CHIP R"html( Wireless Module here. To update the instrument, use OpenOSC Recovery on the instrument.</p>
 )html";
 
 inline esp_err_t option(httpd_req_t *req, unsigned value, bool selected, const char *label, const char *unit = "") {

@@ -8,6 +8,7 @@
 #include "ota/upload.hpp"
 #include "ota/web_network.hpp"
 #include "portal_page.hpp"
+#include "target.hpp"
 #include "freertos/task.h"
 #include "lwip/sockets.h"
 #include <cstring>
@@ -251,7 +252,7 @@ esp_err_t Portal::update(httpd_req_t *req, bool recovery) {
         return httpd_resp_sendstr(req, "Recovery verified and installed.");
     }
     if (!ota::applicationProbe(req))
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Select the unmerged ESP32-C3 companion application .bin.");
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Select the unmerged " OPENOSC_COMPANION_CHIP " companion application .bin.");
     if (!ota::webRecoveryAvailable())
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Update Recovery from this page before updating the companion.");
     ota::WebNetwork network;

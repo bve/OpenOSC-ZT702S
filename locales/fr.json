@@ -963,6 +963,7 @@
         "meter_manual_junction": "Jonction manuelle",
         "meter_temperature_units": "Unités temp.",
         "meter_serial": "Série 115200",
+        "meter_diode_tones": "Bips diode",
         "meter_primary": "Principal",
         "meter_trend": "Tendance",
         "trend_now": "Actuel",

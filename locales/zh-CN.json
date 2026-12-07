@@ -882,6 +882,7 @@
         "meter_manual_junction": "手动冷端",
         "meter_temperature_units": "温度单位",
         "meter_serial": "串口 115200",
+        "meter_diode_tones": "二极管蜂鸣",
         "meter_primary": "主读数",
         "meter_trend": "趋势",
         "trend_now": "现在",

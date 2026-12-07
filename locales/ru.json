@@ -1050,6 +1050,7 @@
             "short": "Ед. температуры"
         },
         "meter_serial": "Порт 115200",
+        "meter_diode_tones": "Звук диода",
         "meter_primary": "Основной",
         "meter_trend": "Тренд",
         "trend_now": "Сейчас",

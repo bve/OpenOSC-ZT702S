@@ -1059,6 +1059,7 @@
         "meter_manual_junction": "Manual junction",
         "meter_temperature_units": "Temp units",
         "meter_serial": "Serial 115200",
+        "meter_diode_tones": "Diode tones",
         "meter_primary": "Primary",
         "meter_trend": "Trend",
         "trend_now": "Now",

@@ -1,6 +1,7 @@
 #include "upload.hpp"
 #include "boot.hpp"
 #include "watchdog.hpp"
+#include "target.hpp"
 #include "esp_image_format.h"
 #include "esp_ota_ops.h"
 #include "esp_timer.h"
@@ -43,7 +44,7 @@ bool matches(const uint8_t *prefix, const char (&project)[N]) {
     esp_app_desc_t app{};
     std::memcpy(&image, prefix, sizeof image);
     std::memcpy(&app, prefix + Descriptor, sizeof app);
-    return image.magic == ESP_IMAGE_HEADER_MAGIC && image.chip_id == ESP_CHIP_ID_ESP32C3 &&
+    return image.magic == ESP_IMAGE_HEADER_MAGIC && image.chip_id == ChipId &&
            app.magic_word == ESP_APP_DESC_MAGIC_WORD && !std::memcmp(app.project_name, project, N);
 }
 
@@ -69,7 +70,7 @@ esp_err_t uploadApplication(httpd_req_t *req) {
         return error(req, "Could not start the update watchdog.", HTTPD_500_INTERNAL_SERVER_ERROR);
     uint8_t bytes[1024];
     if (!read(req, bytes, ProbeBytes) || !matches(bytes, AppProject))
-        return error(req, "Select the unmerged ESP32-C3 companion application .bin.");
+        return error(req, "Select the unmerged " OPENOSC_COMPANION_CHIP " companion application .bin.");
     esp_ota_handle_t upload;
     if (esp_ota_begin(partition, OTA_WITH_SEQUENTIAL_WRITES, &upload) != ESP_OK)
         return error(req, "Could not open the application slot.", HTTPD_500_INTERNAL_SERVER_ERROR);
@@ -104,7 +105,7 @@ esp_err_t uploadRecovery(httpd_req_t *req) {
     if (!first || !watchdog.registered())
         return error(req, "Could not prepare the Recovery upload.", HTTPD_500_INTERNAL_SERVER_ERROR);
     if (!read(req, first.get(), sector) || !matches(first.get(), RecoveryProject))
-        return error(req, "Select the OpenOSC ESP32-C3 web Recovery .bin.");
+        return error(req, "Select the OpenOSC " OPENOSC_COMPANION_CHIP " web Recovery .bin.");
     if (esp_ota_get_boot_partition() != app && !selectApplication())
         return error(req, "Could not keep the companion application selected.", HTTPD_500_INTERNAL_SERVER_ERROR);
 

@@ -410,6 +410,8 @@ bool InstrumentJson::parse(JsonObjectConst scope, JsonObjectConst meter, Prefere
     if (meter["hold"].is<JsonObjectConst>()) hold(meter["hold"].as<JsonObjectConst>(), output.meter.hold);
     if (meter["log"].is<JsonArrayConst>()) sessionLog(meter["log"].as<JsonArrayConst>(), output.meter.log);
     if (meter["voltage_warning"].is<JsonArrayConst>()) voltageWarning(meter["voltage_warning"].as<JsonArrayConst>(), output.meter);
+    // meter.diode_tones (GitHub #49): only on a board with the capability; a wrong type keeps it off.
+    if (board::Current::Features.diodeTones && meter["diode_tones"].is<bool>()) output.meter.diodeTones = meter["diode_tones"].as<bool>();
     if (const auto temperature = meter["temperature"].as<JsonObjectConst>(); !temperature.isNull()) {
         dmm::TemperatureSettings settings;
         uint32_t fahrenheit = 0, mcuSensor = 0;
@@ -570,6 +572,7 @@ void InstrumentJson::encode(JsonObject scope, JsonObject meter, const Preference
     hold(meter, values.meter.hold);
     sessionLog(meter, values.meter.log);
     voltageWarning(meter, values.meter);
+    if (board::Current::Features.diodeTones && values.meter.diodeTones) meter["diode_tones"] = true; // Absent while off.
     const auto &temperature = values.meter.temperature;
     if (!(temperature == dmm::TemperatureSettings{})) {
         auto object = meter.createNestedObject("temperature");

@@ -2,6 +2,7 @@
 #include "openosc/i18n/utf8.hpp"
 #include "openosc/i18n/text.hpp"
 #include "openosc/companion/wifi_power.hpp"
+#include "openosc/companion/wireless_glyph.hpp"
 #if defined(__arm__)
 #include "openosc/application/controller.hpp"
 #include "openosc/companion/file_storage.hpp"
@@ -229,6 +230,8 @@ void ApplicationController::companionKeys(uint32_t keys, uint32_t now) {
     link.activity();
     auto &menu = rows();
     const auto result = navigator_.keys(keys, menu);
+    if (result == Outcome::Changed && menu.page == Page::Main && menu.mainRow(navigator_.row()) == Menu::Wifi)
+        companionRestoreMode_ = 0xFF;
     if (result == Outcome::Back) {
         menu.clearPassword();
         if (menu.page == Page::Main) {
@@ -250,7 +253,13 @@ void ApplicationController::companionKeys(uint32_t keys, uint32_t now) {
                     view_.notify(Tooltip::Unavailable, tr(TextId::MsgDevelopmentModeKeepsPowerOn), now);
                     return;
                 }
-                accepted = link.active() ? link.stop() : link.start();
+                const bool wantOn = !link.active();
+                accepted = wantOn ? link.start() : link.stop();
+                if (accepted) {
+                    companionRestoreMode_ = 0xFF;
+                    rememberCompanionPowerOn_ = wantOn;
+                    if (!wantOn && prefs_.companionPower()) { prefs_.setCompanionPower(false); changed(now); }
+                }
             }
             if (item == Menu::WirelessSwd) accepted = link.request(Command::PrepareSwd);
             if (item == Menu::Networks) {
@@ -266,7 +275,11 @@ void ApplicationController::companionKeys(uint32_t keys, uint32_t now) {
                     menu.clearPassword(); menu.page = Page::Password; navigator_.reset();
                 } else {
                     accepted = link.join(menu.chosenNetwork, "");
-                    if (accepted) { menu.page = Page::Main; navigator_.reset(menu.mainIndex(Menu::Networks)); }
+                    if (accepted) {
+                        companionRestoreMode_ = 0xFF;
+                        menu.page = Page::Main;
+                        navigator_.reset(menu.mainIndex(Menu::Networks));
+                    }
                 }
             }
         } else if (row == Menu::AddCharacter) {
@@ -279,6 +292,7 @@ void ApplicationController::companionKeys(uint32_t keys, uint32_t now) {
         } else if (row == Menu::Connect) {
             accepted = link.join(menu.chosenNetwork, menu.password);
             if (accepted) {
+                companionRestoreMode_ = 0xFF;
                 menu.clearPassword(); menu.page = Page::Main; navigator_.reset(menu.mainIndex(Menu::Networks));
             } else if (menu.length < 8) {
                 view_.notify(Tooltip::Unavailable, tr(TextId::MsgUseAtLeast8Characters), now);
@@ -291,6 +305,13 @@ void ApplicationController::companionKeys(uint32_t keys, uint32_t now) {
 }
 void ApplicationController::serviceCompanion(uint32_t now, scpi::Engine &engine) {
     auto &link = companion::link();
+    if (companionRestore_) { // Boot restore: raise the Wireless Module back to the power it was left at.
+        companionRestore_ = false;
+        if (shutdown_ != Shutdown::None || recoveryPending_ || link.state() != Link::State::Off || !link.start())
+            companionRestoreMode_ = 0xFF;
+    }
+    // The status bar's glyph: Wi-Fi's state, once a module is known to be fitted.
+    view_.wireless(companion::wirelessGlyph(prefs_.companionInstalled(), link.state(), link.status()));
     if (panel_ != Panel::Companion && !link.needsService(now)) return;
     const bool storageReady = uiReady_ && fs_.mounted() && shutdown_ == Shutdown::None && !recoveryPending_;
     companion::serviceFileStorage(now, storageReady, storageReady && !shots_.busy() &&
@@ -303,6 +324,29 @@ void ApplicationController::serviceCompanion(uint32_t now, scpi::Engine &engine)
     const auto previous = link.time(menu.now);
     link.poll(now, link.engaged() && data_.companionWindow(link.state() == companion::Link::State::Stopping,
                                                          link.captureWaitStarved(now)), *usb_, engine);
+    const auto state = link.state();
+    const bool manualWakeFailed = rememberCompanionPowerOn_ && state == Link::State::Unavailable;
+    if (rememberCompanionPowerOn_ && state != Link::State::Starting) {
+        rememberCompanionPowerOn_ = false;
+        if (state == Link::State::On && !prefs_.companionPower()) { prefs_.setCompanionPower(true); changed(now); }
+    }
+    Mode confirmed;
+    if (link.takeConfirmedWifiMode(confirmed) && prefs_.companionWifiMode() != uint8_t(confirmed)) {
+        prefs_.setCompanionWifiMode(uint8_t(confirmed));
+        changed(now);
+    }
+    if (state == Link::State::Unavailable || state == Link::State::Off) companionRestoreMode_ = 0xFF;
+    { // A background wake can miss a module while it is updating or running the SWD probe.
+        if (state == companion::Link::State::On) companionAnswered_ = true;
+        const bool fitted = companionAnswered_ || (!manualWakeFailed && prefs_.companionInstalled());
+        if (fitted != prefs_.companionInstalled()) { prefs_.setCompanionInstalled(fitted); changed(now); }
+    }
+    if (companionRestoreMode_ != 0xFF && state == Link::State::On && link.status().reported) {
+        // An already awake module (for example after a wireless SWD install) keeps its active network.
+        if (link.status().developmentEnabled || link.status().mode != Mode::Off ||
+            companionRestoreMode_ == uint8_t(Mode::Off) || link.set(Command::Mode, companionRestoreMode_))
+            companionRestoreMode_ = 0xFF; // If the request slot is busy, try again on the next pass.
+    }
     const auto utc = link.time(now);
     const bool nextSecond = utc ? utc != previous :
         link.state() == companion::Link::State::On && now / 1000 != menu.now / 1000;

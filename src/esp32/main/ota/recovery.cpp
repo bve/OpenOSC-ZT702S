@@ -9,6 +9,7 @@
 #include "web_page.hpp"
 #include "web_layout.hpp"
 #include "wifi_settings.hpp"
+#include "target.hpp"
 #include "driver/gpio.h"
 #include "esp_system.h"
 #include "freertos/task.h"
@@ -22,11 +23,11 @@ namespace {
 constexpr char Page[] = R"html(
 <main>
 <form class="panel mode" method="post" action="/boot">
-<div><h3>ESP32-C3 Recovery</h3><p class="hint">Start the module application or install an application image.</p></div>
+<div><h3>)html" OPENOSC_COMPANION_CHIP R"html( Recovery</h3><p class="hint">Start the module application or install an application image.</p></div>
 <button>Start module application</button>
 </form>
 <section aria-labelledby="firmware-heading">
-<h2 id="firmware-heading">ESP32-C3 Update</h2>
+<h2 id="firmware-heading">)html" OPENOSC_COMPANION_CHIP R"html( Update</h2>
 <p class="hint">After an interrupted update, reconnect to the same Wi-Fi network and upload the module application again from this page.</p>
 )html";
 esp_err_t recoveryPage(httpd_req_t *req, bool unsafeTable) {

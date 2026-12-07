@@ -1092,6 +1092,7 @@
             "short": "Од. температури"
         },
         "meter_serial": "Порт 115200",
+        "meter_diode_tones": "Звук діода",
         "meter_primary": "Основний",
         "meter_trend": "Тренд",
         "trend_now": "Зараз",

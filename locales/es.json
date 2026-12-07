@@ -1405,6 +1405,7 @@
             "short": "Unidades temp."
         },
         "meter_serial": "Serie 115200",
+        "meter_diode_tones": "Tonos de diodo",
         "meter_primary": "Principal",
         "meter_trend": "Tendencia",
         "trend_now": "Ahora",

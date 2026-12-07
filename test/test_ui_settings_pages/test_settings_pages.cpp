@@ -194,6 +194,42 @@ void test_dmm_function_memory_setting_round_trip() {
     }
 }
 
+// Wireless Module retention: the last confirmed power and Wi-Fi mode in companion.power/wifi_mode, written
+// only when either differs from off; an unknown mode reads as off and never refuses the file.
+void test_companion_retention_round_trip() {
+    Preferences values, decoded;
+    static char json[PreferencesJson::MaxBytes + 1];
+    size_t bytes = PreferencesJson::encode(values, json, sizeof json);
+    TEST_ASSERT_NULL(std::strstr(json, "\"companion\""));
+    values.setCompanionPower(true);
+    values.setCompanionWifiMode(2);
+    values.setCompanionInstalled(true);
+    TEST_ASSERT_EQUAL_UINT(1, values.companionPower());
+    TEST_ASSERT_EQUAL_UINT(2, values.companionWifiMode());
+    TEST_ASSERT_TRUE(values.companionInstalled());
+    bytes = PreferencesJson::encode(values, json, sizeof json);
+    TEST_ASSERT_NOT_NULL(std::strstr(json, "\"access_point\""));
+    TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
+    TEST_ASSERT_EQUAL_UINT(1, decoded.companionPower());
+    TEST_ASSERT_EQUAL_UINT(2, decoded.companionWifiMode());
+    TEST_ASSERT_TRUE(decoded.companionInstalled());
+    TEST_ASSERT_TRUE(decoded.valid());
+    // A module once fitted, power and mode off: the fitted bit alone is kept, so the glyph stays.
+    Preferences fitted, fittedDecoded;
+    fitted.setCompanionInstalled(true);
+    bytes = PreferencesJson::encode(fitted, json, sizeof json);
+    TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, fittedDecoded));
+    TEST_ASSERT_TRUE(fittedDecoded.companionInstalled());
+    TEST_ASSERT_EQUAL_UINT(0, fittedDecoded.companionPower());
+    TEST_ASSERT_EQUAL_UINT(0, fittedDecoded.companionWifiMode());
+    const char unknown[] = R"({"schema":1,"display":{"brightness":41},"companion":{"power":true,"wifi_mode":"mesh"}})";
+    TEST_ASSERT_TRUE(PreferencesJson::parse(unknown, sizeof unknown - 1, decoded));
+    TEST_ASSERT_EQUAL_UINT(1, decoded.companionPower());
+    TEST_ASSERT_EQUAL_UINT(0, decoded.companionWifiMode());
+    TEST_ASSERT_FALSE(decoded.companionInstalled()); // Absent: none fitted.
+    TEST_ASSERT_EQUAL_UINT(41, decoded.brightness);
+}
+
 // GitHub #395, #418: Settings > Display > Adjustment pop-ups, right after Swap CH1/CH2: Off, DMM, Scope or
 // Both, Off by default. Off leaves both keys out (older builds never see them); Both writes the Scope's key
 // as older builds did, which they read as both screens; a file without the DMM's key keeps that meaning.
@@ -546,6 +582,32 @@ void test_voltage_warning_settings_round_trip() {
     }
 }
 
+// Measurement > Diode tones (GitHub #49, ZT703S): off by default and then absent from the file; on
+// round-trips; a wrong type keeps it off and the rest of the file loads.
+void test_diode_tones_settings_round_trip() {
+    static char json[PreferencesJson::MaxBytes + 1];
+    Preferences settings, decoded;
+    TEST_ASSERT_FALSE(settings.meter.diodeTones);
+    size_t bytes = PreferencesJson::encode(settings, json, sizeof json);
+    TEST_ASSERT_GREATER_THAN_UINT(0, bytes);
+    TEST_ASSERT_NULL(std::strstr(json, "\"diode_tones\""));
+    settings.meter.diodeTones = true;
+    TEST_ASSERT_TRUE(settings.valid());
+    bytes = PreferencesJson::encode(settings, json, sizeof json);
+    TEST_ASSERT_NOT_NULL(std::strstr(json, "\"diode_tones\""));
+    TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
+    TEST_ASSERT_TRUE(decoded.meter.diodeTones);
+    const struct { const char *value; bool enabled; } files[] = {{"true", true}, {"false", false}, {"1", false}, {"\"on\"", false}};
+    for (const auto &f : files) {
+        const int length = std::snprintf(json, sizeof json, "{\"schema\":1,\"display\":{\"brightness\":41},\"multimeter\":"
+                                                            "{\"bar_scale_unit\":false,\"diode_tones\":%s}}", f.value);
+        TEST_ASSERT_TRUE_MESSAGE(PreferencesJson::parse(json, size_t(length), decoded), f.value);
+        TEST_ASSERT_EQUAL_UINT(41, decoded.brightness);
+        TEST_ASSERT_FALSE(decoded.meter.barUnit);
+        TEST_ASSERT_EQUAL_MESSAGE(f.enabled, decoded.meter.diodeTones, f.value);
+    }
+}
+
 int main() {
     lv_init();
     display = lv_display_create(320, 240);
@@ -566,6 +628,7 @@ int main() {
     RUN_TEST(test_short_settings_path_uses_ascii_ellipsis);
     RUN_TEST(test_every_settings_page_in_every_language);
     RUN_TEST(test_dmm_function_memory_setting_round_trip);
+    RUN_TEST(test_companion_retention_round_trip);
     RUN_TEST(test_adjustment_popups_setting_round_trip);
     RUN_TEST(test_scope_keep_zoom_setting_round_trip);
     RUN_TEST(test_scope_invert_scale_keys_setting_round_trip);
@@ -573,5 +636,6 @@ int main() {
     RUN_TEST(test_power_generator_reference_setting_round_trip);
     RUN_TEST(test_thermocouple_settings_keep_the_selected_curve);
     RUN_TEST(test_voltage_warning_settings_round_trip);
+    RUN_TEST(test_diode_tones_settings_round_trip);
     return UNITY_END();
 }
