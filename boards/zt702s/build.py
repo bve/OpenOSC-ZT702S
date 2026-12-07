@@ -277,6 +277,28 @@ def main():
     print(f'RAM: {sym["end"] - 0x20000000} of {0x37F00} bytes before heap and stack')
     print(f'{out}  sha256 {hashlib.sha256(packed).hexdigest()[:16]}')
     report_free({'part 1': MAX1 - used, 'part 2': END2 - BASE2 - len(part2), 'part 3': END3 - BASE3 - len(part3)})
+    report_profile(sym)
+
+
+def report_profile(sym):
+    """hot_code.txt was measured on one OpenOSC version (hot_code.version): newer code that is not in it gets no
+    zero-wait place, and the frame rate falls back step by step. Tell when the version built is another one."""
+    base = lambda n: re.sub(r'\.(constprop|isra|lto_priv|part|cold).*', '', n)
+    where = {}
+    for name, address in sym.items(): where.setdefault(base(name), address)
+    total = fast = 0.0
+    for l in (HERE / 'hot_code.txt').read_text().splitlines():
+        share, _, _, _, name = l.split(None, 4)
+        total += float(share)
+        address = where.get(base(name))
+        if address is not None and address < ZERO_WAIT_END: fast += float(share)
+    measured = (HERE / 'hot_code.version').read_text().strip()
+    line = f'Run-time profile of {measured}: {100 * fast / total:.0f} % of its run time lies in the zero-wait flash'
+    print(line)
+    if measured != VERSION:
+        print(f'warning: hot_code.txt was measured on {measured}, this is {VERSION}: measure it again (README, "Zero-wait flash")',
+              file=sys.stderr)
+        if os.environ.get('GITHUB_ACTIONS'): print(f'::warning title=Run-time profile of {measured}::{line}')
 
 
 def report_free(free):

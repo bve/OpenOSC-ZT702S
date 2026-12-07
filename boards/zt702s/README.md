@@ -296,9 +296,24 @@ git fetch upstream && git merge --no-commit upstream/main
 5. On the device: the scope and its trigger, all multimeter functions, the analog dial (it needs the most of the display's
    memory: the peak in `SYST:MEM?` should stay 2 KB below the total), saving a file, a restart.
 6. Build the other two devices as well: `pio run -e firmware -e zt706s_firmware`.
+7. When the build warns that `hot_code.txt` was measured on another version, measure it again (below).
 
 The flash has the factory bootloader in its middle (0x080C0000) and it installs at most 512 KB. Hence the three parts: the
 bootloader installs the first, and `startup/loader.c` finds the others behind it in the same file.
+
+### Zero-wait flash
+
+With the 224 KB of RAM this port uses, only the first 128 KB of the flash run without wait states; past them the CPU waits on
+every fetch, in all three parts alike. `link.ld` puts there first the interrupt handlers and the trigger's path (the build stops
+if they ever lie past it), then what `hot_code.txt` names: the functions that use the most run time for their size, measured by
+running the image in an emulator through scope, menu, FFT and multimeter scenes. The rest of the code, about 55 KB of
+what `link.ld` lists after them, runs from the slow flash.
+
+`hot_code.version` is the OpenOSC version the profile was measured on, and every build prints how much of its run time lies in
+the fast flash. A newer OpenOSC brings code the profile does not know, which then runs slowly: the build warns, and the profile
+is measured again. The emulator is not in this repository, since it starts from a dump of the device's own flash. Measured
+again on 0.23.19 (it dated from 0.7): the run time in the slow flash fell from 9.6 % to 3.2 % and the scope draws 20-35 % more
+frames per second.
 
 ## Origin and licences
 
