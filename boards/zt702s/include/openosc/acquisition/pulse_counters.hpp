@@ -5,7 +5,7 @@
 
 namespace openosc::scope {
 // The trigger comparator's hardware counter: PA0 clocks TMR8 (16 bits, its overflows counted in software),
-// windows on TMR2's microseconds. With timed(true) a slow signal is timed instead (ReciprocalPolicy): PA0's
+// windows on the core's 240 MHz cycle counter (TMR2 is left to Ets). With timed(true) a slow signal is timed instead (ReciprocalPolicy): PA0's
 // EXINT line 0 interrupt stamps the edges with the 240 MHz cycle counter. There is no second channel.
 class PulseCounters {
 public:
