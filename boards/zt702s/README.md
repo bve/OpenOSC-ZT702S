@@ -169,6 +169,17 @@ station, and Bluetooth LE worked. The four pads beside the battery holder are ma
 On an ESP32-S3 SuperMini (OpenOSC 0.23.19 and later) the link is on **GPIO13** (to S) and **GPIO12** (to D) instead; the
 rest is the same. This firmware talks to both alike, but an S3 on a ZT-702S has not been tried yet.
 
+Tried on a second XE-702S with an ESP32-C3 SuperMini, V to its 5V pin:
+- **V is switched.** With the cell in and the meter off, the module gets no power: its red LED is dark. So it does not drain
+  the cell while the meter is off. The 4.15 V above is with the meter on, or on USB without a cell, which the meter also
+  runs on.
+- **The red LED** is the SuperMini's power LED, wired to its 3.3 V: no firmware can switch it off, only removing it or its
+  resistor. It costs 1 to 3 mA while the meter is on, against the meter's several hundred.
+- **Choose the Wi-Fi mode on the meter.** The meter remembers the mode chosen under Wireless Module and sets it again at
+  each start; a network joined or a mode set in the module's web page is kept by the module but not by the meter, so after
+  the next start the module is back in the meter's mode (OpenOSC's design, see [the module's README](../../src/esp32/README.md)).
+  If the menu already shows Station, choose another mode and then Station again, so that the meter stores it.
+
 **Diode tones** (Measurement > Diode tones in the multimeter menu, off by default, OpenOSC 0.23.19 and later): in the diode
 test the module's buzzer output sounds a held tone up to 0.100 V, two beeps from 0.101 to 0.449 V and one from 0.450 to
 0.900 V. The ZT-702S has no buzzer of its own for this: the multimeter chip drives the built-in one, and the MCU cannot. So it

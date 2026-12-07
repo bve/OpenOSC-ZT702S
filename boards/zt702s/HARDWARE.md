@@ -205,6 +205,8 @@ what it sends and presses its keys.
   (mV/°C/°F, or µA at the mA socket). The variants `21`, `41`, `51`, `61`, `91` exist in the stock firmware *(from the
   stock firmware)*.
 - In manual range with an overload (`0L`) the chip's buzzer beeps continuously; that is the chip, not the MCU.
+- The chip also beeps for each key command it gets, as with the stock firmware: every change of function with F1 to F4
+  beeps. Started in the multimeter, the meter beeps twice at power-on while it sets the chip to the remembered function.
 
 ## Storage chip
 
