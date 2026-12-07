@@ -45,6 +45,8 @@
         "statistic_maximum": "最大",
         "statistic_average": "平均",
         "meter_range": "量程 {value}",
+        "meter_move_lead": "将红色测试线移到 {jack}",
+        "meter_lead_caution": "禁止将 {jack} 接到电压源。",
         "meter_range_unavailable": "量程未知",
         "meter_relative_reference": "REL 基准 {value}",
         "meter_relative_controller": "REL 基准：控制器",

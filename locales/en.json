@@ -60,6 +60,14 @@
         "statistic_maximum": "MAX",
         "statistic_average": "AVG",
         "meter_range": "Range {value}",
+        "meter_move_lead": {
+            "full": "Move the red lead to {jack}",
+            "note": "DMM notice after a function change; {jack} is the input's name as printed (mA, 10A, VΩ)"
+        },
+        "meter_lead_caution": {
+            "full": "Never connect the {jack} jack across a voltage source.",
+            "note": "DMM notice under the jack drawing for current functions; {jack} is mA or 10A"
+        },
         "meter_range_unavailable": "Range unavailable",
         "meter_relative_reference": {
             "full": "REL ref {value}",

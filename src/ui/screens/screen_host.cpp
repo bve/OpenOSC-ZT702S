@@ -112,6 +112,8 @@ void ScreenHost::build(lv_obj_t *parent, const Theme &theme) {
     meterTrend_.create(elements_.get(ElementId::Measurements), theme);
     auto *dial = dial_.create(root_); // The dial first: the function sign is drawn over its empty corner.
     functionIcon_.create(root_);
+    jacks_.create(root_); // Hidden until the DMM knows its function.
+    jacks_.visible(false);
     // The DMM's jacks line over the dial too (analog: at its top right, the frequency drawn under it).
     lv_obj_move_to_index(elements_.get(ElementId::Details), int32_t(lv_obj_get_index(dial)));
     meterCards_.create(parameters_);
@@ -134,6 +136,7 @@ void ScreenHost::activate(MeasurementMode mode) {
     // The DMM shows these itself (MeterScreen); every other screen has none.
     lv_obj_set_hidden(meterPanel_, true);
     functionIcon_.visible(false);
+    jacks_.visible(false);
     dial_.visible(false);
     meterCards_.visible(false);
     decodeTable_.hide(); decodeStrip_.hide(); // The Scope places them again (placeScope).
@@ -285,6 +288,7 @@ void ScreenHost::overlay(bool parameters) {
     lv_obj_set_hidden(meterPanel_, true); // A menu over the DMM: no dial work underneath it.
     meterSummary_.visible(false); // Its frequency is not on the panel (MeterScreen shows it again).
     functionIcon_.visible(false);
+    jacks_.visible(false);
     dial_.visible(false);
     for (unsigned i = 0; i < ElementCount; ++i) {
         const auto id = ElementId(i);

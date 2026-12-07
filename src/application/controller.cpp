@@ -385,6 +385,7 @@ void ApplicationController::onKeys(const KeyEvents& events, uint32_t now) {
     meterRangeKeys(events, now); // KEY5 in the DMM: its own press, release and hold events.
     scopeAutoKeys(events, now);  // KEY5 on the Scope waveform screen: the same events, its own actions.
     if (!(events.shortPress | events.longPress | events.repeat)) return;
+    if (uiReady_) view_.dismissLeadNotice(); // Any key closes the DMM's lead notice (GitHub #446).
     // REL/Power held to the end of its progress (PowerHold): the power-off pipeline at once, from
     // every screen, menu, dialog, Remote or headless; it saves settings and files and stops the
     // instruments, and says why when it cannot.

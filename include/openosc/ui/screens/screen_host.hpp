@@ -7,6 +7,7 @@
 #include "openosc/ui/components/meter_trend.hpp"
 #include "openosc/ui/components/analog_dial.hpp"
 #include "openosc/ui/components/function_icon.hpp"
+#include "openosc/ui/components/jack_diagram.hpp"
 #include "openosc/ui/components/meter_cards.hpp"
 #include "openosc/ui/components/status_bar_layout.hpp"
 #include "openosc/ui/components/decode_table.hpp"
@@ -74,6 +75,7 @@ public:
     const ScopeFooter &scopeFooter() const { return scopeFooter_; }
     MeterTrend &meterTrend() { return meterTrend_; }
     FunctionIcon &functionIcon() { return functionIcon_; }
+    JackDiagram &jacks() { return jacks_; } // The DMM's input jacks on its sign row (MeterScreen places it).
     MeterCards &meterCards() { return meterCards_; }
     AnalogDial &dial() { return dial_; }
     lv_obj_t *meterPanel() const { return meterPanel_; } // The DMM body's background, behind every element.
@@ -122,6 +124,7 @@ private:
     ScopeFooter scopeFooter_;
     MeterTrend meterTrend_;
     FunctionIcon functionIcon_;
+    JackDiagram jacks_;
     MeterCards meterCards_;
     AnalogDial dial_;
     DecodeTable decodeTable_;

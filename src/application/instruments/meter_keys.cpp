@@ -1,6 +1,7 @@
 #include "openosc/application/controller.hpp"
 #include "openosc/i18n/text.hpp"
 #include "openosc/measurement/meter_function.hpp"
+#include "openosc/measurement/dmm/terminals.hpp"
 #include "openosc/platform/input.hpp"
 #include "openosc/ui/editors/meter_properties.hpp"
 #include <cstdio>
@@ -105,7 +106,7 @@ MeterFunctionPopup::Mode ApplicationController::meterMode() const {
 bool ApplicationController::meterFunctionChosen(bool accepted, MeterFunctionPopup::Mode origin, uint32_t now) {
     const auto burst = meterFunctionPopup_;
     if (!meterCommand(accepted)) return false;
-    if (!prefs_.meterAdjustmentPopups) return true;
+    if (!prefs_.meterAdjustmentPopups && !Tooltips::shown(prefs_.tooltipsHidden, Tooltip::Advisory)) return true;
     meterFunctionPopup_ = burst;
     if (!burst.armed()) { meterPopupRestarts_ = data_.dmmRestarts(); meterPopupReselects_ = data_.dmmReselects(); }
     meterFunctionPopup_.arm(origin, data_.meter().latest().sequence, now);
@@ -116,7 +117,8 @@ bool ApplicationController::meterFunctionChosen(bool accepted, MeterFunctionPopu
 // was reselected; otherwise it is shown when the DMM settles on another function.
 void ApplicationController::serviceMeterFunctionPopup(uint32_t now) {
     if (!meterFunctionPopup_.armed()) return;
-    if (!meterRangeContext() || !prefs_.meterAdjustmentPopups || !data_.meterEnabled() ||
+    const bool lead = Tooltips::shown(prefs_.tooltipsHidden, Tooltip::Advisory); // The lead notice (GitHub #446).
+    if (!meterRangeContext() || !(prefs_.meterAdjustmentPopups || lead) || !data_.meterEnabled() ||
         shutdown_ != Shutdown::None || recoveryPending_ ||
         data_.dmmRestarts() != meterPopupRestarts_ || data_.dmmReselects() != meterPopupReselects_) {
         meterFunctionPopup_.cancel();
@@ -126,6 +128,12 @@ void ApplicationController::serviceMeterFunctionPopup(uint32_t now) {
     const auto mode = meterMode();
     if (!meterFunctionPopup_.confirm(data_.dmmSelectionStatus(), data_.dmmFunctionPending(), mode,
                                      data_.meter().latest().sequence, now)) return;
+    // The red lead has to move where the new function measures through another jack. The DMM cannot
+    // tell where the leads are, with one exception: it reports its current input (Result::currentInput,
+    // what makes F4 the mA key). A change to mA under that flag asks for no move.
+    const bool there = data_.meter().latest().currentInput && dmm::Terminals::live(mode.function) == dmm::Jack::Milliamps;
+    if (lead && !there && view_.leadNotice(meterFunctionPopup_.origin().function, mode.function, now)) return;
+    if (!prefs_.meterAdjustmentPopups) return;
     char value[48];
     std::snprintf(value, sizeof value, "%s%s", tr(MeterFunctions[unsigned(mode.function)].name), mode.vfc ? " VFC" : "");
     view_.showAdjustment(tr(TextId::MeterMeasurement), value, now);

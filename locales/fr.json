@@ -60,6 +60,8 @@
         "statistic_maximum": "MAX",
         "statistic_average": "Moy",
         "meter_range": "Calibre {value}",
+        "meter_move_lead": "Cordon rouge sur la borne {jack}",
+        "meter_lead_caution": "Ne branchez jamais la borne {jack} sur une source de tension.",
         "meter_range_unavailable": "Calibre indisponible",
         "meter_relative_reference": {
             "full": "REL réf {value}",

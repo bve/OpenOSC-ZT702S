@@ -34,6 +34,8 @@ void MeterScreen::activate(const ApplicationState &) {
     cards(dmm::Function::Unknown, false, false, ParameterBar::Count, "");
     host_.status(TextId::NoData, StatusTone::Warning);
     flashing_ = false; // No reading yet: style() paints the look's background.
+    waiting_ = true; rms_ = vfc_ = false;
+    jackFunction_ = dmm::Function::Unknown;
     styled_ = false; // The theme was applied again: so are the DMM colours.
     style(face_, palette_, appearance_);
     layout(analog_);
@@ -98,6 +100,7 @@ void MeterScreen::paint() {
     Elements::textColor(elements.get(ElementId::Measurements), look_.palette.ink);
     auto &icon = host_.functionIcon();
     icon.show(icon.function(), icon.beeper(), look_.color(MeterRole::Function));
+    host_.jacks().show(host_.jacks().function(), jackColors());
     host_.meterSummary().palette(look_);
     host_.meterTrend().palette(look_);
     host_.dial().palette(look_);
@@ -146,6 +149,7 @@ void MeterScreen::layout(bool analog) {
         const int jacks = rows.x + rows.width / 2, signTop = dial.y + 1;
         const int jacksY = signTop + signLine() + capTop(signFont()) - capTop(jacksFont);
         place(line, jacks, jacksY, rows.x + rows.width - jacks, MeterSummary::CompactRow);
+        jacksY_ = jacksY;
         lv_obj_set_style_text_font(line, jacksFont, 0);
         lv_obj_set_style_text_align(line, LV_TEXT_ALIGN_RIGHT, 0);
         host_.dial().markingRow(jacksY + MeterSummary::CompactRow - (dial.y + ScreenLayout::DialOffset));
@@ -239,7 +243,7 @@ void MeterScreen::centre() {
 }
 int MeterScreen::signBaseline() const { return signY_ + signLine() + baseline(signFont()); }
 void MeterScreen::meta() {
-    if (analog_) return;
+    if (analog_) { analogJacks(); return; }
     auto &elements = host_.elements();
     const auto &theme = host_.theme().elements[Mode];
     auto *unit = elements.get(ElementId::Unit);
@@ -258,23 +262,121 @@ void MeterScreen::meta() {
     const int jacksX = theme[unsigned(ElementId::Reading)].x + host_.functionIcon().ink() + SideGap;
     const int width = std::clamp(summary.metaLeft() - MetaClear - jacksX, 1, std::max(1, int(details.x + details.width) - jacksX));
     auto *line = elements.get(ElementId::Details);
-    if (jacksX != detailsX_) { detailsX_ = jacksX; lv_obj_set_x(line, jacksX); }
-    if (width != detailsWidth_) { detailsWidth_ = width; lv_obj_set_width(line, width); }
-    // The jacks' line ("VFC  MEAN  RMS  COM+V") in the theme's size, else smaller (12, then the
-    // condensed 11) when the meta group leaves it too little room; on the sign's baseline in any.
+    // The row after the sign: what the sign cannot say ("VFC", "RMS") and the jacks' drawing (GitHub
+    // #446), in the theme's size, else smaller (12, then the condensed 11) when the meta group leaves
+    // too little room; "VFC" over "RMS" in the condensed face when both stand there. Where even that
+    // has no room the jacks stay the text they were ("VFC  RMS  COM+V"), fitted the same way.
     const lv_font_t *const sizes[] = {look_.text(MeterRole::Details, details.font), look_.text(MeterRole::Details, 12), Elements::font(11)};
-    const char *text = lv_label_get_text(line);
+    auto &jacks = host_.jacks();
+    using Style = JackDiagram::Style;
+    const bool known = !waiting_ && dmm::Terminals::live(jackFunction_) != dmm::Jack::None;
+    const int diagram = JackDiagram::width(Style::Stacked);
+    char text[48];
     const lv_font_t *font = sizes[0];
-    for (const auto *size : sizes) {
-        font = size;
-        lv_point_t extent;
-        lv_text_get_size(&extent, text, size, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-        if (extent.x <= width) break;
+    bool drawn = false, stacked = false;
+    int tagsWidth = 0;
+    if (known) {
+        tags(text, sizeof text, "  ", false);
+        for (const auto *size : sizes) {
+            const int w = *text ? TextFit::width(text, size) + TagGap : 0;
+            if (w + diagram > width) continue;
+            font = size; tagsWidth = w; drawn = true;
+            break;
+        }
+        if (!drawn && vfc_ && rms_) {
+            font = Elements::font(11);
+            const int w = std::max(TextFit::width("VFC", font), TextFit::width("RMS", font)) + TagGap;
+            if (w + diagram <= width && 2 * font->line_height <= FunctionIcon::Height) {
+                tags(text, sizeof text, "\n", false);
+                tagsWidth = w; drawn = stacked = true;
+            }
+        }
     }
+    if (drawn) {
+        jacks.style(Style::Stacked);
+        jacks.show(jackFunction_, jackColors());
+        jacks.place(jacksX + tagsWidth, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Stacked)) / 2);
+        elements.text(ElementId::Details, text);
+    } else {
+        if (!waiting_) {
+            tags(text, sizeof text, "  ", true);
+            elements.text(ElementId::Details, text);
+        }
+        const char *shown = lv_label_get_text(line);
+        for (const auto *size : sizes) {
+            font = size;
+            if (TextFit::width(shown, size) <= width) break;
+        }
+    }
+    if (!drawn) jacks.show(dmm::Function::Unknown, jackColors()); // Hidden, and no jack in use.
+    jacks.visible(drawn);
+    const int lineWidth = drawn ? std::max(1, tagsWidth - TagGap) : width;
+    if (jacksX != detailsX_) { detailsX_ = jacksX; lv_obj_set_x(line, jacksX); }
+    if (lineWidth != detailsWidth_) { detailsWidth_ = lineWidth; lv_obj_set_width(line, lineWidth); }
     if (lv_obj_get_style_text_font(line, LV_PART_MAIN) != font) lv_obj_set_style_text_font(line, font, 0);
-    const int y = signBaseline() - baseline(font);
+    // On the sign's baseline in any size; two lines centred in the sign row.
+    const int height = (stacked ? 2 : 1) * font->line_height;
+    const int y = stacked ? signY_ + (FunctionIcon::Height - height) / 2 : signBaseline() - baseline(font);
     if (lv_obj_get_style_y(line, LV_PART_MAIN) != y) lv_obj_set_y(line, y);
-    if (lv_obj_get_style_height(line, LV_PART_MAIN) != font->line_height) lv_obj_set_height(line, font->line_height);
+    if (lv_obj_get_style_height(line, LV_PART_MAIN) != height) lv_obj_set_height(line, height);
+}
+// Analog: at the top right, right-aligned, "VFC RMS" and then the jacks on one line (each name after
+// its jack); the dial draws the AC frequency under them. Too wide for the corner: the jacks as text.
+void MeterScreen::analogJacks() {
+    auto &elements = host_.elements();
+    const auto &rows = host_.theme().elements[Mode][unsigned(ElementId::Measurements)];
+    auto *line = elements.get(ElementId::Details);
+    // The row's face (12); "VFC RMS" before the drawing in the condensed 11 where that has no room.
+    const auto *nominal = look_.text(MeterRole::Details, MeterSummary::CompactFont), *font = nominal;
+    const int right = rows.x + rows.width, half = rows.x + rows.width / 2;
+    auto &jacks = host_.jacks();
+    using Style = JackDiagram::Style;
+    const bool known = !waiting_ && dmm::Terminals::live(jackFunction_) != dmm::Jack::None;
+    const int diagram = JackDiagram::width(Style::Inline);
+    char text[48];
+    tags(text, sizeof text, " ", false);
+    int tagsWidth = 0;
+    bool drawn = false;
+    for (const auto *size : {nominal, Elements::font(11)}) {
+        if (!known || drawn) break;
+        tagsWidth = *text ? TextFit::width(text, size) + TagGap : 0;
+        if (tagsWidth + diagram <= right - AnalogJacksLeft) { drawn = true; font = size; }
+    }
+    int x = half, width = right - half;
+    if (drawn) {
+        const int at = right - diagram;
+        jacks.style(Style::Inline);
+        jacks.show(jackFunction_, jackColors());
+        jacks.place(at, jacksY_ + baseline(nominal) - baseline(Elements::font(11))); // The names on the line's baseline.
+        elements.text(ElementId::Details, text);
+        x = std::min(half, at - tagsWidth);
+        width = std::max(1, at - TagGap - x);
+    } else if (!waiting_) {
+        tags(text, sizeof text, " ", true);
+        elements.text(ElementId::Details, text);
+    }
+    if (!drawn) jacks.show(dmm::Function::Unknown, jackColors());
+    jacks.visible(drawn);
+    // A smaller face keeps the row's baseline.
+    const int y = jacksY_ + baseline(nominal) - baseline(font);
+    if (lv_obj_get_style_text_font(line, LV_PART_MAIN) != font) lv_obj_set_style_text_font(line, font, 0);
+    if (lv_obj_get_style_y(line, LV_PART_MAIN) != y) lv_obj_set_y(line, y);
+    if (lv_obj_get_style_x(line, LV_PART_MAIN) != x) lv_obj_set_x(line, x);
+    if (lv_obj_get_style_width(line, LV_PART_MAIN) != width) lv_obj_set_width(line, width);
+}
+void MeterScreen::tags(char *text, size_t size, const char *separator, bool terminals) const {
+    const char *jacks = terminals ? dmm::Terminals::forFunction(jackFunction_) : "";
+    std::snprintf(text, size, "%s%s%s%s%s", vfc_ ? "VFC" : "", vfc_ && (rms_ || *jacks) ? separator : "", rms_ ? "RMS" : "",
+                  rms_ && *jacks ? separator : "", jacks);
+}
+// COM in the DMM's ink, the live jack in its alert colour, an unused one a ring between the muted
+// colour and the background; the names of the jacks in use in the ink, the others in the row's own
+// colour (Details: muted unless the user set it).
+JackDiagram::Colors MeterScreen::jackColors() const {
+    const auto &p = look_.palette;
+    const uint32_t background = look_.color(MeterRole::Background);
+    const uint32_t idle = lv_color_to_u32(lv_color_mix(lv_color_hex(p.muted), lv_color_hex(background), 140)) & 0xffffff;
+    return {p.ink, p.alert, idle, p.ink, look_.color(MeterRole::Details), background};
 }
 void MeterScreen::arrangement(const DigitalArrangement &digital, const AnalogArrangement &analog, bool shown) {
     if (!digital.valid() || !analog.valid() || (digital == digital_ && analog == analogOrder_)) return;
@@ -433,7 +535,6 @@ void MeterScreen::update(const dmm::Result &result, bool held, DataStatus status
     Elements::textColor(elements.get(ElementId::Reading), warning ? warningColor.resolve(digits) : digits);
     Elements::textColor(elements.get(ElementId::Unit), warning ? warningColor.resolve(unitColor) : unitColor);
     host_.functionIcon().warning(warning);
-    const char *terminals = dmm::Terminals::forFunction(function);
     // The function as its sign; the row says only what the sign cannot: RMS, the jacks.
     host_.functionIcon().show(function, result.kind == dmm::Kind::DiodeWithBeeper, look_.color(MeterRole::Function));
     reading(text, state);
@@ -441,12 +542,7 @@ void MeterScreen::update(const dmm::Result &result, bool held, DataStatus status
     // "VFC" first on the sign row (digital) or before the jacks at the top right (analog), and on the
     // F1 card's value line.
     const bool vfc = dmm::Functions::vfc(result);
-    char details[64];
-    if (!analog_) std::snprintf(details, sizeof details, "%s%s%s", vfc ? "VFC  " : "", result.trueRms ? "RMS  " : "", terminals);
-    else { // Analog: VFC, RMS and the jacks at the top right; the dial draws the AC frequency under them.
-        std::snprintf(details, sizeof details, "%s%s%s", vfc ? "VFC " : "", result.trueRms ? "RMS " : "", terminals);
-    }
-    elements.text(ElementId::Details, details);
+    waiting_ = false; jackFunction_ = function; rms_ = result.trueRms; vfc_ = vfc; // meta() writes the row and draws the jacks.
     // The card of the recognised function's key group (the diode is F2 Ohm / C although it reads
     // volts); an unrecognised function selects none.
     static constexpr unsigned groups[] = {0, 1, 2, 3, 3}; // Voltage, ResistanceGroup, Current, Millivolts, Milliamps.

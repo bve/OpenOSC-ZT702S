@@ -15,6 +15,7 @@
 #include "openosc/ui/editors/property_list.hpp"
 #include "openosc/ui/settings/view.hpp"
 #include "openosc/ui/components/choice_popup.hpp"
+#include "openosc/ui/components/lead_notice.hpp"
 #include "openosc/ui/components/battery_indicator.hpp"
 #include "openosc/ui/components/record_overview.hpp"
 #include "openosc/ui/images/browser.hpp"
@@ -157,6 +158,15 @@ public:
     // A confirmed local change. The editor flag allows a pop-up over a Scope Channel or Trigger panel.
     bool showAdjustment(const char *title, const char *value, uint32_t now, bool editor = false);
     void dismissAdjustment();
+    // The DMM's lead notice (ui::LeadNotice, GitHub #446): after a function change to one that measures
+    // through another jack, which jack the red lead goes to. An Advisory notice (Settings > Display >
+    // Tooltips hides it), over the DMM only, never over its function sign, gone by itself after
+    // LeadNoticeMs, with dismissLeadNotice() (any key), a menu or another screen; the readings go on
+    // under it. False: not shown.
+    static constexpr uint32_t LeadNoticeMs = 6000;
+    bool leadNotice(dmm::Function from, dmm::Function to, uint32_t now);
+    void dismissLeadNotice() { leadNotice_.hide(); }
+    bool leadNoticeShown() const { return leadNotice_.visible(); }
     lv_obj_t *adjustment() const { return adjustment_; } // Tests.
     // The frequency response plot (GitHub #72), hidden until shown. Shown as a menu is: the
     // host's overlay (no Scope elements drawn under it, the keys' bar at the bottom), the menu box hidden.
@@ -180,6 +190,8 @@ private:
     // cards keep the screen's colours, as under the decoder, Bode or Remote).
     const ui::MenuPalette *menuKeys() const;
     ui::ChoicePopup choicePopup_;
+    ui::LeadNotice leadNotice_;
+    uint32_t leadNoticeUntil_ = 0;
     ui::GeneratorPreview draftPreview_;
     lv_obj_t *draftPreviewObject_ = nullptr;
     ui::MenuContent menuContent_;

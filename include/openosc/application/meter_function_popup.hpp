@@ -31,6 +31,7 @@ public:
     }
     void cancel() { armed_ = false; }
     bool armed() const { return armed_; }
+    Mode origin() const { return origin_; } // The function the press (or burst) started from.
     // Each service pass while armed: `selection` the last function command's status, `pending` whether
     // that command still awaits a packet after it (DataAccess::dmmFunctionPending), `reported` and
     // `sequence` the latest packet. True once, when that report is the one to show (then disarmed).

@@ -4,6 +4,7 @@
 #include "openosc/ui/screens/instrument_screen.hpp"
 #include "openosc/ui/screens/meter_context.hpp"
 #include "openosc/ui/components/meter_style.hpp"
+#include "openosc/ui/components/jack_diagram.hpp"
 #include "openosc/ui/screens/screen_layout.hpp"
 
 namespace openosc::ui {
@@ -22,6 +23,8 @@ public:
     // The same space each side of the sign row: the sign's own ink to the jacks, the meta group to the
     // unit's text above the digits.
     static constexpr int SideGap = 12;
+    static constexpr int AnalogJacksLeft = 128; // Analog: the jacks' row starts no further left.
+    static constexpr int TagGap = 5; // Between "RMS" (or "VFC") and the jacks' drawing.
     static constexpr int SecondaryGap = 11; // The AC frequency's line this far under the digits' baseline.
     // Digital without statistics or without the bar: the free rows split into equal gaps (above the
     // reading, between it and the measurements, below them), each at least MinGap for the larger digits.
@@ -58,13 +61,19 @@ private:
     // The DC/AC letters' baseline (screen y) on the digital sign row.
     int signBaseline() const;
     void centre(); // Digital: the digits (and the AC frequency) centred under the sign row.
+    void analogJacks(); // Analog: VFC, RMS and the jacks' drawing at the top right.
     void meta(); // Digital: the meta group left of the unit above the digits (or at the edge), the jacks clear of it.
+    // "VFC", "RMS" and (with `terminals`) the jacks as text ("COM+V"), `separator` between them.
+    void tags(char *text, size_t size, const char *separator, bool terminals) const;
+    JackDiagram::Colors jackColors() const;
     void cards(dmm::Function function, bool beeper, bool currentInput, unsigned focus, const char *unit);
     // DMM continuity Beep + Flash (MeterContext::continuity): the body yellow with its text and marks
     // black while on, its look again at once when off. style() keeps it over a change of look.
     void flash(bool on);
     void paint(); // The body's colours from base_, flashed or not, into look_.
     bool flashing_ = false;
+    bool waiting_ = true, rms_ = false, vfc_ = false; // The jacks' row: no reading yet, its tags.
+    dmm::Function jackFunction_ = dmm::Function::Unknown; // The function whose jacks are drawn.
     unsigned face_ = 0, palette_ = 0;
     MeterAppearance appearance_;
     MeterLook base_; // The resolved look (style); the cards always use it.
@@ -79,6 +88,7 @@ private:
     int detailsWidth_ = 0, detailsX_ = 0; // The jacks' line as meta() left it.
     int readingBottom_ = 0, readingY_ = 0, unitY_ = 0, readingBaseline_ = 0; // centre(): the block's end, showRow's places.
     bool unitMoves_ = false; // The unit beside the digits (or none), not in the sign row.
+    int jacksY_ = 0; // Analog: the jacks' row's top (screen y).
     int signY_ = 0, holdY_ = 0; // holdY_: analog, HOLD's label's top (screen y). // Digital: the sign row's top (screen y): the sign, the jacks, the meta group, the large unit.
     int digits_ = ScreenLayout::Digits; // Digital: the size the reading block holds (ScreenLayout::digitsFor).
     DigitalArrangement digital_;

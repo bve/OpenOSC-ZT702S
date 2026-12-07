@@ -63,6 +63,8 @@
         "statistic_maximum": "МАКС",
         "statistic_average": "СРЕД",
         "meter_range": "Предел {value}",
+        "meter_move_lead": "Красный щуп в гнездо {jack}",
+        "meter_lead_caution": "Не подключайте гнездо {jack} к источнику напряжения.",
         "meter_range_unavailable": "Предел неизвестен",
         "meter_relative_reference": "REL опора {value}",
         "meter_relative_controller": "REL опора: контроллер",

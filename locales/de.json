@@ -47,6 +47,8 @@
     "statistic_maximum": "MAX",
     "statistic_average": "MITTEL",
     "meter_range": "Messbereich {value}",
+    "meter_move_lead": "Rote Messleitung in {jack} stecken",
+    "meter_lead_caution": "Buchse {jack} nie an eine Spannungsquelle anschließen.",
     "meter_range_unavailable": "Messbereich nicht verfügbar",
     "meter_relative_reference": "REL-Ref. {value}",
     "meter_relative_controller": "REL-Ref.: DMM-Chip",

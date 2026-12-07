@@ -337,6 +337,7 @@ void ApplicationView::applyScopeTheme(bool apply) {
 void ApplicationView::measurement(const ApplicationState &state) {
     if (unsigned(state.mode) >= InstrumentModeCount) return;
     dismissAdjustment();
+    dismissLeadNotice();
     mode_ = state.mode;
     menuUptime_ = nullptr;
     restoreMenuOrder();
@@ -351,6 +352,7 @@ void ApplicationView::measurement(const ApplicationState &state) {
 }
 void ApplicationView::bodePlot(const ui::BodeViewData &data) {
     dismissAdjustment();
+    dismissLeadNotice();
     host_.overlay(true);
     menuUptime_ = nullptr;
     restoreMenuOrder();
@@ -497,6 +499,26 @@ bool ApplicationView::showAdjustment(const char *title, const char *value, uint3
     adjustmentUntil_ = now + AdjustmentDuration;
     return true;
 }
+bool ApplicationView::leadNotice(dmm::Function from, dmm::Function to, uint32_t now) {
+    if (!menu_ || !Tooltips::shown(tooltipsHidden_, Tooltip::Advisory) || mode_ != MeasurementMode::Multimeter ||
+        host_.overlayActive() || host_.parameters().contextShown() || !ui::LeadNotice::needed(from, to)) return false;
+    const uint32_t current = lv_tick_get();
+    if (int32_t(current - now) > 0) now = current; // As notify(): the caller's tick may be old.
+    // Between the status bar and the keys, wherever the DMM's order puts them, and clear of the function sign.
+    using Layout = ui::ScreenLayout;
+    auto *bar = host_.elements().get(ElementId::Parameters);
+    lv_obj_update_layout(bar);
+    const int keys = lv_obj_get_y(bar), keysHeight = lv_obj_get_height(bar);
+    const bool below = keys - Layout::Top < Layout::Bottom - (keys + keysHeight); // The keys at the top: under them.
+    const int top = below ? keys + keysHeight + 2 : Layout::Top + 1, bottom = below ? Layout::Bottom - 1 : keys - 2;
+    lv_area_t sign{0, 0, -1, -1};
+    if (auto *icon = host_.functionIcon().object()) { lv_obj_update_layout(icon); lv_obj_get_coords(icon, &sign); }
+    if (!leadNotice_.show(lv_obj_get_parent(menu_), from, to, shown(), meter_.look().palette.alert, top, bottom, sign)) return false;
+    dismissAdjustment(); // The notice says more than the function's name.
+    leadNoticeUntil_ = now + LeadNoticeMs;
+    if (toastShowing()) lv_obj_move_foreground(toast_); // A notice of another kind stays in front.
+    return true;
+}
 void ApplicationView::dismissAdjustment() {
     if (adjustment_) lv_obj_set_hidden(adjustment_, true);
 }
@@ -510,6 +532,9 @@ void ApplicationView::service(uint32_t now) {
             mode_ == MeasurementMode::Oscilloscope ? !host_.traceDrawn() : host_.overlayActive();
         if (covered || int32_t(now - adjustmentUntil_) >= 0) dismissAdjustment();
     }
+    // The lead notice goes after its time, under a menu or a context's keys, or on another screen.
+    if (leadNotice_.visible() && (int32_t(now - leadNoticeUntil_) >= 0 || mode_ != MeasurementMode::Multimeter ||
+                                  host_.overlayActive() || host_.parameters().contextShown())) dismissLeadNotice();
     // Panels that refresh themselves must not bury a message the user has yet to read.
     if (toastShowing() && lv_obj_get_index(toast_)+1!=int32_t(lv_obj_get_child_count(lv_obj_get_parent(toast_))))
         lv_obj_move_foreground(toast_);
