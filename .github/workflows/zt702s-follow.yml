@@ -171,3 +171,24 @@ jobs:
           if [ -s guards-report.md ]; then
             gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
           fi
+
+      - name: Match OpenOSC's release status
+        if: inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A -702s release is a pre-release, a release or the latest one as its OpenOSC release is.
+          LATEST=$(gh release view -R bve/OpenOSC --json tagName --jq .tagName)
+          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 30 --json tagName,isPrerelease,isLatest             --jq '.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+-702s$")) | "\(.tagName) \(.isPrerelease) \(.isLatest)"' > ours.txt
+          while read -r ours pre latest; do
+            tag=${ours%-702s}
+            want_pre=$(gh release view "$tag" -R bve/OpenOSC --json isPrerelease --jq .isPrerelease 2>/dev/null) || continue
+            want_latest=false; [ "$tag" = "$LATEST" ] && want_latest=true
+            if [ "$want_latest" = true ] && [ "$latest" != true ]; then
+              gh release edit "$ours" -R "$GITHUB_REPOSITORY" --prerelease=false --latest
+              echo "$ours: now the latest release, as OpenOSC $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+            elif [ "$want_latest" != true ] && [ "$pre" != "$want_pre" ]; then
+              gh release edit "$ours" -R "$GITHUB_REPOSITORY" --prerelease="$want_pre" --latest=false
+              echo "$ours: pre-release $want_pre, as OpenOSC $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
+          done < ours.txt
