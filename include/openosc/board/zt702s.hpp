@@ -8,7 +8,7 @@ struct Zt702sIdentity {
     static constexpr const char *Name = "ZT702S";
     static constexpr const char *RecoveryProduct = "ZT702S Recovery";
     static constexpr const char *InstrumentProduct = "ZT702S Instruments";
-    static constexpr const char *AboutText = "ZT702S / AT32F403A";
+    static constexpr const char *AboutText = "ZT-702S / XE-702S / AT32F403A";
     static constexpr uint32_t ImageBoardId = 0x37303253;
     static constexpr uint32_t FlashEnd = 0x080C0000;
 };

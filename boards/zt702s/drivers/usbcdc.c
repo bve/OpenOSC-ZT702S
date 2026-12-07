@@ -79,10 +79,11 @@ static const uint8_t cfg_desc[67] = {
 };
 static const uint8_t lc0[7] = {0x00, 0xC2, 0x01, 0x00, 0, 0, 8};   /* 115200 8N1 */
 
+#define STR_CHARS 30 /* a string descriptor in one 64-byte control packet */
 static struct {
     uint8_t config, dtr;
     uint8_t tmp[2];
-    uint8_t str[4][2 + 2 * 24];
+    uint8_t str[4][2 + 2 * STR_CHARS];
     uint8_t line_coding[7];
 } dev;
 
@@ -129,7 +130,7 @@ static int rx_count(int ep) { return (int)(PMA((uint32_t)ep * 8u + 6u) & 0x3FFu)
 
 static void make_str(uint8_t *out, const char *s) {
     int n = 0;
-    while (s[n]) { out[2 + 2 * n] = (uint8_t)s[n]; out[3 + 2 * n] = 0; n++; }
+    while (s[n] && n < STR_CHARS) { out[2 + 2 * n] = (uint8_t)s[n]; out[3 + 2 * n] = 0; n++; }
     out[0] = (uint8_t)(2 + 2 * n); out[1] = 3;
 }
 
@@ -138,7 +139,7 @@ static void std_init(void) {
     for (int i = 0; i < 7; i++) dev.line_coding[i] = lc0[i];
     dev.str[0][0] = 4; dev.str[0][1] = 3; dev.str[0][2] = 0x09; dev.str[0][3] = 0x04;
     make_str(dev.str[1], "OpenOSC");
-    make_str(dev.str[2], "ZT702S Instruments");
+    make_str(dev.str[2], "ZT-702S / XE-702S Instruments");
     char serial[25];                                 /* the chip's number, as in *IDN? */
     for (int i = 0; i < 24; i++) serial[i] = "0123456789ABCDEF"[UID[i / 8] >> (28 - 4 * (i % 8)) & 15];
     serial[24] = 0;
