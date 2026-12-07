@@ -102,6 +102,16 @@ constexpr SettingsEntry selectablePerformance[] = {
     {TextId::SettingsRestartDevice, Action::Restart},
     {TextId::Back, Action::Back},
 };
+// A board that folds records (Capabilities::equivalentTimeNs): the choice sits with the record memory.
+constexpr SettingsEntry foldingPerformance[] = {
+#if OPENOSC_BOARD != 702
+    {TextId::SettingsRunMode, Action::RunProfile},
+#endif
+    {TextId::SettingsEquivalentTime, Action::EquivalentTime},
+    {TextId::SettingsRecordMemory, Action::BufferSize},
+    {TextId::SettingsRestartDevice, Action::Restart},
+    {TextId::Back, Action::Back},
+};
 constexpr SettingsEntry power[] = {
     {TextId::SettingsBacklightTimeout, Action::BacklightTimeout},
     {TextId::SettingsIdleBacklight, Action::BacklightIdleLevel},
@@ -183,6 +193,7 @@ constexpr SettingsPageDefinition pages[] = {
     {TextId::PageStorage, Page::Device, nullptr, 0},
     board::Current::Features.interleaveControl()
         ? page(TextId::PagePerformance, Page::Device, selectablePerformance)
+        : board::Current::Features.equivalentTime() ? page(TextId::PagePerformance, Page::Device, foldingPerformance)
         : page(TextId::PagePerformance, Page::Device, performance),
     page(TextId::PagePower, Page::Device, power),
     board::Current::Features.adcInterleave
