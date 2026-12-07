@@ -66,6 +66,10 @@ SECTIONS
     *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
     *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
+    /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */
+    *(.text._ZN7openosc15PreferencesFile* .text._ZNK7openosc15PreferencesFile* .text._ZN7openosc11Preferences* .text._ZNK7openosc11Preferences*)
+    *(.text._ZN7openosc9JsonFiles* .text._ZNK7openosc9JsonFiles*)
+    *(.text._ZN7openosc18DmmSessionRecorder* .text._ZNK7openosc18DmmSessionRecorder*)
     . = ALIGN(4);
     _part3_end = .;
   } > FLASH3
