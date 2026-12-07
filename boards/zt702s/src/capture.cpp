@@ -233,6 +233,13 @@ bool CaptureDma::start(FrameMetadata metadata, const FrontendSettings &settings,
     }
     status_ = DataStatus::Ok;
     deadline_ = Board::milliseconds() + uint32_t(1000.0 * metadata.samples / rate.value()) + 1000;
+    launch(timing);
+    return true;
+}
+// The interrupts are off from the first request to the armed gate. Its own function, kept out of start() and in
+// the zero-wait flash (link.ld): inlined into the caller in the slow flash it held them off for 16 to 45 us at
+// every capture's start (measured), and an edge in that time got its handlers that late.
+__attribute__((noinline)) void CaptureDma::launch(const CaptureTiming &timing) {
     CriticalSection guard;
     enable(IrqDmaChannel2, 1); // With the trigger's: neither interrupts the other.
     const uint32_t mode = DmaInterrupts | (rolling_ || gated_ ? DmaRing : 0U);
@@ -243,7 +250,6 @@ bool CaptureDma::start(FrameMetadata metadata, const FrontendSettings &settings,
         tmr3->iden = Channel2Request;
     }
     if (gated_) gate_.begin(*this);
-    return true;
 }
 void CaptureDma::interrupt() {
     CriticalSection guard;
