@@ -62,17 +62,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
+          BEFORE=$(git rev-parse HEAD)
           if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
             { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; git diff --name-only --diff-filter=U | sed 's/^/- /'; } \
               | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           # The run's token may not push workflow files: keep ours, and name OpenOSC's changes to them for a hand merge.
-          if ! git diff --quiet HEAD^1 HEAD -- .github/workflows; then
+          if [ "$(git rev-parse HEAD)" != "$BEFORE" ] && ! git diff --quiet "$BEFORE" HEAD -- .github/workflows; then
             { echo "OpenOSC $TAG changes workflows; kept this port's, take these over by hand:"; \
-              git diff --name-only HEAD^1 HEAD -- .github/workflows | sed 's/^/- /'; } | tee -a "$GITHUB_STEP_SUMMARY"
+              git diff --name-only "$BEFORE" HEAD -- .github/workflows | sed 's/^/- /'; } | tee -a "$GITHUB_STEP_SUMMARY"
             echo "::warning title=Workflows not taken over::OpenOSC $TAG changes .github/workflows"
-            git checkout HEAD^1 -- .github/workflows
+            git checkout "$BEFORE" -- .github/workflows
             git commit -q --amend --no-edit
           fi
           # The 702 bootloader shows the whole storage chip as its USB disk: the block journal must stay off there.
