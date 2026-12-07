@@ -1,0 +1,109 @@
+name: Dev build
+
+# Once a day: when main has changed the firmware since the last dev build, build it with a number of its own
+# (<version>-702s-dev.<YYYYMMDD>.<n>), add it to the pre-release dev-702s with a line in its notes and move the
+# tag dev-702s to that commit. Changes to the documentation alone make no build.
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build even without a change and show the notes' new line: publish nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zt702s-dev
+  cancel-in-progress: false
+
+jobs:
+  dev:
+    if: github.repository == 'bve/OpenOSC-ZT702S'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Find changes
+        id: find
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          git fetch --force --tags origin
+          BASE=dev-702s
+          git rev-parse -q --verify "refs/tags/$BASE" >/dev/null \
+            || BASE=$(git describe --tags --abbrev=0 --match 'v*-702s' HEAD)
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          # An OpenOSC release taken over just now has its own -702s release: the dev builds go on from there.
+          if [ "$DRY_RUN" != true ] && git tag --points-at HEAD | grep -qE '^v[0-9]+[.][0-9]+[.][0-9]+-702s$'; then
+            echo "HEAD is $(git tag --points-at HEAD | head -1): no dev build." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"; echo "move=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$DRY_RUN" != true ] && git diff --quiet "$BASE" HEAD -- . ':(exclude)*.md' ':(exclude)boards/zt702s/images' ':(exclude).github'; then
+            echo "No firmware change since $BASE." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"; echo "move=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          DATE=$(date -u +%Y%m%d)
+          N=$(gh release view dev-702s --json assets --jq "[.assets[].name | select(contains(\"-dev.$DATE.\"))] | length")
+          echo "dev=dev.$DATE.$((N + 1))" >> "$GITHUB_OUTPUT"
+          echo "build=true" >> "$GITHUB_OUTPUT"; echo "move=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v7
+        if: steps.find.outputs.build == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        if: steps.find.outputs.build == 'true'
+        env:
+          OPENOSC_DEV: ${{ steps.find.outputs.dev }}
+        run: |
+          python -m pip install platformio==6.1.19
+          pio run -e zt702s_firmware
+          VER="$(cat VERSION)-702s-$OPENOSC_DEV"
+          grep -aq "$VER" build/zt702s/osc.elf || { echo "The image does not carry $VER."; exit 1; }
+          mkdir out
+          cp build/zt702s/702S-OPENOSC.ZTK "out/OpenOSC-Firmware-ZT702S-v$VER.ZTK"
+          (cd out && sha256sum *.ZTK) | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        if: steps.find.outputs.build == 'true'
+        env:
+          BASE: ${{ steps.find.outputs.base }}
+          DEV: ${{ steps.find.outputs.dev }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          VER="$(cat VERSION)-702s-$DEV"
+          FILE="out/OpenOSC-Firmware-ZT702S-v$VER.ZTK"
+          SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
+          FULL=$(git rev-parse HEAD)
+          CHANGES=$(git log --first-parent --format='%s' "$BASE..HEAD" | sed 's/|/\\|/g' \
+            | awk 'NR > 1 { printf "<br>" } { printf "%s", $0 }')
+          export ROW="| \`$VER\` | [\`${FULL:0:8}\`](https://github.com/$GITHUB_REPOSITORY/commit/$FULL) | $CHANGES | Built automatically, not yet tried on a device | \`$SHA\` |"
+          gh release view dev-702s --json body --jq .body > body.md
+          awk '{ print } !done && /^\| --- \| --- \| --- \| --- \| --- \|/ { print ENVIRON["ROW"]; done = 1 }' body.md > notes.md
+          grep -qF "$VER" notes.md || { echo "The notes have no table of builds."; exit 1; }
+          if [ "$DRY_RUN" = true ]; then
+            { echo "Dry run, nothing published. The notes would get:"; echo; echo "$ROW"; } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git tag -f dev-702s HEAD
+          git push -f origin refs/tags/dev-702s
+          gh release upload dev-702s "$FILE"
+          gh release edit dev-702s --notes-file notes.md
+          echo "Published $VER." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Move the tag
+        if: steps.find.outputs.build != 'true' && steps.find.outputs.move == 'true' && inputs.dry_run != true
+        run: |
+          git tag -f dev-702s HEAD
+          git push -f origin refs/tags/dev-702s

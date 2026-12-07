@@ -249,10 +249,13 @@ device tells which one it runs. Build with `OPENOSC_DEV=dev.<YYYYMMDD>.<n>` set,
 OPENOSC_DEV=dev.20261207.1 pio run -e zt702s_firmware
 ```
 
-The version, in Settings > Device > About and in the reply to `*IDN?`, is then `<version>-702s-dev.<YYYYMMDD>.<n>`. After
-trying it on a device, push `main`, move the tag `dev-702s` to that commit and add the file
-`OpenOSC-Firmware-ZT702S-v<version>-702s-dev.<YYYYMMDD>.<n>.ZTK` to the pre-release `dev-702s`, with a line in its notes
-saying what changed. Earlier dev builds stay there. The release `v<version>-702s` stays as it is: the next OpenOSC
+The version, in Settings > Device > About and in the reply to `*IDN?`, is then `<version>-702s-dev.<YYYYMMDD>.<n>`.
+`.github/workflows/zt702s-dev.yml` does it once a day on GitHub when `main` changed the firmware since the tag
+`dev-702s` (documentation alone does not count): it builds, adds
+`OpenOSC-Firmware-ZT702S-v<version>-702s-dev.<YYYYMMDD>.<n>.ZTK` to the pre-release `dev-702s` with a line in its notes
+(the commits, the SHA-256, "not yet tried on a device") and moves the tag. "Run workflow" starts it at once; with "dry
+run" it builds and shows the line without publishing. After trying a build on a device, say so in its line. Earlier dev
+builds stay there. The release `v<version>-702s` stays as it is: the next OpenOSC
 release brings the dev builds' changes into its own `-702s` release.
 
 Every build ends with `Flash free:` for the three parts of the image. They cannot grow, since the bootloader and the
