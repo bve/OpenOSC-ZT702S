@@ -118,6 +118,7 @@ def newest_header():
     return max(p.stat().st_mtime for p in [OSC / 'VERSION', stamp] + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
 
 
+ZERO_WAIT_END = 0x08020000  # with 224 KiB of RAM set, the flash above it has wait states
 HOT_BYTES = 92 << 10       # of the 128 KB without wait states; libgcc, the tables and what link.ld names get the rest
 
 
@@ -269,7 +270,10 @@ def main():
     out.write_bytes(packed + bytes(-len(packed) % 512) + tail)
     print(f'part 1: {used} of {MAX1} bytes, reset {reset:#010x}, stack {sp:#010x}')
     print(f'part 2: {len(part2)} of {END2 - BASE2} bytes')
-    print(f'part 3: {len(part3)} of {END3 - BASE3} bytes, crc of both {crc:08x}; zero-wait code ends at {sym["_hot_end"]:#x}')
+    if sym['_trigger_end'] > ZERO_WAIT_END: sys.exit('the trigger path lies past the zero-wait flash: its event would read the DMA cursor late')
+    over = sym['_hot_end'] - ZERO_WAIT_END
+    print(f'part 3: {len(part3)} of {END3 - BASE3} bytes, crc of both {crc:08x}; .hot ends at {sym["_hot_end"]:#x}, '
+          + (f'{over} bytes past the zero-wait 128 KiB (what link.ld names last runs with wait states)' if over > 0 else 'within the zero-wait 128 KiB'))
     print(f'RAM: {sym["end"] - 0x20000000} of {0x37F00} bytes before heap and stack')
     print(f'{out}  sha256 {hashlib.sha256(packed).hexdigest()[:16]}')
     report_free({'part 1': MAX1 - used, 'part 2': END2 - BASE2 - len(part2), 'part 3': END3 - BASE3 - len(part3)})

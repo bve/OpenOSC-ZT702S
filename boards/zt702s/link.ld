@@ -28,6 +28,15 @@ SECTIONS
 
   /* The first 128 KiB of the flash run without wait states (224 KiB of RAM set): hot.ld (build.py makes it) has what runs most. */
   .hot : {
+    /* First, whatever the profile's list takes: the interrupt handlers and the trigger's path. The comparator's
+       event reads the capture's DMA cursor; from the flash past the 128 KiB that read came 22 us after the edge
+       (measured), further than Auto looks for the edge around the cursor at the fast rates. */
+    *(.text.DMA* .text.EXINT* .text.TMR*)
+    *(.text._ZN7openosc5scope11TriggerGate* .text._ZNK7openosc5scope11TriggerGate*)
+    *(.text._ZN7openosc5scope10CaptureDma12triggerEventEb* .text._ZN7openosc5scope10CaptureDma12triggerArmedEv*)
+    *(.text._ZNK7openosc5scope10CaptureDma7writtenEv* .text._ZN7openosc5scope10CaptureDma12freezeRecordEv*)
+    *(.text._ZN7openosc5scope10CaptureDma9interruptEv*)
+    _trigger_end = .;
     INCLUDE hot.ld
     *libgcc.a:*(.text*) *(.text.arm_*)
     *(.rodata.lv_* .rodata._ZN7openosc4plot* .rodata._ZN7openosc5scope*)
