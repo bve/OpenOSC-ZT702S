@@ -27,6 +27,9 @@ BASE1, MAX1 = 0x08001000, 256 * 2048
 BASE2, END2 = 0x08081000, 0x080C0000
 BASE3, END3 = 0x080D2000, 0x080FF000
 BLOCK_MAGIC, BLOCK_DATA = 0x3142374F, 500
+# Faces this device leaves out for flash room, each linked to the next smaller one: the 80 px reading digits (only the
+# multimeter's reading without statistics and bar graph takes them) are drawn at 72 px.
+DROPPED_FACES = {'ibm_80': 'ibm_72', 'mono_80': 'mono_72', 'segment_80': 'segment_72'}
 P2_MAGIC = 0x3350374F
 
 OPT = '-Oz'
@@ -149,7 +152,8 @@ def main():
     BUILD.mkdir(parents=True, exist_ok=True)
     english_catalog()
     hot_code()
-    faces = {p.name: p for d in (OSC / 'src/ui/fonts', HERE / 'fonts') for p in sorted(d.glob('*.c')) if not p.name.startswith('cjk_')}
+    faces = {p.name: p for d in (OSC / 'src/ui/fonts', HERE / 'fonts') for p in sorted(d.glob('*.c'))
+             if not p.name.startswith('cjk_') and p.stem not in DROPPED_FACES}
     pack_fonts.run(faces.values(), BUILD / 'fonts')
     headers = newest_header()
     conf = (START / 'lv_conf.h').stat().st_mtime
@@ -203,7 +207,7 @@ def main():
         script, ram = BUILD / 'bigram.ld', 0x20080000
         script.write_text((HERE / 'link.ld').read_text().replace('LENGTH = 0x37F00', 'LENGTH = 0x80000'))
     r = subprocess.run([str(GXX)] + ARCH + [OPT, '-ffunction-sections', '-fdata-sections', '-flto=12', '-nostartfiles', '--specs=nano.specs', '--specs=nosys.specs',
-                        '-L', str(BUILD), '-T', str(script), '-Wl,--gc-sections'] + (['-Wl,-u,wire_test'] if '--wire-test' in sys.argv else []) + [f'-Wl,-Map={BUILD / "osc.map"}', f'@{rsp}', '-lm',
+                        '-L', str(BUILD), '-T', str(script), '-Wl,--gc-sections'] + [f'-Wl,--defsym=openosc_{a}=openosc_{b}' for a, b in DROPPED_FACES.items()] + (['-Wl,-u,wire_test'] if '--wire-test' in sys.argv else []) + [f'-Wl,-Map={BUILD / "osc.map"}', f'@{rsp}', '-lm',
                         '-o', str(elf)], capture_output=True, text=True)
     err = '\n'.join(l for l in r.stderr.splitlines() if 'is not implemented and will always fail' not in l and 'in function `_' not in l
                     and 'serial compilation' not in l and "see the '-flto'" not in l)

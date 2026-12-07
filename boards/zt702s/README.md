@@ -204,7 +204,14 @@ the release `v<version>-702s` with its tag, run the workflow again, and describe
 
 Every build ends with `Flash free:` for the three parts of the image. They cannot grow, since the bootloader and the
 calibration sit between them; under 4096 bytes in one of them the build warns (on GitHub in the run's summary), as a newer
-OpenOSC may then no longer fit.
+OpenOSC may then no longer fit. When one part is short, move functions between the parts in `link.ld`: anything in C++
+may go to part 2 or 3, since the loader installs them before the constructors and `main` run; keep what runs most in
+part 1's zero-wait start (`hot_code.txt`). Room made for later updates so far:
+
+| Since | What | Gained |
+|---|---|---|
+| 0.23.19 | The 80 px reading digits left out (`DROPPED_FACES` in `build.py`): the reading without statistics and bar graph is drawn at 72 px, as without the bar graph alone | 16.5 KB |
+| 0.23.19 | `companion` from part 3 to part 2; `ScreenshotWriter`, `Csv` and `FileCatalog` from part 1 to part 3 | the room shared out: 9.0, 11.0 and 7.8 KB free instead of 5.3, 20.9 and 1.6 KB |
 
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once

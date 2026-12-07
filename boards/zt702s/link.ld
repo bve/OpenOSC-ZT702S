@@ -43,6 +43,7 @@ SECTIONS
     _part2_start = .;
     */fonts/*.o(.text* .rodata*)
     *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding* .text._ZN7openosc9ThemeJson*)
+    *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
     . = ALIGN(4);
     _part2_end = .;
   } > FLASH2
@@ -50,9 +51,11 @@ SECTIONS
     _part3_start = .;
     *(.text._ZN7openosc21ApplicationController* .text._ZNK7openosc21ApplicationController*)
     *(.text._ZN7openosc4scpi* .text._ZNK7openosc4scpi* .text._ZN7openosc17InstrumentBackend* .text._ZNK7openosc17InstrumentBackend*)
-    *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion* .text._ZN7openosc12SettingPaths* .text._ZN7openosc8MenuRows*)
+    *(.text._ZN7openosc12SettingPaths* .text._ZN7openosc8MenuRows*)
     *(.text._ZN7openosc11calibration* .text._ZNK7openosc11calibration*)
     *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore*)
+    *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
+    *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)
     . = ALIGN(4);
     _part3_end = .;
   } > FLASH3
