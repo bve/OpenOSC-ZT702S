@@ -4,6 +4,7 @@
 #include "openosc/application/boot_timing.hpp"
 #include "openosc/application/controller.hpp"
 #include "openosc/platform/board.hpp"
+#include "openosc/platform/factory_backup.hpp"
 #include "openosc/platform/stack_guard.hpp"
 #include "openosc/platform/watchdog.hpp"
 #include <new>
@@ -61,6 +62,7 @@ extern "C" int main(void) {
     boot_diagnostics.flashStatus = fs.result();
     BootTiming::mark(BootTiming::Mounted);
     Watchdog::progress();
+    zt702s::backupFactoryData(fs); // Once; later boots only see the files are there. USB is not up yet.
     auto &preferences = preferences_.make(fs);
     preferences.load();
     BootTiming::mark(BootTiming::Settings);
