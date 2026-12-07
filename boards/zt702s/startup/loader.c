@@ -159,7 +159,7 @@ void loader_run(void) {
     GPIO_SCR(GPIOB) = 1u << 11;                 /* stock: PB11 high once the display is set up */
     lcd_fill(0, 0, LCD_W, LCD_H, C_BLACK);
     backlight(1);
-    lcd_text(1, 0, "OpenOSC for the XE-702S", C_CYAN, C_BLACK);
+    lcd_text(1, 0, "OpenOSC for the ZT-702S / XE-702S", C_CYAN, C_BLACK);
     if (!install()) {
         say("done", C_GREEN);                    /* no reset: one lets go of the power hold and the device goes off */
         delay_ms(300);
