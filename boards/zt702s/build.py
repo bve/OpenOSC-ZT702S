@@ -5,6 +5,7 @@ part 1 the two other parts from its tail (link.ld, src/loader.c).
 Usage: pio run -e zt702s_firmware, or without PlatformIO: python boards/zt702s/build.py [--all] [-v]
 The latter needs Python 3.9 or newer and arm-none-eabi-gcc 12 or newer: on the PATH, or its bin folder in the variable ARM_GCC_BIN.
 Output in build/zt702s/: 702S-OPENOSC.ZTK to install, osc.elf, osc.map, osc.sym.
+A dev build sets OPENOSC_DEV (dev.<YYYYMMDD>.<n>): its version, in About and *IDN?, is <VERSION>-702s-dev.<YYYYMMDD>.<n>.
 """
 import concurrent.futures, hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, zlib
 
@@ -20,7 +21,9 @@ BUILD = OSC / 'build' / 'zt702s'
 OBJ = BUILD / 'obj'
 GEN = BUILD / 'i18n'
 VERSION = (OSC / 'VERSION').read_text().strip()
-PORT_VERSION = VERSION + '-702s'
+DEV = os.environ.get('OPENOSC_DEV', '').strip()
+if DEV and not re.fullmatch(r'dev\.\d{8}\.\d+', DEV): sys.exit(f'OPENOSC_DEV={DEV!r}: expected dev.<YYYYMMDD>.<n>')
+PORT_VERSION = VERSION + '-702s' + (f'-{DEV}' if DEV else '')
 FREE_WARN = 4096                # bytes left in a flash part below which a build warns: a newer OpenOSC may not fit
 KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
 BASE1, MAX1 = 0x08001000, 256 * 2048
@@ -107,7 +110,12 @@ def english_catalog():
 
 
 def newest_header():
-    return max(p.stat().st_mtime for p in [OSC / 'VERSION'] + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
+    # The version a build was made with: a new one (a dev build or none) rebuilds what prints it.
+    stamp = BUILD / 'version.txt'
+    if not stamp.exists() or stamp.read_text() != PORT_VERSION:
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text(PORT_VERSION)
+    return max(p.stat().st_mtime for p in [OSC / 'VERSION', stamp] + [p for d in (OSC / 'include', HERE, GEN / 'include') for p in d.rglob('*.h*')])
 
 
 HOT_BYTES = 92 << 10       # of the 128 KB without wait states; libgcc, the tables and what link.ld names get the rest

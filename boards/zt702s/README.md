@@ -33,7 +33,8 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand, for the way back. It is not part of this repository.
 2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
 3. Download `OpenOSC-Firmware-ZT702S-v<version>.ZTK` from the [releases](https://github.com/bve/OpenOSC-ZT702S/releases)
-   (or build it, see below). Copy it into the folder `firmware` of that drive and rename it to `ZOYI-702S-FW-V90.ZTK`. The
+   (or build it, see below). The newest changes come first as a dev build: the pre-release
+   [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s), see [Dev builds](#dev-builds). Copy it into the folder `firmware` of that drive and rename it to `ZOYI-702S-FW-V90.ZTK`. The
    number is free. The bootloader deletes files with any other form of name without installing them.
 4. Eject the drive and leave the mode with **F2**. The factory bootloader installs the first part, then the new firmware
    installs the rest out of the same file and starts. Do not switch off meanwhile.
@@ -66,7 +67,7 @@ The holds are OpenOSC's. Because nobody finds them without a manual, the menus h
 
 ## Added in this port
 
-Six things that OpenOSC does not have (yet):
+Seven things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
@@ -113,6 +114,10 @@ Six things that OpenOSC does not have (yet):
   programs that open the serial port (the OpenOSC Panel, terminals, Python) see no difference. The OpenOSC Panel's frame
   rate stays about the same: it fetches 2 KB a frame, and OpenOSC holds each record until the Panel has read it.
   Code: `drivers/usbcdc.c`.
+- **A keyboard for the Wi-Fi password.** Wireless Module > Find Wi-Fi networks > a network opens a keyboard of three rows
+  and a row of actions, instead of stepping one row through all 95 characters. The arrows move the frame, MENU types the
+  key, F1 shifts, F2 switches to the symbols, F3 deletes, F4 goes back; Connect joins. The field shows the last character
+  typed and hides the others. Proposed to OpenOSC. Code: `src/ui/editors/text_keyboard.cpp`, `ApplicationView::keyboard`.
 
 ## What it has and what it has not
 
@@ -232,8 +237,20 @@ may suit this device too. `.github/zt702s-guards.txt` lists the spots already ch
 Check each against the hardware, enable what fits in `include/openosc/board/zt702s.hpp` or the guard, and add the line to
 the list.
 
-Changes of the port alone between two OpenOSC releases go into the current release, without a number of their own: delete
-the release `v<version>-702s` with its tag, run the workflow again, and describe the changes in the release's notes.
+### Dev builds
+
+Changes of the port alone between two OpenOSC releases come out as dev builds, each with a number of its own, so that a
+device tells which one it runs. Build with `OPENOSC_DEV=dev.<YYYYMMDD>.<n>` set, `<n>` counting the builds of that day:
+
+```sh
+OPENOSC_DEV=dev.20261207.1 pio run -e zt702s_firmware
+```
+
+The version, in Settings > Device > About and in the reply to `*IDN?`, is then `<version>-702s-dev.<YYYYMMDD>.<n>`. After
+trying it on a device, push `main`, move the tag `dev-702s` to that commit and add the file
+`OpenOSC-Firmware-ZT702S-v<version>-702s-dev.<YYYYMMDD>.<n>.ZTK` to the pre-release `dev-702s`, with a line in its notes
+saying what changed. Earlier dev builds stay there. The release `v<version>-702s` stays as it is: the next OpenOSC
+release brings the dev builds' changes into its own `-702s` release.
 
 Every build ends with `Flash free:` for the three parts of the image. They cannot grow, since the bootloader and the
 calibration sit between them; under 4096 bytes in one of them the build warns (on GitHub in the run's summary), as a newer
