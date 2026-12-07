@@ -1,5 +1,6 @@
 #include "openosc/acquisition/capture.hpp"
 #include "openosc/acquisition/capture_faults.hpp"
+#include "openosc/acquisition/ets.hpp"
 #include "openosc/acquisition/sample_plan.hpp"
 #include "openosc/acquisition/trigger_record.hpp"
 #include "openosc/platform/board.hpp"
@@ -207,6 +208,9 @@ bool CaptureDma::start(FrameMetadata metadata, const FrontendSettings &settings,
     rolling_ = rolling; gated_ = gated; frozen_ = false; forced_ = false;
     requestedSamples_ = metadata.samples;
     if (gated_) { metadata.ring = buffer.ringPoints(); trigger_ = *trigger; }
+    // Equivalent time, where the request may (FrontendSettings::equivalentTime) and the timers' clock is the grid.
+    Ets::configure(gated_ && settings.equivalentTime && !timing.prescaler ? timing.period : 0, triggerLevel,
+                   gated_ && trigger_.comparatorEdge() == Edge::Rising, gated_ ? trigger_.position : 0);
     metadata_ = metadata;
     buffer_ = buffer;
     cycles_ = 0;
@@ -375,6 +379,17 @@ void CaptureDma::publishTriggered() {
         frame = frame.withEvent(int32_t(int64_t(target) - start - frame.metadata().triggerIndex));
     }
     metadata_ = frame.metadata();
+    if (comparatorEvent_ && frame.metadata().triggered && !frame.metadata().forced && Ets::fold(frame)) {
+        // The fold is whole: it takes this record's place, in this record's memory (its points are in the fold).
+        auto folded = frame.metadata();
+        folded.samples = folded.ring = Ets::Cells; folded.origin = 0;
+        folded.samplesPerSecond = {TimerClock::apb1(), 1};
+        folded.equivalentTime = true;
+        folded.triggerShift = 0; folded.eventOffset = 0; folded.eventKnown = false;
+        const uint32_t at = Ets::render(buffer_.bytes());
+        const uint16_t *lanes[4] = {buffer_.lanes[0], nullptr, nullptr, nullptr};
+        frame = FrameView(folded, lanes, buffer_.wordsPerLane()).withTrigger(true, at, frame.metadata().triggerEdge).withPretrigger(at);
+    }
     edgeless_ = !frame.metadata().triggered;
     edgelessSequence_ = frame.metadata().sequence; edgelessTimestamp_ = frame.metadata().timestampUs;
     if (mailbox_.publish(frame)) { completed_ = completed_ + 1; status_ = DataStatus::Ok; autoWaiting_ = false; }

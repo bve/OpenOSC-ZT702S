@@ -36,7 +36,7 @@ SECTIONS
     *(.text._ZN7openosc5scope10CaptureDma12triggerEventEb* .text._ZN7openosc5scope10CaptureDma12triggerArmedEv*)
     *(.text._ZNK7openosc5scope10CaptureDma7writtenEv* .text._ZN7openosc5scope10CaptureDma12freezeRecordEv*)
     *(.text._ZN7openosc5scope10CaptureDma6launch* .text._ZN7openosc5scope10CaptureDma10startLanes*)
-    *(.text._ZN7openosc5scope10CaptureDma9interruptEv*)
+    *(.text._ZN7openosc5scope10CaptureDma9interruptEv* .text._ZN7openosc5scope3Ets*)
     _trigger_end = .;
     INCLUDE hot.ld
     *libgcc.a:*(.text*) *(.text.arm_*)
