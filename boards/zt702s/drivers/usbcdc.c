@@ -33,6 +33,8 @@
 #define EP_CTR_TX  0x0080u
 #define EP_MASK    0x8F8Fu                      /* non-toggle bits: CTR_RX SETUP TYPE KIND CTR_TX EA */
 #define EP_CONTROL 0x0200u
+#define EP_KIND    0x0100u                      /* on a bulk endpoint: double-buffered */
+#define SW_BUF     0x4000u                      /* DTOG_RX of a double-buffered IN endpoint (RM0008 23.4.3) */
 #define EP_INTERRUPT 0x0600u
 #define ST_STALL 1u
 #define ST_NAK   2u
@@ -41,8 +43,9 @@
 /* PMA layout (byte offsets): BTABLE 0x00 (entries at 0, 8, 16, 24), then the packet buffers. */
 #define EP0_RX 0x40u
 #define EP0_TX 0x80u
-#define EP2_RX 0x140u
-#define EP2_TX 0x180u
+#define EP1_RX 0xC0u
+#define EP2_TX0 0x140u
+#define EP2_TX1 0x180u
 #define EP3_TX 0x1C0u
 #ifndef CDC_TX_SIZE
 #define CDC_TX_SIZE 8192u
@@ -74,7 +77,7 @@ static const uint8_t cfg_desc[67] = {
     5, 0x24, 0x06, 0, 1,                             /* CDC union: master 0, slave 1 */
     7, 5, 0x83, 3, 8, 0, 255,                        /* EP 0x83 IN interrupt 8 */
     9, 4, 1, 0, 2, 0x0A, 0, 0, 0,                    /* interface 1: CDC data */
-    7, 5, 0x02, 2, 64, 0, 0,                         /* EP 0x02 OUT bulk 64 */
+    7, 5, 0x01, 2, 64, 0, 0,                         /* EP 0x01 OUT bulk 64: 0x82 is double-buffered, so IN only */
     7, 5, 0x82, 2, 64, 0, 0,                         /* EP 0x82 IN bulk 64 */
 };
 static const uint8_t lc0[7] = {0x00, 0xC2, 0x01, 0x00, 0, 0, 8};   /* 115200 8N1 */
@@ -96,7 +99,10 @@ static uint16_t ctl_left;
 static uint8_t ctl_zlp, ctl_out_left;
 static uint8_t cdc_tx_mem[CDC_TX_SIZE], cdc_rx_mem[CDC_RX_SIZE];
 static bytefifo_t cdc_tx, cdc_rx;
-static uint8_t tx2_busy, tx2_zlp, rx2_held, rx2_len, cdc_dtr;
+/* EP2 IN is double-buffered: software fills buffer tx2_sw while the USB sends the other, and hands it
+   over by toggling SW_BUF once the USB has finished its own (tx2_busy clear). The USB then goes on
+   to it at once; the host meets a NAK only while the interrupt hands over the next one. */
+static uint8_t tx2_busy, tx2_full, tx2_sw, tx2_zlp, rx2_held, rx2_len, cdc_dtr;
 static uint8_t rx2buf[64], tx2buf[64];
 
 static void usb_lock(void) {
@@ -194,20 +200,33 @@ static void std_setup(const uint8_t s[8], usb_resp_t *r) {
 }
 
 static void cdc_reset_state(void) {
-    tx2_busy = tx2_zlp = rx2_held = 0; cdc_dtr = 0; ctl_out_left = 0;
+    rx2_held = 0; cdc_dtr = 0; ctl_out_left = 0;
     bf_clear(&cdc_tx);
+}
+
+/* Both IN buffers empty and software's (DTOG_TX = SW_BUF = 0: the USB NAKs), status Valid. The
+   status is set with double-buffering off, where it reads as it is. */
+static void ep2_tx_reset(void) {
+    USB_EPR(2) = (USB_EPR(2) & EP_MASK & ~EP_KIND) | 0x8080u;
+    ep_set_tx(2, ST_NAK);
+    ep_clr_dtog_bits(2, 0x4040u);
+    USB_EPR(2) = (USB_EPR(2) & EP_MASK) | EP_KIND | 0x8080u;
+    ep_set_tx(2, ST_VALID);
+    tx2_busy = tx2_full = tx2_sw = tx2_zlp = 0;
 }
 
 static void bus_reset(void) {
     USB_BTABLE = 0;
     PMA(0) = EP0_TX; PMA(2) = 0; PMA(4) = EP0_RX; PMA(6) = RX64;
-    PMA(16) = EP2_TX; PMA(18) = 0; PMA(20) = EP2_RX; PMA(22) = RX64;
+    PMA(8) = 0; PMA(10) = 0; PMA(12) = EP1_RX; PMA(14) = RX64;
+    PMA(16) = EP2_TX0; PMA(18) = 0; PMA(20) = EP2_TX1; PMA(22) = 0;
     PMA(24) = EP3_TX; PMA(26) = 0; PMA(28) = 0; PMA(30) = 0;
     USB_EPR(0) = EP_CONTROL | 0u;
     ep_clr_dtog(0); ep_set_rx(0, ST_VALID); ep_set_tx(0, ST_NAK);
-    USB_EPR(1) = 0;
-    USB_EPR(2) = 0x0000u | 2u;                          /* bulk, address 2 (CDC data) */
-    ep_clr_dtog(2); ep_set_rx(2, ST_VALID); ep_set_tx(2, ST_NAK);
+    USB_EPR(1) = 0x0000u | 1u;                          /* bulk OUT, address 1 (CDC data) */
+    ep_clr_dtog(1); ep_set_rx(1, ST_VALID);
+    USB_EPR(2) = 0x0000u | 2u;                          /* bulk IN, address 2 (CDC data) */
+    ep2_tx_reset();
     USB_EPR(3) = EP_INTERRUPT | 3u;                     /* interrupt IN, address 3 (CDC notify, unused) */
     ep_clr_dtog(3); ep_set_tx(3, ST_NAK);
     USB_DADDR = 0x80u;                                  /* enable, address 0 */
@@ -216,19 +235,27 @@ static void bus_reset(void) {
     cdc_reset_state();
 }
 
-/* Offer a held OUT packet to the RX FIFO, then start the next IN packet if the endpoint is free. */
+/* Hand software's filled IN buffer to the USB if the USB has none. */
+static void ep2_release(void) {
+    if (!tx2_full || tx2_busy) return;
+    USB_EPR(2) = (USB_EPR(2) & EP_MASK) | SW_BUF | 0x8080u;
+    tx2_sw ^= 1; tx2_full = 0; tx2_busy = 1;
+    if (((USB_EPR(2) >> 4) & 3u) != ST_VALID) ep_set_tx(2, ST_VALID);  /* no conflict now: reads as it is */
+}
+
+/* Offer a held OUT packet to the RX FIFO; fill software's IN buffer and hand it over. */
 static void ep2_pump(void) {
     if (detached || !dev.config) return;
     if (rx2_held && bf_space(&cdc_rx) >= rx2_len) {
-        bf_write(&cdc_rx, rx2buf, rx2_len); rx2_held = 0; ep_set_rx(2, ST_VALID);
+        bf_write(&cdc_rx, rx2buf, rx2_len); rx2_held = 0; ep_set_rx(1, ST_VALID);
     }
-    if (!tx2_busy && cdc_dtr && bf_used(&cdc_tx)) {
+    ep2_release();                                      /* first: the USB may be waiting for it */
+    if (!tx2_full && cdc_dtr && (bf_used(&cdc_tx) || tx2_zlp)) {
         uint32_t n = bf_read(&cdc_tx, tx2buf, 64);
-        pma_write(EP2_TX, tx2buf, (int)n); PMA(18) = n; ep_set_tx(2, ST_VALID); tx2_busy = 1;
+        pma_write(tx2_sw ? EP2_TX1 : EP2_TX0, tx2buf, (int)n); PMA(tx2_sw ? 22 : 18) = n; tx2_full = 1;
         tx2_zlp = (n == 64 && !bf_used(&cdc_tx));       /* end a full-packet burst with a ZLP */
-    } else if (!tx2_busy && cdc_dtr && tx2_zlp) {
-        tx2_zlp = 0; PMA(18) = 0; ep_set_tx(2, ST_VALID); tx2_busy = 1;
     }
+    ep2_release();
 }
 
 static void ctl_send(void) {
@@ -247,17 +274,18 @@ static void ep0_setup(void) {
     ep_clr_ctr_rx(0);
     ctl_left = 0; ctl_zlp = 0; ctl_out_left = 0;
     std_setup(s, &r);
-    if (r.clear_halt_ep == 0x82) { ep_clr_dtog_bits(2, 0x0040u); ep_set_tx(2, ST_NAK); tx2_busy = 0; tx2_zlp = 0; }
-    else if (r.clear_halt_ep == 0x02) { ep_clr_dtog_bits(2, 0x4000u); ep_set_rx(2, ST_VALID); }
+    if (r.clear_halt_ep == 0x82) ep2_tx_reset();
+    else if (r.clear_halt_ep == 0x01) { ep_clr_dtog_bits(1, 0x4000u); ep_set_rx(1, ST_VALID); }
     if (r.configured_changed) {
-        ep_clr_dtog_bits(2, 0x4040u);
-        ep_set_rx(2, ST_VALID); ep_set_tx(2, ST_NAK);
+        ep_clr_dtog_bits(1, 0x4000u); ep_set_rx(1, ST_VALID);
+        ep2_tx_reset();
         cdc_reset_state();
     }
     if (r.dtr_changed) {
         cdc_dtr = dev.dtr;
         bf_clear(&cdc_tx);
-        ep_set_tx(2, ST_NAK); tx2_busy = 0; tx2_zlp = 0;
+        tx2_full = 0; tx2_zlp = 0;
+        if (tx2_busy) PMA(tx2_sw ? 18 : 22) = 0;        /* the packet the USB holds goes as a ZLP: keeps the toggle */
     }
     if (r.set_address) { pending_addr = 1; addr = r.new_address; }
     switch (r.act) {
@@ -307,14 +335,14 @@ static void service_ctr(void) {
                     ep_set_rx(0, ST_VALID);
                 }
             }
+        } else if (ep == 1) {
+            ep_clr_ctr_rx(1);
+            int n = rx_count(1); if (n > 64) n = 64;
+            pma_read(EP1_RX, rx2buf, n);
+            rx2_len = (uint8_t)n; rx2_held = 1;
+            ep2_pump();
         } else if (ep == 2) {
-            if (v & EP_CTR_RX) {
-                ep_clr_ctr_rx(2);
-                int n = rx_count(2); if (n > 64) n = 64;
-                pma_read(EP2_RX, rx2buf, n);
-                rx2_len = (uint8_t)n; rx2_held = 1;
-            }
-            if (v & EP_CTR_TX) { ep_clr_ctr_tx(2); tx2_busy = 0; }
+            ep_clr_ctr_tx(2); tx2_busy = 0;
             ep2_pump();
         } else if (ep == 3) {
             ep_clr_ctr_tx(3); ep_clr_ctr_rx(3);

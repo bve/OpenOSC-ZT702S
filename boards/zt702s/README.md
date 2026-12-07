@@ -66,7 +66,7 @@ The holds are OpenOSC's. Because nobody finds them without a manual, the menus h
 
 ## Added in this port
 
-Five things that OpenOSC does not have (yet):
+Six things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
@@ -107,6 +107,12 @@ Five things that OpenOSC does not have (yet):
   every mode as with the stock firmware, so entering the multimeter waits for no power-on; but a chip that stops sending
   for 5 s is now switched off for 1 s and on again by OpenOSC's watchdog, which had no switch on this board before.
   Code: `PowerControl` in `src/platform.cpp`, `AnalogFrontend` in `src/frontend.cpp`.
+- **A faster USB serial driver.** The device's sending endpoint is double-buffered: the USB sends one packet while the
+  next one is filled, instead of refusing the computer's request while it fills. Large replies come about a third faster
+  (a screenshot, 154 KB: 1.18 s before, 0.87 s now). For that the computer-to-device endpoint moved from 0x02 to 0x01;
+  programs that open the serial port (the OpenOSC Panel, terminals, Python) see no difference. The OpenOSC Panel's frame
+  rate stays about the same: it fetches 2 KB a frame, and OpenOSC holds each record until the Panel has read it.
+  Code: `drivers/usbcdc.c`.
 
 ## What it has and what it has not
 
