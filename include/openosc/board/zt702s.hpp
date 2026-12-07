@@ -18,8 +18,8 @@ struct Zt702s : Zt702sIdentity {
     static constexpr InputPin PowerKey{{Port::E, 2}, Pull::None};
     static constexpr Pin ChargeStatus{Port::C, 11};
     static constexpr bool Pe10LowInGenerator = false;
-    // DMM: four digits, 9999 counts.
-    static constexpr Capabilities Features{GeneratorDriver::Dac, true, false, DmmCounts::Counts9999, false};
+    // DMM: four digits, 9999 counts. Diode tones through a Wireless Module wired to the buzzer, as on the ZT703S.
+    static constexpr Capabilities Features{GeneratorDriver::Dac, true, false, DmmCounts::Counts9999, false, true};
     static constexpr uint16_t BootPowerControlWord = 0;
     static constexpr uint16_t GeneratorControlBits = 0;
 };

@@ -707,7 +707,7 @@ private:
     // The high-voltage warning (GitHub #327) on the latest reading, also under HOLD: a change redraws.
     dmm::VoltageWarningState meterWarning_;
     bool lastMeterWarning_ = false;
-#if defined(__arm__) && OPENOSC_BOARD == 703
+#if defined(__arm__) && (OPENOSC_BOARD == 703 || OPENOSC_BOARD == 702)
     dmm::DiodeTones diodeTones_;
     uint32_t diodeHoldAt_ = 0;
     bool diodeHoldQueued_ = false;

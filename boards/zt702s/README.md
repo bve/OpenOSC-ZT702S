@@ -116,14 +116,14 @@ Four things that OpenOSC does not have (yet):
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
 - **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
   generator's signal, so there is no sine and no AWG, and with those no frequency response.
-- **Wireless Module:** OpenOSC's ESP32-C3 add-on is supported in the firmware, see below.
+- **Wireless Module:** OpenOSC's ESP32-C3 and ESP32-S3 add-ons are supported in the firmware, with the diode tones, see below.
 - **Left out:** other languages than English, and OpenOSC's storage journal (0.23.16): the factory bootloader shows the
   whole 16 MiB storage chip as its USB disk, so there is no room outside it.
 
 ## Wireless Module
 
 The firmware has OpenOSC's Wireless Module menu (MENU > F3 Device > Wireless Module), its wireless SCPI and its file access,
-for the same ESP32-C3 SuperMini and the same `esp32c3-addon` image of the OpenOSC release this is built on. Follow
+for the same ESP32-C3 or ESP32-S3 SuperMini and the same module image of the OpenOSC release this is built on. Follow
 [the wiki page](https://github.com/bve/OpenOSC/wiki/Mod-ESP32-C3-Wireless-Module), and measure the supply first as it says.
 
 **Tried with a real module by one user** ([#402](https://github.com/bve/OpenOSC/issues/402#issuecomment-7445468288)): an
@@ -141,6 +141,17 @@ station, and Bluetooth LE worked. The four pads beside the battery holder are ma
 | GPIO3 | **D** | PA13 (SWDIO) | Module to instrument |
 | GND | **G** | | |
 | 5V (input of the module's regulator), **not** 3.3 V | **V** | | 4.15 V measured with the meter on |
+
+On an ESP32-S3 SuperMini (OpenOSC 0.23.19 and later) the link is on **GPIO13** (to S) and **GPIO12** (to D) instead; the
+rest is the same. This firmware talks to both alike, but an S3 on a ZT-702S has not been tried yet.
+
+**Diode tones** (Measurement > Diode tones in the multimeter menu, off by default, OpenOSC 0.23.19 and later): in the diode
+test the module's buzzer output sounds a held tone up to 0.100 V, two beeps from 0.101 to 0.449 V and one from 0.450 to
+0.900 V. The ZT-702S has no buzzer of its own for this: the multimeter chip drives the built-in one, and the MCU cannot. So it
+works as on the ZT703S: the module's **GPIO1** drives the base of the buzzer's driver transistor through a PC817
+optocoupler, as [the wiki](https://github.com/bve/OpenOSC/wiki/Mod-ESP32-C3-Wireless-Module#connect-the-built-in-buzzer-on-the-zt703s)
+shows. Where that transistor sits on the ZT-702S board has not been traced yet; without the wire the menu row is there and
+nothing sounds.
 
 Before that report the link was tried only against a simulated module on the same two pins: 12,800 transactions from
 500 kbit/s to 2 Mbit/s without an error, then SCPI, screenshots and file reads.
