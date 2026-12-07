@@ -56,6 +56,7 @@ SECTIONS
     *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore*)
     *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
     *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)
+    *(.text._ZN7openosc6zt702s17backupFactoryData*)
     . = ALIGN(4);
     _part3_end = .;
   } > FLASH3
