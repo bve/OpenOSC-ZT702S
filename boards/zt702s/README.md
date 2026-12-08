@@ -34,12 +34,23 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
 3. Download `OpenOSC-Firmware-ZT702S-v<version>.ZTK` from the [releases](https://github.com/bve/OpenOSC-ZT702S/releases)
    (or build it, see below). The newest changes come first as a dev build: the pre-release
-   [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s), see [Dev builds](#dev-builds). Copy it into the folder `firmware` of that drive and rename it to `ZOYI-702S-FW-V90.ZTK`. The
-   number is free. The bootloader deletes files with any other form of name without installing them.
+   [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s), see [Dev builds](#dev-builds). Copy it into the folder `firmware` of that drive and rename it to `ZOYI-702S-FW-V90.ZTK`. Keep
+   the number 90 for every file: the bootloader installs a number equal to or above the last one it installed, not a lower
+   one. It deletes files with any other form of name without installing them.
 4. Eject the drive and leave the mode with **F2**. The factory bootloader installs the first part, then the new firmware
    installs the rest out of the same file and starts. Do not switch off meanwhile.
 
-**Back to the stock firmware:** the same steps with the stock file. This was done from an early test build, not yet from the
+**Update over Wi-Fi** (with the [Wireless Module](#wireless-module)), no cable or computer needed:
+
+1. In the module's web admin, open the files and upload the `.ZTK` into `UPDATE`. Any name ending in `.ZTK` will do.
+2. Settings > Files and USB > **Recovery / USB files** (or `SYST:REC`). The firmware moves the newest `.ZTK` from `UPDATE`
+   into `firmware` as `ZOYI-702S-FW-V90.ZTK` and opens the bootloader's drive.
+3. Press **F2**: the bootloader installs it, as in step 4 above.
+
+If this device was ever installed under a number above 90, the bootloader ignores the file named V90: install over USB
+under that number instead.
+
+**Back to the stock firmware:** the same steps with the stock file, renamed to `ZOYI-702S-FW-V90.ZTK` as well. This was done from an early test build, not yet from the
 current version; the factory bootloader does it in both cases. Nothing here writes the factory bootloader, the
 factory settings or the calibration; `startup/loader.c` checks every address it erases or programs.
 

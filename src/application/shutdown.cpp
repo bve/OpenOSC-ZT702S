@@ -80,6 +80,9 @@ public:
     // Finished steps, failed or not (each may end after a NOR timeout): watchdog progress.
     bool unmount() override {
         fonts::ExternalFonts::suspend(); // The font pack is read past FatFs: not after the volume goes.
+#if OPENOSC_BOARD == 702
+        if (a_.shutdownSequence_.action() == ShutdownAction::Recovery) RecoveryRequest::post(nullptr); // An update for the bootloader.
+#endif
         const bool done = a_.fs_.unmount();
         Watchdog::progress();
         return done;

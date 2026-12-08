@@ -12,7 +12,11 @@
 #include "openosc/platform/soft_off.hpp"
 #include "openosc/platform/system_reset.hpp"
 #include "openosc/platform/watchdog.hpp"
+#include "openosc/storage/layout.hpp"
 #include "ff.h"
+#include <cstdio>
+#include <cstring>
+#include <strings.h>
 extern "C" {
 #include "board.h"
 #include "lcd.h"
@@ -224,7 +228,26 @@ bool McuTemperature::stop() { return true; }
 
 // ---- "Recovery" is the factory bootloader's USB disk ----
 RecoveryRequest::Request RecoveryRequest::take() { return {}; }
-void RecoveryRequest::post(const char *) {}
+// Before the volume goes: the newest .ZTK in /openosc/UPDATE (copied there over USB or the Wireless Module's file
+// access) moves into the bootloader's folder, which installs it once its disk is left with F2.
+void RecoveryRequest::post(const char *) {
+    static constexpr char Target[] = "/firmware/ZOYI-702S-FW-V90.ZTK";
+    DIR dir; FILINFO info, newest{};
+    if (f_opendir(&dir, storage::Layout::Update) != FR_OK) return;
+    const auto stamp = [](const FILINFO &f) { return uint32_t(f.fdate) << 16 | f.ftime; };
+    while (f_readdir(&dir, &info) == FR_OK && info.fname[0]) {
+        const size_t n = std::strlen(info.fname);
+        if (!(info.fattrib & AM_DIR) && n > 4 && !strcasecmp(info.fname + n - 4, ".ZTK") &&
+            (!newest.fname[0] || stamp(info) >= stamp(newest))) newest = info;
+    }
+    f_closedir(&dir);
+    if (!newest.fname[0]) return;
+    char from[sizeof newest.fname + 20];
+    std::snprintf(from, sizeof from, "%s/%s", storage::Layout::Update, newest.fname);
+    f_mkdir("/firmware");
+    f_unlink(Target);
+    f_rename(from, Target);
+}
 [[noreturn]] void RecoveryRequest::restart(const char *) {
     to_bootloader();
     while (true) feed();
