@@ -199,7 +199,9 @@ constexpr uint32_t IdlePassUs = 300; // A pass without drawing, decoding or file
         serviceInstruments(now);
         serviceZeroUi(now);
         serviceInterleaveOffsetUi(now);
+#if OPENOSC_BOARD != 702 // Gain match needs both inputs.
         serviceGainMatchUi(now);
+#endif
 #if OPENOSC_BOARD == 703
         serviceInterleaveMatchUi(now);
 #endif
@@ -373,7 +375,9 @@ void ApplicationController::powerOff(uint32_t now) {
     shutdownBacklightOff_ = true;
     applyBrightness();
     if (panel_==Panel::Zero) data_.cancelZero(now);
+#if OPENOSC_BOARD != 702
     if (panel_ == Panel::GainMatch) finishGainMatch(now, Tooltip::Done, nullptr, false);
+#endif
 #if OPENOSC_BOARD == 703
     if (panel_ == Panel::InterleaveMatch) finishInterleaveMatch(now, Tooltip::Done, nullptr, false);
 #endif
@@ -394,7 +398,9 @@ void ApplicationController::onKeys(const KeyEvents& events, uint32_t now) {
     // instruments, and says why when it cannot.
     if (events.longPress & Keypad::Relative) { powerOff(now); return; }
     if (panel_==Panel::Zero) { zeroKeys(keys,now); return; }
+#if OPENOSC_BOARD != 702
     if (panel_ == Panel::GainMatch) { gainMatchKeys(keys, now); return; }
+#endif
 #if OPENOSC_BOARD == 703
     if (panel_ == Panel::InterleaveMatch) { interleaveMatchKeys(keys, now); return; }
 #endif

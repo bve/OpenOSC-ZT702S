@@ -129,6 +129,7 @@ bool FrameView::signedCode(Channel channel, size_t index, int16_t &output) const
     return true;
 }
 bool FrameView::interleavedQ8(uint32_t index, int32_t &output) const {
+    if (OPENOSC_BOARD == 702) return false; // No interleave.
     if (!valid_ || metadata_.layout != Layout::InterleavedCh1 || index >= metadata_.samples) return false;
     const uint32_t position = uint32_t(metadata_.origin + index) % metadata_.ring;
     if (metadata_.interleaveMatch && !(position & 1) && matchInterleaveQ8(index, output)) return true;
@@ -163,6 +164,7 @@ __attribute__((noinline, cold)) bool FrameView::matchSuspect(uint8_t raw, uint32
     return raw == 0x7f || (raw == 0x3f && resolveGlitch(0, index, raw) != corrected(raw, position));
 }
 __attribute__((noinline)) bool FrameView::matchInterleaveQ8(uint32_t index, int32_t &output) const {
+    if (OPENOSC_BOARD == 702) return false;
     constexpr uint32_t radius = InterleaveMatch::Radius;
     // Retain the captured ends and clipped waveforms. A stencil must stay inside the record.
     if (index < radius || metadata_.samples - index <= radius) return false;

@@ -162,7 +162,7 @@ public:
     // Both channels share each 16-bit word (CH1 low byte, CH2 high byte): Linear and FourBanks
     // records, split or not, with both channels enabled. PairCursor then reads every word once.
     bool pairs() const {
-        return !ContiguousBytes && valid_ && metadata_.channels[0].enabled && metadata_.channels[1].enabled &&
+        return OPENOSC_BOARD != 702 && !ContiguousBytes && valid_ && metadata_.channels[0].enabled && metadata_.channels[1].enabled &&
                (metadata_.layout == Layout::Linear || metadata_.layout == Layout::FourBanks);
     }
     PairCursor pairCursor(uint32_t first = 0) const &;

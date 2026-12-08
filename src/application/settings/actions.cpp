@@ -36,7 +36,9 @@ void ApplicationController::settingsAction(ui::SettingsAction action, uint32_t n
         break;
     }
     case ui::SettingsAction::CalibrateGain: confirmGain(now); break;
+#if OPENOSC_BOARD != 702 // Gain match needs both inputs.
     case ui::SettingsAction::MatchGain: openGainMatch(now); break;
+#endif
     case ui::SettingsAction::FactoryGain:
         confirmOperation(ui::Confirmation(tr(TextId::MsgUseFactoryGain),tr(TextId::MsgDisableUserGain),tr(TextId::MsgSavedGainValuesAreKept)),&ApplicationController::disableGain);
         break;

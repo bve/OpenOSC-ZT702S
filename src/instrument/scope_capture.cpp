@@ -274,12 +274,14 @@ bool DataAccess::interleaveMeasureHolds(const ScopeRequest &r) const {
 void DataAccess::serviceInterleaveOffset(uint32_t now) {
     using Result = calibration::InterleaveOffsetMeasurement::Result;
     // A finished measurement restarts the capture here, outside the inspection that ended it.
+    if (!board::Current::Features.interleaveControl()) return;
     if (interleaveRestart_) { interleaveRestart_ = false; if (!scopeHeld_) configureScopeCore(request_, true); }
     if (!interleaveMeasure_.active()) return;
     if (!interleaveMeasureHolds(request_)) endInterleaveOffset(Result::Interrupted);
     else if (interleaveMeasure_.expired(now)) endInterleaveOffset(Result::Timeout);
 }
 void DataAccess::finishInterleaveOffset() {
+    if (!board::Current::Features.interleaveControl()) return;
     using Result = calibration::InterleaveOffsetMeasurement::Result;
     if (interleaveMeasure_.result() == Result::Measured) {
         calibration::InterleaveProfile profile;

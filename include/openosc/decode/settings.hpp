@@ -109,7 +109,7 @@ struct Settings {
     int32_t threshold(unsigned c) const { return protocol == Protocol::Rs232 ? uart.rs232ThresholdMv : thresholdMv[c]; }
     // CH1 - CH2 is decoded (the CAN bus or an RS-485 pair), against differenceThreshold().
     bool difference() const {
-        return protocol == Protocol::Can ? can.source == CanSource::Difference : rs485Line() && rs485.source == Rs485Source::Difference;
+        return OPENOSC_BOARD != 702 && (protocol == Protocol::Can ? can.source == CanSource::Difference : rs485Line() && rs485.source == Rs485Source::Difference);
     }
     int32_t differenceThreshold() const { return protocol == Protocol::Can ? can.differenceMv : rs485.thresholdMv; }
     void differenceThreshold(int32_t mv) { (protocol == Protocol::Can ? can.differenceMv : rs485.thresholdMv) = mv; }

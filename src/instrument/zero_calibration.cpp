@@ -134,7 +134,7 @@ bool DataAccess::reloadCalibration() {
     const bool pwm=pwmFile_.load() && scopeCalibration_.setPwm(pwmFile_.values());
     const bool software=zeroFile_.load(calibration_.crc());
     const bool gain=gainFile_.load() && scopeCalibration_.setGain(gainFile_.values());
-    const bool interleave=interleaveFile_.load() && scopeCalibration_.setInterleave(interleaveFile_.values());
+    const bool interleave=!board::Current::Features.interleaveControl() || (interleaveFile_.load() && scopeCalibration_.setInterleave(interleaveFile_.values()));
     calibrationChanged();
     return pwm && software && gain && interleave;
 }

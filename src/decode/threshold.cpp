@@ -90,7 +90,7 @@ uint32_t DifferenceScale::autoHysteresisMv(uint64_t swing, unsigned percent) con
 void LevelRange::scan(const scope::FrameView &frame, uint32_t first, uint32_t n) {
     if (!n) return;
     int32_t lowest = lowest_, highest = highest_;
-    if (difference_) {
+    if (OPENOSC_BOARD != 702 && difference_) { // CH1 - CH2: two inputs.
         auto cursor = frame.pairCursor(first);
         const auto &scale = *difference_;
         int16_t a, b;
@@ -151,7 +151,7 @@ unsigned ThresholdStream::scanDifference(const scope::FrameView &frame, uint32_t
 unsigned ThresholdStream::scan(const scope::FrameView &frame, uint32_t first, uint32_t n, Transition *out, bool scalarOnly) {
     unsigned count = 0;
     if (!n) return 0;
-    if (difference_) return scanDifference(frame, first, n, out);
+    if (OPENOSC_BOARD != 702 && difference_) return scanDifference(frame, first, n, out);
     // A block that cannot move the level (PlateauScan, SIMD on the captured bytes: any layout with a
     // path, any origin and wrap, split history gathered) is accounted for without the scalar path. Only
     // with a known level and no pending pulse: the stream's state stays the scalar path's.

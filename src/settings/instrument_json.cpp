@@ -452,7 +452,9 @@ bool InstrumentJson::parse(JsonObjectConst scope, JsonObjectConst meter, Prefere
     if (scope["appearance"].is<JsonObjectConst>()) ScopeAppearanceJson::parse(scope["appearance"].as<JsonObjectConst>(), s.appearance);
     if (scope["decoder"].is<JsonObjectConst>()) decoder(scope["decoder"].as<JsonObjectConst>(), s.decoder);
     if (scope["keys"].is<JsonObjectConst>()) keys(scope["keys"].as<JsonObjectConst>(), s.keys);
+#if OPENOSC_BOARD != 702 // No Bode: it needs the DAC generator.
     if (scope["bode"].is<JsonObjectConst>()) bode(scope["bode"].as<JsonObjectConst>(), output.bode);
+#endif
     if (meter.containsKey("range_function")) { // The owner of range_index; absent: unknown.
         if (!meter["range_function"].is<const char *>()) return false;
         unsigned f = 0;
@@ -562,7 +564,9 @@ void InstrumentJson::encode(JsonObject scope, JsonObject meter, const Preference
     if (s.keys.keepZoom) keys["keep_zoom"] = true;
     if (s.keys.invertScale) keys["invert_scale"] = true;
     if (s.keys.keepOffset) keys["keep_offset"] = true;
+#if OPENOSC_BOARD != 702
     encodeBode(scope, values.bode);
+#endif
     meter["display"] = displays[values.meter.display]; meter["statistics"] = bool(values.meter.statistics); meter["bar_graph"] = bool(values.meter.bar);
     meter["large_reading"] = values.meter.largeReading;
     if (values.meterRememberFunction) meter["remember_function"] = true; // Older builds never see the key while it is off.

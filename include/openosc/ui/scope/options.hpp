@@ -143,7 +143,7 @@ struct Options {
     MathView mathView;
     bool usesSquareGrid() const { return squareGrid; }
     bool showsSpectrum() const { return mode == Mode::Spectrum || mode == Mode::SpectrumOverlay; }
-    bool showsMath() const { return math != Math::Off && (mode == Mode::Time || mode == Mode::SpectrumOverlay); }
+    bool showsMath() const { return OPENOSC_BOARD != 702 && math != Math::Off && (mode == Mode::Time || mode == Mode::SpectrumOverlay); } // CH1 op CH2.
     // Auto follows Persistence, with a one-second default when Persistence is off.
     static constexpr uint16_t DensityHistoryMs = 1000;
     uint16_t densityHistoryMs(unsigned c) const {

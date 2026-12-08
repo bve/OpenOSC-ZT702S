@@ -121,7 +121,7 @@ DecodeStatus DecodeJob::beginStreams(const scope::FrameMetadata &m, ResultSet &s
     const unsigned percent = Protocols::AutoHysteresisPercent;
     measuring_ = set.measuring = false;
     position_ = 0; set.processed = 0;
-    if (set.difference) {
+    if (OPENOSC_BOARD != 702 && set.difference) {
         const uint32_t h = automatic ? difference_.autoHysteresisMv(ranges_[0].swing(), percent) : settings_.hysteresisMv;
         set.hysteresisMv[0] = h;
         streams_[0].beginDifference(difference_, settings_.differenceThreshold(), h, minPulse_, 0);
@@ -245,7 +245,7 @@ bool DecodeJob::searchBaud(scope::FrameLease &lease, DecodeStatus *why) {
     decoded_.release();
     measuring_ = automatic;
     if (!automatic) beginSearchStream(); // No minimum pulse: the edges as they are.
-    else if (searchDifference_) ranges_[0].beginDifference(difference_);
+    else if (OPENOSC_BOARD != 702 && searchDifference_) ranges_[0].beginDifference(difference_);
     else ranges_[0].begin(scope::Channel(channel));
     estimator_ = &machine_.estimator(); estimator_->reset();
     search_ = {}; search_.state = BaudSearch::State::Running; search_.key = keyOf(m); search_.settingsHash = settings_.hash();
@@ -254,7 +254,7 @@ bool DecodeJob::searchBaud(scope::FrameLease &lease, DecodeStatus *why) {
     return true;
 }
 void DecodeJob::beginSearchStream() {
-    if (searchDifference_) streams_[0].beginDifference(difference_, settings_.differenceThreshold(), searchHysteresisMv_, 0, 0);
+    if (OPENOSC_BOARD != 702 && searchDifference_) streams_[0].beginDifference(difference_, settings_.differenceThreshold(), searchHysteresisMv_, 0, 0);
     else streams_[0].begin(searchCodes_, 0, scope::Channel(settings_.channel));
 }
 void DecodeJob::finishSearch(BaudSearch::State state) {

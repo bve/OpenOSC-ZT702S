@@ -48,7 +48,7 @@ void ApplicationController::beginInterleaveOffset(uint32_t now) {
 }
 // Its result once, as it ends (each outcome says what to do; the profile in force changed only when saved).
 void ApplicationController::serviceInterleaveOffsetUi(uint32_t now) {
-    if (!interleaveWatched_) return;
+    if (!board::Current::Features.interleaveControl() || !interleaveWatched_) return;
     const auto &m = data_.interleaveMeasurement();
     if (m.active()) return;
     interleaveWatched_ = false;
