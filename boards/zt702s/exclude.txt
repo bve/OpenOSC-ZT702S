@@ -11,7 +11,7 @@ measurement/dmm/uart_dma.cpp
 generator/output.cpp generator/module_output.cpp generator/module_link.cpp
 application/main.cpp
 measurement/dmm/serial_output.cpp application/companion/uart.cpp
-application/firmware_upload.cpp screenshot/preview_memory.cpp
+application/firmware_upload.cpp application/memory_layout.cpp screenshot/preview_memory.cpp
 application/bode.cpp application/bode_csv_file.cpp application/awg_files.cpp application/instruments/awg_keys.cpp
 application/remote/arbitrary.cpp
 scpi/arbitrary.cpp ui/components/bode_view.cpp

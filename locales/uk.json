@@ -201,6 +201,7 @@
         "settings_clear_waveforms": "Видалити осцилограми",
         "settings_about": "Про прилад",
         "settings_storage": "Накопичувач",
+        "settings_memory": "Пам'ять",
         "settings_performance": "Продуктивність",
         "settings_power": "Живлення",
         "settings_restore_settings": "Скинути налаштування",
@@ -310,6 +311,7 @@
         "page_tooltips": "ПІДКАЗКИ",
         "page_about": "ПРО ПРИЛАД",
         "page_storage": "НАКОПИЧУВАЧ",
+        "page_memory": "ПАМ'ЯТЬ",
         "settings_language": "Мова / Language",
         "settings_path": "Налаштування",
         "contrast_theme": "Тема",
@@ -419,6 +421,26 @@
         "storage_free_failed": "Вільне місце невідоме ({code})",
         "storage_full": "Накопичувач заповнено",
         "storage_free": "Вільно: {size} KiB",
+        "memory_static": {
+            "full": "Статика, KiB",
+            "short": "KiB"
+        },
+        "memory_used": "Зайнято",
+        "memory_free": "Вільно",
+        "memory_size": "Усього",
+        "memory_gui_heap": {
+            "full": "Купа GUI",
+            "short": "Купа"
+        },
+        "memory_heap_detail": {
+            "full": "Пік {peak}, найбільший вільний блок {block}",
+            "short": "Пік {peak}, макс. блок {block}",
+            "compact": "Пік {peak}, блок {block}"
+        },
+        "memory_note": {
+            "full": "Вільне в {stack} займає стек; купа GUI входить до {heap}",
+            "short": "{stack}: вільне — стек; купа в {heap}"
+        },
         "gain_probe_ratio": "{numerator}:{denominator} (вхід CH{channel})",
         "gain_no_factory_scale": "Без заводського масштабу",
         "gain_none": "немає",
@@ -559,9 +581,14 @@
         "msg_no_record_to_zoom": "Немає запису для масштабування",
         "msg_maximum_zoom": "Максимальний масштаб",
         "msg_minimum_zoom": "Мінімальний масштаб",
-        "msg_detect_baud_decoder_busy": "Визначення швидкості: декодер зайнятий",
-        "msg_detect_baud_needs_hold_the_record_to": "Для визначення швидкості потрібен HOLD (запис для вимірювання)",
+        "msg_detect_baud_decoder_busy": "Визначення швидкості: декодер зайнятий\nДочекайтеся завершення й знову натисніть MENU",
+        "msg_detect_baud_needs_hold_the_record_to": "Для визначення швидкості потрібен утримуваний запис\nЗапишіть кілька символів, натисніть HOLD, потім MENU",
         "msg_detect_baud_check_the_source_and_scale": "Визначення швидкості: перевірте джерело й масштаб",
+        "msg_detect_baud_cannot_measure": "Визначення швидкості не може виміряти\n{reason}",
+        "msg_detect_baud_few_edges": "Швидкість не знайдено: замало чистих фронтів\nЗапишіть більше символів або перевірте поріг",
+        "msg_detect_baud_bits_too_short": "Швидкість не знайдено: біти закороткі\nЗбільште частоту дискретизації, потім HOLD і MENU",
+        "msg_detect_baud_no_clean_rate": "Жодна швидкість не декодується без помилок\nПеревірте біти даних, парність і стоп-біти або запишіть більше символів",
+        "msg_detect_baud_two_rates": "Цьому запису відповідають дві швидкості\nЗапишіть інші символи або задайте швидкість вручну",
         "msg_raw_unavailable_jump_needs_the_decoded_record": "RAW НЕДОСТУПНИЙ: для переходу потрібен декодований запис у HOLD",
         "msg_cannot_retain_hold_frame_release_usb_waveform": "Не можна втримати кадр HOLD: звільніть осцилограму USB",
         "msg_auto_setup": "Автоналаштування...",
@@ -1272,7 +1299,9 @@
             "full": "Синхронізувати час",
             "short": "Синхр. часу"
         },
+        "companion_time_zone": "Часовий пояс",
         "companion_utc": "UTC",
+        "companion_local_time": "Місцевий час",
         "companion_network": "Мережа",
         "companion_address": "Адреса IPv4",
         "companion_ap_password": {
@@ -1671,6 +1700,8 @@
         "decoder_parity": "Парність",
         "decoder_stop_bits": "Стоп-біти",
         "decoder_bit_order": "Порядок бітів",
+        "decoder_dshot_bidirectional": "Двоспрямований",
+        "decoder_dshot_normal": "Односпрямований",
         "decoder_idle_level": "Рівень спокою",
         "decoder_sda_scl": "SDA / SCL",
         "decoder_sclk_data": "SCLK / дані",

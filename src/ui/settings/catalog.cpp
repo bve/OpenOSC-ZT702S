@@ -80,6 +80,7 @@ constexpr SettingsEntry files[] = {
 constexpr SettingsEntry device[] = {
     {TextId::SettingsAbout, Action::About, Page::About},
     {TextId::SettingsStorage, Action::Storage, Page::Storage},
+    {TextId::SettingsMemory, Action::None, Page::Memory}, // GitHub #458: static RAM, Flash and the GUI heap.
     {TextId::SettingsPerformance, Action::None, Page::Performance},
     {TextId::SettingsPower, Action::None, Page::Power},
     {TextId::SettingsRestoreSettings, Action::RestoreSettings},
@@ -191,6 +192,7 @@ constexpr SettingsPageDefinition pages[] = {
     page(TextId::PageDevice, Page::Root, device),
     {TextId::PageAbout, Page::Device, nullptr, 0},
     {TextId::PageStorage, Page::Device, nullptr, 0},
+    {TextId::PageMemory, Page::Device, nullptr, 0},
     board::Current::Features.interleaveControl()
         ? page(TextId::PagePerformance, Page::Device, selectablePerformance)
         : board::Current::Features.equivalentTime() ? page(TextId::PagePerformance, Page::Device, foldingPerformance)

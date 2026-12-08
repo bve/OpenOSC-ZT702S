@@ -1,12 +1,6 @@
 # OpenOSC
 
-[![Total release downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbve%2FOpenOSC%2Fdownload-badges%2Fdownloads.json&query=%24.total&label=downloads&color=brightgreen&style=plastic)](https://github.com/bve/OpenOSC/releases)
-[![ZT703S firmware downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbve%2FOpenOSC%2Fdownload-badges%2Fdownloads.json&query=%24.ZT703S&label=ZT703S%20downloads&color=brightgreen&style=plastic)](https://github.com/bve/OpenOSC/releases)
-[![ZT706S firmware downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbve%2FOpenOSC%2Fdownload-badges%2Fdownloads.json&query=%24.ZT706S&label=ZT706S%20downloads&color=brightgreen&style=plastic)](https://github.com/bve/OpenOSC/releases)
-[![Localized firmware ZIP downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbve%2FOpenOSC%2Fdownload-badges%2Fdownloads.json&query=%24.localized&label=localized%20downloads&color=brightgreen&style=plastic)](https://github.com/bve/OpenOSC/releases)
-[![ESP32-C3 firmware downloads](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fbve%2FOpenOSC%2Fdownload-badges%2Fdownloads.json&query=%24.ESP32C3&label=ESP32-C3%20downloads&color=brightgreen&style=plastic)](https://github.com/bve/OpenOSC/releases)
-[![Latest release](https://img.shields.io/github/v/release/bve/OpenOSC?style=plastic)](https://github.com/bve/OpenOSC/releases/latest)
-[![GitHub stars](https://img.shields.io/github/stars/bve/OpenOSC?style=plastic)](https://github.com/bve/OpenOSC/stargazers)
+[![Total release downloads](https://github.com/bve/OpenOSC/raw/refs/tags/download-badges/downloads-total.svg)](https://github.com/bve/OpenOSC/releases)
 [![Trending on Trendoday](https://trendoday.com/badge/github/repo/bve/openosc.svg?theme=dark)](https://trendoday.com/github/repo/bve/openosc)
 <a href="https://upstar.dev/r/bve/OpenOSC"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/bve/OpenOSC/rank-card-dark.svg"><img alt="Upstar" src="https://upstar.dev/badge/bve/OpenOSC/rank-card.svg" width="250" height="55"></picture></a>
 <a href="https://upstar.dev/t/embedded/week/2026-11-23"><picture><source media="(prefers-color-scheme: dark)" srcset="https://upstar.dev/badge/bve/OpenOSC/award/embedded-dark.svg"><img alt="Upstar: #3 Riser Of The Week in Embedded, November 23–29, 2026" src="https://upstar.dev/badge/bve/OpenOSC/award/embedded.svg" width="250" height="55"></picture></a>
@@ -170,7 +164,7 @@ Captured on a ZT703S running OpenOSC. The Bode screens replay a recorded twin-T 
 - Two channels, up to 512K points, selectable performance profiles and CH1 interleave up to 280 MS/s (experimental on ZT703S)
 - Auto Setup, Roll, zoom and pan, channel calibration, and edge, pulse-width, runt, rise/fall and video triggering
 - Measurements, cursors, a hardware frequency counter, XY, MATH, FFT, reference traces, persistence and waveform density
-- UART, RS-232, RS-485, DMX512, I²C, SPI, LIN, CAN, ISO CAN FD, 1-Wire, Modbus RTU, WS2812, IR (NEC) and MDIO decoding with CSV export
+- UART, RS-232, RS-485, DMX512, I²C, SPI, LIN, CAN, ISO CAN FD, 1-Wire, Modbus RTU, WS2812, IR (NEC, RC-5, RC-6), MDIO, MAVLink, SBUS, CRSF and DShot decoding with CSV export
 - Bode analysis with gain, phase and stability margins
 - Compressed CSV and RAW waveform export and on-device file management
 

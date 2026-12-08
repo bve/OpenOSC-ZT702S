@@ -8,6 +8,7 @@
 #include "openosc/platform/watchdog.hpp"
 #include "openosc/application/controller.hpp"
 #include "openosc/companion/link.hpp"
+#include "openosc/application/memory_layout.hpp"
 #include "openosc/platform/stack_guard.hpp"
 #include "openosc/storage/layout.hpp"
 #include "openosc/platform/board.hpp"
@@ -22,6 +23,7 @@
 #include "openosc/application/scpi_backend.hpp"
 #include "openosc/application/power_hold.hpp"
 #include "openosc/usb/instrument_usb.hpp"
+#include "openosc/companion/link.hpp"
 #ifdef OPENOSC_DIAG_MAILBOX
 #include "openosc/application/local_control.hpp"
 #endif
@@ -327,6 +329,7 @@ void ApplicationController::applyPreferences() {
     idle_.configure(prefs_.idle,Board::milliseconds());
     battery_.trim(prefs_.batteryGainPermille, prefs_.batteryOffsetMv);
     view_.tooltips(prefs_.tooltipsHidden); // Boot and Reload settings JSON (GitHub #108).
+    companion::link().zone(prefs_.utcOffsetQuarters); // Boot and Reload settings JSON: the saved time zone.
     dismissDisabledAdjustment();
     view_.menuContrast(prefs_.menuContrast); // GitHub #44: the menus drawn from now on.
     // Boot and Reload settings JSON: their buildView() draws in it. A language whose fonts are missing
@@ -542,7 +545,14 @@ void ApplicationController::queuePlotSave(uint32_t now) {
     saves_.plotChanged();
     changed(now);
 }
+void ApplicationController::showMemory() { // Read on each draw: the GUI heap as the screen before it left it.
+    MemoryReport report;
+    MemoryLayout::read(report);
+    report.heapValid = GuiHeap::read(report.heap);
+    view_.memory(settingsMenu_, report);
+}
 void ApplicationController::showSettings() {
+    if (settingsMenu_.page() == ui::SettingsPage::Memory) return showMemory();
     if (settingsMenu_.information()) {
         view_.information(settingsMenu_, settingsInfo_);
         return;

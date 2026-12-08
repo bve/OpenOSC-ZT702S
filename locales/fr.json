@@ -172,6 +172,7 @@
         "settings_clear_waveforms": "Effacer formes d'onde",
         "settings_about": "À propos",
         "settings_storage": "Stockage",
+        "settings_memory": "Mémoire",
         "settings_performance": "Performances",
         "settings_power": "Alimentation",
         "settings_restore_settings": "Restaurer réglages",
@@ -227,6 +228,7 @@
         "page_tooltips": "INFOBULLES",
         "page_about": "À PROPOS",
         "page_storage": "STOCKAGE",
+        "page_memory": "MÉMOIRE",
         "settings_language": "Langue / Language",
         "settings_path": {
             "full": "Réglages",
@@ -309,6 +311,26 @@
         "storage_free_failed": "Lecture espace libre impossible ({code})",
         "storage_full": "Stockage plein",
         "storage_free": "Libre : {size} KiB",
+        "memory_static": {
+            "full": "Statique, KiB",
+            "short": "KiB"
+        },
+        "memory_used": "Utilisée",
+        "memory_free": "Libre",
+        "memory_size": "Taille",
+        "memory_gui_heap": {
+            "full": "Tas GUI",
+            "short": "Tas"
+        },
+        "memory_heap_detail": {
+            "full": "Pic {peak}, plus grand bloc libre {block}",
+            "short": "Pic {peak}, bloc max {block}",
+            "compact": "Pic {peak}, bloc {block}"
+        },
+        "memory_note": {
+            "full": "Libre de {stack} : place de la pile ; le tas GUI est dans {heap}",
+            "short": "{stack} libre : pile ; tas dans {heap}"
+        },
         "gain_probe_ratio": {
             "full": "{numerator}:{denominator} (entrée CH{channel})"
         },
@@ -455,9 +477,14 @@
         "msg_no_record_to_zoom": "Aucune acquis. à zoomer",
         "msg_maximum_zoom": "Zoom maximum",
         "msg_minimum_zoom": "Zoom minimum",
-        "msg_detect_baud_decoder_busy": "Détection débit : décodeur occupé",
-        "msg_detect_baud_needs_hold_the_record_to": "Détection débit exige HOLD (acquisition à mesurer)",
+        "msg_detect_baud_decoder_busy": "Détection débit : décodeur occupé\nAttendre la fin, puis MENU à nouveau",
+        "msg_detect_baud_needs_hold_the_record_to": "Détection débit exige une acquisition figée\nCapturer quelques caractères, HOLD, puis MENU",
         "msg_detect_baud_check_the_source_and_scale": "Détection débit : vérifier source et échelle",
+        "msg_detect_baud_cannot_measure": "Détection débit impossible\n{reason}",
+        "msg_detect_baud_few_edges": "Aucun débit : trop peu de fronts nets\nCapturer plus de caractères ou vérifier le seuil",
+        "msg_detect_baud_bits_too_short": "Aucun débit : bits trop courts à échantillonner\nAugmenter la fréq. d'échantillonnage, puis HOLD et MENU",
+        "msg_detect_baud_no_clean_rate": "Aucun débit ne décode sans erreur\nVérifier bits données, parité et bits stop, ou capturer plus de caractères",
+        "msg_detect_baud_two_rates": "Deux débits conviennent à cette acquisition\nCapturer d'autres caractères ou régler le débit à la main",
         "msg_raw_unavailable_jump_needs_the_decoded_record": "RAW INDISPONIBLE : aller à exige l'acquis. décodée figée",
         "msg_cannot_retain_hold_frame_release_usb_waveform": "Trame HOLD non conservable : libérer l'onde USB",
         "msg_auto_setup": "Réglage auto...",
@@ -1148,7 +1175,9 @@
         "companion_bluetooth": "Bluetooth LE",
         "companion_sleep_idle": "Veille si inactif",
         "companion_sync_time": "Synchroniser heure",
+        "companion_time_zone": "Fuseau horaire",
         "companion_utc": "UTC",
+        "companion_local_time": "Heure locale",
         "companion_network": "Réseau",
         "companion_address": "Adresse IPv4",
         "companion_ap_password": "Mot de passe AP",
@@ -1558,6 +1587,8 @@
         "decoder_parity": "Parité",
         "decoder_stop_bits": "Bits stop",
         "decoder_bit_order": "Ordre bits",
+        "decoder_dshot_bidirectional": "Bidirectionnel",
+        "decoder_dshot_normal": "Unidirectionnel",
         "decoder_idle_level": "Niveau repos",
         "decoder_sda_scl": "SDA / SCL",
         "decoder_sclk_data": "SCLK / données",

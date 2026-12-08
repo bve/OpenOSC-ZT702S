@@ -94,6 +94,7 @@ SECTIONS
   /* What is left is newlib's heap (small: LVGL has its own) below the stack. */
   . = ALIGN(8); end = .; PROVIDE(_end = .);
   _heap_limit = _estack - _stack_size;
+  _part1_end = LOADADDR(.data) + SIZEOF(.data); /* Settings > Device > Memory */
   ASSERT(end + 0x400 <= _heap_limit, "RAM is full")
   /DISCARD/ : { *(.eh_frame*) }
 }
