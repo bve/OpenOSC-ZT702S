@@ -37,6 +37,9 @@ SECTIONS
     *(.text._ZNK7openosc5scope10CaptureDma7writtenEv* .text._ZN7openosc5scope10CaptureDma12freezeRecordEv*)
     *(.text._ZN7openosc5scope10CaptureDma9interruptEv*)
     _trigger_end = .;
+    /* The wireless module's UART: its interrupt decodes the reply's samples as they come. */
+    *(.text._ZN7openosc9companion4Uart* .text._ZNK7openosc9companion4Uart*)
+    *(.text._ZN7openosc9companion11UartSamples* .text._ZZN7openosc9companion11UartSamples*)
     INCLUDE hot.ld
     *libgcc.a:*(.text*) *(.text.arm_*)
     *(.rodata.lv_* .rodata._ZN7openosc4plot* .rodata._ZN7openosc5scope*)
