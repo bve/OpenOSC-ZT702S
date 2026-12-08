@@ -51,7 +51,9 @@ public:
     bool waitingForCapture() const { return waitingForCapture_; }
     bool active() const { return state_ == State::On || state_ == State::Starting; }
     bool engaged() const { return state_ != State::Off && state_ != State::Unavailable; }
-    bool needsService(uint32_t now) const { return engaged() || clockDue(now); }
+    bool needsService(uint32_t now) const { return engaged() || clockDue(now) || recovery_.retryDue(now); }
+    // Shutdown: no later start after the module stopped answering.
+    void cancelRetry() { recovery_.cancel(); }
     // Link counters since the instrument started.
     struct Statistics {
         uint32_t transactions = 0, replies = 0, missed = 0, interrupted = 0, faults = 0;
