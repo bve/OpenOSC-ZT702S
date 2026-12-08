@@ -208,8 +208,8 @@ bool CaptureDma::start(FrameMetadata metadata, const FrontendSettings &settings,
     rolling_ = rolling; gated_ = gated; frozen_ = false; forced_ = false;
     requestedSamples_ = metadata.samples;
     if (gated_) { metadata.ring = buffer.ringPoints(); trigger_ = *trigger; }
-    // Equivalent time, where the request may (FrontendSettings::equivalentTime) and the timers' clock is the grid.
-    Ets::configure(gated_ && settings.equivalentTime && !timing.prescaler ? timing.period : 0, triggerLevel,
+    // Equivalent time, where the request may (FrontendSettings::equivalentTime) and the four lanes run: the fastest rates.
+    Ets::configure(gated_ && settings.equivalentTime && timing.fourLanes() ? timing.period : 0, triggerLevel,
                    gated_ && trigger_.comparatorEdge() == Edge::Rising, gated_ ? trigger_.position : 0);
     metadata_ = metadata;
     buffer_ = buffer;
@@ -248,7 +248,7 @@ __attribute__((noinline)) void CaptureDma::launch(const CaptureTiming &timing) {
     enable(IrqDmaChannel2, 1); // With the trigger's: neither interrupts the other.
     const uint32_t mode = DmaInterrupts | (rolling_ || gated_ ? DmaRing : 0U);
     tmr3->ists = 0;
-    if (fourLanes_) startLanes(timing, mode);
+    if (fourLanes_) { startLanes(timing, mode); Ets::run(); }
     else {
         scopeDma->ctrl = DmaOff | mode | 1U;
         tmr3->iden = Channel2Request;
@@ -273,13 +273,39 @@ uint64_t CaptureDma::written() const {
     uint32_t flags = dmaStatus, left = scopeDma->dtcnt & 0xFFFF;
     const uint32_t after = dmaStatus;
     if ((flags ^ after) & DmaFull) { flags = after; left = scopeDma->dtcnt & 0xFFFF; }
+    return written(flags, left);
+}
+uint64_t CaptureDma::written(uint32_t flags, uint32_t left) const {
     const uint32_t lanes = fourLanes_ ? 4 : 1, ring = buffer_.laneTransfers / lanes;
     if (flags & DmaFull && !left) left = ring;
     return ((cycles_ + (flags & DmaFull ? 1 : 0)) * ring + (ring - left)) * lanes;
 }
+// TMR2's count against the samples written, for the fold: the counted lane's count, with TMR5 (whose third
+// compare asks for that lane's transfers) and TMR2 read between two readings of it that agree. The timers are
+// on the slower peripheral bus, a pass takes 17 ticks of the round's 28 (measured: the count moved within it
+// when TMR5 was read 20 to 36 ticks after the compare, so it moves within 8 ticks of the compare), so two in
+// five passes have the count still and are 9 to 19 ticks after the compare: the transfer of that compare is in
+// the count. TMR5 and TMR2 by two loads one after the other: their distance does not depend on the code around.
+// The interrupts are masked.
+__attribute__((noinline)) void CaptureDma::refer() {
+    const uint32_t round = tmr5->pr + 1, compare = tmr5->c3dt; // CountedLane's.
+    static_assert(CountedLane == 2);
+    for (unsigned tries = 0; tries < 48; ++tries) {
+        uint32_t lanes, timer;
+        const uint32_t before = scopeDma->dtcnt;
+        __asm volatile("ldr %0, [%2, #0x24]\n ldr %1, [%3, #0x24]" : "=&r"(lanes), "=&r"(timer) : "r"(tmr5), "r"(tmr2));
+        const uint32_t flags = dmaStatus, left = scopeDma->dtcnt;
+        uint32_t since = lanes + round - compare;
+        if (since >= round) since -= round;
+        if (before == left && since >= 8 && since <= 20) { Ets::reference(timer, since, written(flags, left & 0xFFFF)); return; }
+        if (tries & 1) __asm volatile("nop"); // No pass length keeps in step with the round for good.
+    }
+    Ets::reference(~0U, ~0U, 0);
+}
 void CaptureDma::triggerArmed() {
-    if (trigger_.mode == TriggerMode::Auto || trigger_.qualified()) return;
     CriticalSection guard;
+    if (fourLanes_ && Ets::active()) refer();
+    if (trigger_.mode == TriggerMode::Auto || trigger_.qualified()) return;
     armCursor_ = written();
 }
 void CaptureDma::triggerEvent(bool external) {
@@ -379,7 +405,7 @@ void CaptureDma::publishTriggered() {
         frame = frame.withEvent(int32_t(int64_t(target) - start - frame.metadata().triggerIndex));
     }
     metadata_ = frame.metadata();
-    if (comparatorEvent_ && frame.metadata().triggered && !frame.metadata().forced && Ets::fold(frame)) {
+    if (comparatorEvent_ && frame.metadata().triggered && !frame.metadata().forced && Ets::fold(frame, eventCursor_)) {
         // The fold is whole: it takes this record's place, in this record's memory (its points are in the fold).
         auto folded = frame.metadata();
         folded.samples = folded.ring = Ets::Cells; folded.origin = 0;

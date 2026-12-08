@@ -129,8 +129,9 @@ Seven things that OpenOSC does not have (yet):
   pop-ups while adjusting (Settings > Display > Adjustment pop-ups).
 - **Equivalent time:** Settings > Device > Performance > Equivalent time (off by default) shows a repetitive signal
   at 240 MS/s, 4.17 ns a point, where the ADC samples at 34.3 MS/s: at 500 ns/div and faster, with an Edge trigger.
-  The trigger edge's place within its sample period comes from TMR2 capturing the comparator's edge on PA0, and
-  2048 points around the trigger are folded from the records. [docs/EQUIVALENT_TIME.md](../../docs/EQUIVALENT_TIME.md)
+  TMR2 counts the 240 MHz from the capture's start in step with the ADC's clock and captures the comparator's
+  edge on PA0: that one count is the edge's sample and its place within the sample period, and 2048 points
+  around the trigger are folded from the records. Signals up to 8 MHz were folded. [docs/EQUIVALENT_TIME.md](../../docs/EQUIVALENT_TIME.md)
   has when it runs and what to keep in mind; the code is `src/ets.cpp`.
 
   | Real time, 100 ns/div | Equivalent time, 100 ns/div |

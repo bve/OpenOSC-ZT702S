@@ -59,6 +59,8 @@ private:
     void makeSigned();
     uint32_t laneOffset_ = 0; // Of the ADC's zero at this clock, in each byte.
     uint64_t written() const; // Bytes since the start; the caller masks interrupts.
+    uint64_t written(uint32_t flags, uint32_t left) const;
+    void refer(); // Ets::reference, from the armed gate.
     void triggerArmed() override;
     void triggerEvent(bool external) override;
     void freezeRecord() override;
