@@ -228,12 +228,9 @@ bool McuTemperature::stop() { return true; }
 
 // ---- "Recovery" is the factory bootloader's USB disk ----
 RecoveryRequest::Request RecoveryRequest::take() { return {}; }
-// Before the volume goes: the newest .ZTK in /openosc/UPDATE (copied there over USB or the Wireless Module's file
-// access) moves into the bootloader's folder, which installs it once its disk is left with F2.
-void RecoveryRequest::post(const char *) {
-    static constexpr char Target[] = "/firmware/ZOYI-702S-FW-V90.ZTK";
+bool RecoveryRequest::update(char *name, unsigned size) {
     DIR dir; FILINFO info, newest{};
-    if (f_opendir(&dir, storage::Layout::Update) != FR_OK) return;
+    if (f_opendir(&dir, storage::Layout::Update) != FR_OK) return false;
     const auto stamp = [](const FILINFO &f) { return uint32_t(f.fdate) << 16 | f.ftime; };
     while (f_readdir(&dir, &info) == FR_OK && info.fname[0]) {
         const size_t n = std::strlen(info.fname);
@@ -241,9 +238,15 @@ void RecoveryRequest::post(const char *) {
             (!newest.fname[0] || stamp(info) >= stamp(newest))) newest = info;
     }
     f_closedir(&dir);
-    if (!newest.fname[0]) return;
-    char from[sizeof newest.fname + 20];
-    std::snprintf(from, sizeof from, "%s/%s", storage::Layout::Update, newest.fname);
+    return newest.fname[0] && size_t(std::snprintf(name, size, "%s", newest.fname)) < size;
+}
+// Before the volume goes: the newest .ZTK in /openosc/UPDATE (copied there over USB or the Wireless Module's file
+// access) moves into the bootloader's folder, which installs it once its disk is left with F2.
+void RecoveryRequest::post(const char *) {
+    static constexpr char Target[] = "/firmware/ZOYI-702S-FW-V90.ZTK";
+    char name[FF_MAX_LFN + 1], from[FF_MAX_LFN + 20];
+    if (!update(name, sizeof name)) return;
+    std::snprintf(from, sizeof from, "%s/%s", storage::Layout::Update, name);
     f_mkdir("/firmware");
     f_unlink(Target);
     f_rename(from, Target);

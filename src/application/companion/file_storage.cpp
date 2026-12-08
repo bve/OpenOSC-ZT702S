@@ -1,4 +1,5 @@
 #include "openosc/companion/file_storage.hpp"
+#include "openosc/storage/layout.hpp"
 #include "openosc/storage/open_readers.hpp"
 #include "openosc/storage/font_pack_file.hpp"
 #include "openosc/ui/external_fonts/external_fonts.hpp"
@@ -165,6 +166,11 @@ FileStorage::Status FileStorage::finishUpload() {
     upload_ = false;
     const auto result = f_rename(Stage, path_[0]);
     if (result == FR_OK) staged_ = false;
+#if OPENOSC_BOARD == 702
+    const size_t n = std::strlen(path_[0]), u = std::strlen(storage::Layout::Update);
+    if (result == FR_OK && !std::strncmp(path_[0], storage::Layout::Update, u) && path_[0][u] == '/' && n > 4 &&
+        !strcasecmp(path_[0] + n - 4, ".ZTK")) uploadedUpdate = true;
+#endif
     return status(result);
 }
 FileStorage::Status FileStorage::perform(Operation op, const uint8_t *data, unsigned size, Frame &reply) {

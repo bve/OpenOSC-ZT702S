@@ -26,5 +26,8 @@ public:
     [[noreturn]] static void restart(const char *install = nullptr);
     // The Recovery in flash (0x08020000, its 128 KiB) carries InstallMarker: it installs on request.
     static bool installSupported();
+#if OPENOSC_BOARD == 702
+    static bool update(char *name, unsigned size); // The newest .ZTK in /openosc/UPDATE, for the bootloader.
+#endif
 };
 }

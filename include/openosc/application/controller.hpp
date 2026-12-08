@@ -113,6 +113,9 @@ private:
     void runModeNotice(const RunModeSwitch::Result &result, uint32_t now); // applySettings: the outcome shown.
     void recoveryFromSettings(uint32_t now);
     void serviceRecovery(uint32_t now);
+#if OPENOSC_BOARD == 702
+    bool offerUpdate();
+#endif
     bool recoveryPending_=false;
     char recoveryInstall_[FirmwareUpload::NameBytes]{}; // The image the coming Recovery installs and starts ("": its menu).
     uint32_t recoveryAt_=0;

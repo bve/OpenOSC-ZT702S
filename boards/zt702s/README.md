@@ -43,9 +43,11 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 **Update over Wi-Fi** (with the [Wireless Module](#wireless-module)), no cable or computer needed:
 
 1. In the module's web admin, open the files and upload the `.ZTK` into `UPDATE`. Any name ending in `.ZTK` will do.
-2. Settings > Files and USB > **Recovery / USB files** (or `SYST:REC`). The firmware moves the newest `.ZTK` from `UPDATE`
-   into `firmware` as `ZOYI-702S-FW-V90.ZTK` and opens the bootloader's drive.
-3. Press **F2**: the bootloader installs it, as in step 4 above.
+2. Once the upload is complete, the meter asks **INSTALL UPDATE?** with the file's name. Choose **Install**. Later, Settings >
+   Files and USB > **Recovery / USB files** asks the same while a `.ZTK` waits in `UPDATE` (`SYST:REC` installs without
+   asking). The firmware moves the newest `.ZTK` from `UPDATE` into `firmware` as `ZOYI-702S-FW-V90.ZTK` and opens the
+   bootloader's drive.
+3. The bootloader's own screen only says `Press F2 to EXIT`: press **F2**, and it installs the file as in step 4 above.
 
 If this device was ever installed under a number above 90, the bootloader ignores the file named V90: install over USB
 under that number instead.
