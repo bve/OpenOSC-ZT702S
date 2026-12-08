@@ -36,6 +36,7 @@ SECTIONS
     *(.text._ZN7openosc5scope10CaptureDma12triggerEventEb* .text._ZN7openosc5scope10CaptureDma12triggerArmedEv*)
     *(.text._ZNK7openosc5scope10CaptureDma7writtenEv* .text._ZN7openosc5scope10CaptureDma12freezeRecordEv*)
     *(.text._ZN7openosc5scope10CaptureDma6launch* .text._ZN7openosc5scope10CaptureDma10startLanes*)
+    *(.text._ZN7openosc5scope10CaptureDma5refer* .text._ZNK7openosc5scope10CaptureDma7writtenEmm*)
     *(.text._ZN7openosc5scope10CaptureDma9interruptEv* .text._ZN7openosc5scope3Ets*)
     _trigger_end = .;
     /* The wireless module's UART: its interrupt decodes the reply's samples as they come. */
