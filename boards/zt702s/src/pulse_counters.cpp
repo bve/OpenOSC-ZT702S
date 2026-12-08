@@ -28,12 +28,8 @@ bool PulseCounters::start() {
     const uint32_t clock=TimerClock::apb1();
     kernelHz_=clock;
     if (!resources_.acquire(PeripheralResources::ScopeCounters,lease_)) return false;
-    CRM_APB2EN|=1U<<13; CRM_APB1EN|=1U; // TMR8, TMR2.
+    CRM_APB2EN|=1U<<13; // TMR8. The windows' time base is the core's cycle counter: TMR2 is Ets's.
     gpio_mode(GPIOA,0,CFG_IN_FLOAT);
-    tmr2->ctrl1=0; tmr2->iden=0; tmr2->stctrl=0;
-    tmr2->ctrl1=1U<<10; // PMEN: 32 bits.
-    tmr2->div=clock/1000000-1; tmr2->pr=UINT32_MAX; tmr2->swevt=1; tmr2->ists=0;
-    tmr2->ctrl1|=1;
     tmr8->ctrl1=0; tmr8->iden=0; tmr8->stctrl=0;
     tmr8->div=0; tmr8->pr=65535; tmr8->swevt=1; tmr8->ists=0;
     tmr8->stctrl=external(0);
@@ -56,13 +52,13 @@ void PulseCounters::capture() {
 }
 uint32_t PulseCounters::read(uint32_t (&counts)[2]) const {
     CriticalSection guard;
-    const uint32_t began=tmr2->cval;
+    const uint32_t began=DWT->CYCCNT;
     const uint32_t high=high_; const uint16_t low=uint16_t(tmr8->cval);
     const bool pending=tmr8->ists&1;
     const uint16_t after=pending ? uint16_t(tmr8->cval) : low;
     counts[0]=CounterWindow::extend16(high,low,pending,after);
     counts[1]=0;
-    return began+uint32_t(tmr2->cval-began)/2;
+    return began+uint32_t(DWT->CYCCNT-began)/2;
 }
 void PulseCounters::filter(uint8_t level) const { tmr8->stctrl=external(level); }
 void PulseCounters::publish(unsigned channels) {
@@ -73,7 +69,7 @@ void PulseCounters::invalidate(uint32_t now) {
     if (!lease_.valid()) return;
     filter(0); // A cycle starts unfiltered.
     uint32_t counts[2]; const uint32_t cycles=read(counts);
-    window_.begin(counts,cycles,now,1000000,kernelHz_);
+    window_.begin(counts,cycles,now,kernelHz_,kernelHz_); // Cycles of the core clock, the timers' kernel clock here.
     polledAt_=now;
     policy_.forget();
     for (auto &channel : snapshot_.channels) channel={};

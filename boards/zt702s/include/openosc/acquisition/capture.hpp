@@ -54,6 +54,7 @@ private:
     void quiesce(bool stopClock);
     void abandon(DataStatus status);
     void startLanes(const CaptureTiming &timing, uint32_t mode);
+    void launch(const CaptureTiming &timing);
     void orderLanes(); // Four lanes' quarters to consecutive samples, in place.
     void makeSigned();
     uint32_t laneOffset_ = 0; // Of the ADC's zero at this clock, in each byte.

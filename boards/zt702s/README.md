@@ -127,6 +127,17 @@ Seven things that OpenOSC does not have (yet):
 - **Scope:** 20 mV to 10 V per division, up to 34.3 MS/s, records up to 32K points, Roll, all of OpenOSC's triggers that
   need one channel, FFT with THD, persistence, density, history, cursors, reference, UART and other one-wire decoders,
   pop-ups while adjusting (Settings > Display > Adjustment pop-ups).
+- **Equivalent time:** Settings > Device > Performance > Equivalent time (off by default) shows a repetitive signal
+  at 240 MS/s, 4.17 ns a point, where the ADC samples at 34.3 MS/s: at 500 ns/div and faster, with an Edge trigger.
+  The trigger edge's place within its sample period comes from TMR2 capturing the comparator's edge on PA0, and
+  2048 points around the trigger are folded from the records. [docs/EQUIVALENT_TIME.md](../../docs/EQUIVALENT_TIME.md)
+  has when it runs and what to keep in mind; the code is `src/ets.cpp`.
+
+  | Real time, 100 ns/div | Equivalent time, 100 ns/div |
+  |---|---|
+  | ![The generator's edge in real time](images/equivalent-time-off.png) | ![The same edge in equivalent time](images/equivalent-time-on.png) |
+
+  ![Settings > Device > Performance > Equivalent time](images/equivalent-time-menu.png)
 - **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, charge counter, hold modes, log and
   dBm (AC voltage). The meter chip measures by itself and sends about three readings a second, as with the stock firmware,
   so the top bar's fps counter shows 3 to 4 there: it counts redraws, and the screen is redrawn only when something on it

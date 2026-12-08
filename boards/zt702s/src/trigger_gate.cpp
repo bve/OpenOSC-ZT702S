@@ -1,5 +1,6 @@
 // The trigger comparator of the ZT702S is on PB8 (EXINT line 8, high while the signal is below the threshold:
 // the signal's rising edge is the pin's falling one). TMR6 makes the prefill, Auto and post-trigger delays.
+#include "openosc/acquisition/ets.hpp"
 #include "openosc/acquisition/record_depths.hpp"
 #include "openosc/acquisition/trigger_gate.hpp"
 #include "openosc/platform/board.hpp"
@@ -93,6 +94,7 @@ void TriggerGate::elapsed() {
         phase_ = Phase::Armed;
         if (forcePending_ || settings_.videoSearchMs()) { forcePending_ = false; event(false); return; }
         if (sink_) sink_->triggerArmed();
+        Ets::arm(); // The next comparator edge is the trigger: its phase capture starts clean.
         exint->ists = Line; // An edge from before the arming is none.
         exint->inten |= Line;
         enable(IrqExint9_5, 1);
@@ -102,6 +104,7 @@ void TriggerGate::elapsed() {
 }
 void TriggerGate::event(bool external) {
     if (phase_ != Phase::Armed || !sink_) return;
+    if (external) Ets::stamp();
     exint->inten &= ~Line;
     disable(IrqExint9_5);
     tmr6->ctrl1 = 0; tmr6->iden = 0; tmr6->ists = 0;

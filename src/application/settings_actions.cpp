@@ -28,6 +28,7 @@ ui::SettingsProperties ApplicationController::settingsRows() const {
     const auto *clocked = data_.interleaveOffsetAtClock();
     rows.interleave({data_.interleaveBlockers(), data_.interleaveCalibrated(), clocked ? *clocked : 0.f,
                      data_.interleaveMeasurement().active()});
+    rows.equivalentTime(data_.equivalentTimeBlockers());
 #if OPENOSC_BOARD == 702
     rows.battery(battery_.curve().fullSeconds(), battery_.curve().learnedPercent());
 #endif
@@ -124,6 +125,7 @@ void ApplicationController::applySettings(const Preferences &chosen, uint32_t no
                                   : prefs_.usbController ? tr(TextId::MsgUsbControllerEnabled) : tr(TextId::MsgUsbControllerOff), now);
     }
     if (chosen.scope.interleave != prefs_.scope.interleave) selectInterleave(scope::InterleaveMode(chosen.scope.interleave), now);
+    if (chosen.scope.equivalentTime != prefs_.scope.equivalentTime) selectEquivalentTime(scope::EquivalentTimeMode(chosen.scope.equivalentTime), now);
     if (chosen.showFps != prefs_.showFps) counterStale_ = true; // Redrawn on the next display pass.
     const bool idle = chosen.idle.backlightSeconds != prefs_.idle.backlightSeconds || chosen.idle.dimPercent != prefs_.idle.dimPercent ||
                       chosen.idle.powerOffMinutes != prefs_.idle.powerOffMinutes;

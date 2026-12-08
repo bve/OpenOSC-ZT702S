@@ -5,13 +5,16 @@
 
 namespace openosc::scope {
 // The trigger comparator's hardware counter: PA0 clocks TMR8 (16 bits, its overflows counted in software),
-// windows on TMR2's microseconds. With timed(true) a slow signal is timed instead (ReciprocalPolicy): PA0's
+// windows on the core's 240 MHz cycle counter (TMR2 is left to Ets). With timed(true) a slow signal is timed instead (ReciprocalPolicy): PA0's
 // EXINT line 0 interrupt stamps the edges with the 240 MHz cycle counter. There is no second channel.
 class PulseCounters {
 public:
     static void interrupt(); // TMR8's overflow.
     static void capture();   // EXINT line 0.
-    static constexpr unsigned CapturePriority=2; // Below the capture DMA and the trigger (1); bounded by FastLimit.
+    // Above the trigger and the capture DMA (1): a reading is the edges between a window's first and last
+    // stamp, so a stamp that waits for the trigger's handler on the same edge (1.3 us) is its error, tens of
+    // ppm at the fast time bases where every record triggers. The handler takes 0.3 us; FastLimit bounds it.
+    static constexpr unsigned CapturePriority=0;
     explicit PulseCounters(PeripheralResources &resources):resources_(resources) {}
     ~PulseCounters() { stop(); }
     bool start();

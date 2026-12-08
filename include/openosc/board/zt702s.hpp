@@ -19,7 +19,8 @@ struct Zt702s : Zt702sIdentity {
     static constexpr Pin ChargeStatus{Port::C, 11};
     static constexpr bool Pe10LowInGenerator = false;
     // DMM: four digits, 9999 counts. Diode tones through a Wireless Module wired to the buzzer, as on the ZT703S.
-    static constexpr Capabilities Features{GeneratorDriver::Dac, true, false, DmmCounts::Counts9999, false, true};
+    // Equivalent time: Ets's 2048 cells of the 240 MHz timer's period (boards/zt702s/src/ets.cpp).
+    static constexpr Capabilities Features{GeneratorDriver::Dac, true, false, DmmCounts::Counts9999, false, true, 8533};
     static constexpr uint16_t BootPowerControlWord = 0;
     static constexpr uint16_t GeneratorControlBits = 0;
 };
