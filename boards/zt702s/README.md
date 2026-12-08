@@ -162,10 +162,8 @@ Seven things that OpenOSC does not have (yet):
   three a second, e.g. `Voltage:000.2 mV`, without a line end), as OpenOSC does on the ZT703S. Not for temperature, and not with the generator on.
 - **PC programs:** the meter has OpenOSC's USB id 0483:572A. Two programs know the ZT-702S (one channel, square-only
   generator, its clock):
-  - [zoyi_gui](https://github.com/fletto2/zoyi_gui), a desktop program for Windows, Linux and macOS. 702 support was
-    merged in [fletto2/zoyi_gui#21](https://github.com/fletto2/zoyi_gui/pull/21) after its release 0.1.16; until a
-    release has it, builds of its main branch are in the
-    [PC software preview](https://github.com/bve/OpenOSC-ZT702S/releases/tag/pc-preview).
+  - [zoyi_gui](https://github.com/fletto2/zoyi_gui), a desktop program for Windows, Linux and macOS, from its release
+    [0.1.17](https://github.com/fletto2/zoyi_gui/releases) on.
   - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge). 702 support
     is proposed in [Fyfar/openosc-panel#56](https://github.com/Fyfar/openosc-panel/pull/56); until it is merged, that
     version runs at [nightfly0815.github.io/openosc-panel](https://nightfly0815.github.io/openosc-panel/).
