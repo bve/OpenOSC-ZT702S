@@ -22,6 +22,7 @@ bool ProtocolMachine::configure(const Settings &s, const scope::FrameMetadata &m
         o.timingUncertaintyPoints = window(m) - 1; // Four-lane read skew (EdgeScanner::LaneSkewNs); else 0.
         return emplace<UartDecoder>().configure(o, fs);
     }
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO need two inputs (Settings::valid refuses them on the 702).
     case Protocol::I2c: {
         I2cOptions o;
         o.sdaChannel = s.i2c.sdaChannel; o.sclChannel = uint8_t(s.i2c.sdaChannel ^ 1); o.windowPoints = window(m);
@@ -35,6 +36,7 @@ bool ProtocolMachine::configure(const Settings &s, const scope::FrameMetadata &m
         o.gapNs = s.spi.gapNs; o.manualStart = s.spi.manualStart; o.windowPoints = window(m);
         return emplace<SpiDecoder>().configure(o, fs);
     }
+#endif
     case Protocol::Lin: {
         LinOptions o;
         o.baud = s.lin.baud;
@@ -59,11 +61,13 @@ bool ProtocolMachine::configure(const Settings &s, const scope::FrameMetadata &m
     }
     case Protocol::Ws2812: return emplace<Ws2812Decoder>().configure(fs);
     case Protocol::Ir: return emplace<IrDecoder>().configure(fs);
+#if OPENOSC_BOARD != 702
     case Protocol::Mdio: { // MDC on the Line row's channel, MDIO on the other.
         MdioOptions o;
         o.clockChannel = s.channel; o.dataChannel = uint8_t(s.channel ^ 1); o.windowPoints = window(m);
         return emplace<MdioDecoder>().configure(o);
     }
+#endif
     case Protocol::Mavlink: { // A TTL UART line, 8N1 LSB first; only the baud rate from UART.
         MavlinkOptions o;
         o.baud = s.uart.baud; o.inverted = s.uartInverted();
@@ -88,6 +92,7 @@ bool ProtocolMachine::configure(const Settings &s, const scope::FrameMetadata &m
     }
 }
 void ProtocolMachine::initialLevel(uint8_t channel, int level) {
+    if (OPENOSC_BOARD == 702) return;
     if (protocol_ == Protocol::I2c) as<I2cDecoder>().initialLevel(channel, level);
     else if (protocol_ == Protocol::Spi) as<SpiDecoder>().initialLevel(channel, level);
     else if (protocol_ == Protocol::Mdio) as<MdioDecoder>().initialLevel(channel, level);
@@ -100,19 +105,24 @@ uint32_t ProtocolMachine::dropped() const {
     case Protocol::Modbus: return as<ModbusDecoder>().dropped();
     case Protocol::Ws2812: return as<Ws2812Decoder>().dropped();
     case Protocol::Ir: return as<IrDecoder>().dropped();
+#if OPENOSC_BOARD != 702
     case Protocol::Mdio: return as<MdioDecoder>().dropped();
+#endif
     case Protocol::Mavlink: return as<MavlinkDecoder>().dropped();
     case Protocol::Sbus: return as<SbusDecoder>().dropped();
     case Protocol::Crsf: return as<CrsfDecoder>().dropped();
     case Protocol::Dshot: return as<DshotDecoder>().dropped();
+#if OPENOSC_BOARD != 702
     case Protocol::I2c: return as<I2cDecoder>().dropped();
     case Protocol::Spi: return as<SpiDecoder>().dropped();
+#endif
     case Protocol::Lin: return as<LinDecoder>().dropped();
     case Protocol::Can: return as<CanFdDecoder>().dropped();
     default: return 0;
     }
 }
 uint32_t ProtocolMachine::overflows() const {
+    if (OPENOSC_BOARD == 702) return 0;
     return protocol_ == Protocol::I2c ? as<I2cDecoder>().windowOverflows()
            : protocol_ == Protocol::Spi ? as<SpiDecoder>().windowOverflows()
            : protocol_ == Protocol::Mdio ? as<MdioDecoder>().windowOverflows() : 0;
