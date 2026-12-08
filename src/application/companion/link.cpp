@@ -486,7 +486,9 @@ void Link::expire(uint32_t now, InstrumentUsb &usb) {
         const bool again = state_ == State::On ? recovery_.expired(autoClockPending_ ? Command::Status : pending_, now)
                          : state_ == State::Starting && pending_ == Command::Hello && recovery_.helloExpired(now);
         if (again) { restart(usb); return; }
-        finish(usb, State::Unavailable, pending_ == Command::Sleep ? SleepUnconfirmed : TextId::MsgCompanionLinkTimedOut);
+        const bool sleep = pending_ == Command::Sleep;
+        finish(usb, State::Unavailable, sleep ? SleepUnconfirmed : TextId::MsgCompanionLinkTimedOut);
+        if (!sleep) recovery_.unavailable(now);
         return;
     }
     if (pending_ == Command::Stream) abortSession(usb);
@@ -537,6 +539,7 @@ void Link::pollWire(uint32_t now, bool busWindow, InstrumentUsb &usb, scpi::Engi
         }
         return;
     }
+    if (state_ == State::Unavailable && recovery_.retryDue(now)) { recovery_.retrying(now); begin(); }
     if (!engaged()) return;
     if (busBlocked_ == busWindow) {
         busBlocked_ = !busWindow;
