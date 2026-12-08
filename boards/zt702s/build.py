@@ -295,6 +295,8 @@ def report_profile(sym):
     measured = (HERE / 'hot_code.version').read_text().strip()
     line = f'Run-time profile of {measured}: {100 * fast / total:.0f} % of its run time lies in the zero-wait flash'
     print(line)
+    if fast < 0.95 * total:  # functions upstream renamed or moved no longer get their zero-wait place
+        print(f'warning: {line}, under 95 %: measure hot_code.txt again (README, "Zero-wait flash")', file=sys.stderr)
     if measured != VERSION:
         print(f'warning: hot_code.txt was measured on {measured}, this is {VERSION}: measure it again (README, "Zero-wait flash")',
               file=sys.stderr)
