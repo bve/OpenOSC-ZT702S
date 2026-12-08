@@ -52,14 +52,6 @@ SECTIONS
     _hot_end = .;
   } > FLASH1
 
-  .part2 : {
-    _part2_start = .;
-    */fonts/*.o(.text* .rodata*)
-    *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding* .text._ZN7openosc9ThemeJson*)
-    *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
-    . = ALIGN(4);
-    _part2_end = .;
-  } > FLASH2
   .part3 : {
     _part3_start = .;
     *(.text._ZN7openosc21ApplicationController* .text._ZNK7openosc21ApplicationController*)
@@ -70,6 +62,8 @@ SECTIONS
     *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
     *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
+    /* Ahead of .part2, whose ui pattern would take it first. */
+    *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
     /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */
     *(.text._ZN7openosc15PreferencesFile* .text._ZNK7openosc15PreferencesFile* .text._ZN7openosc11Preferences* .text._ZNK7openosc11Preferences*)
     *(.text._ZN7openosc9JsonFiles* .text._ZNK7openosc9JsonFiles*)
@@ -77,6 +71,14 @@ SECTIONS
     . = ALIGN(4);
     _part3_end = .;
   } > FLASH3
+  .part2 : {
+    _part2_start = .;
+    */fonts/*.o(.text* .rodata*)
+    *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding*)
+    *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
+    . = ALIGN(4);
+    _part2_end = .;
+  } > FLASH2
 
   .text : {
     *(.text*) *(.rodata*)
