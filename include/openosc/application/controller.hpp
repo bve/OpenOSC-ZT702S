@@ -699,7 +699,11 @@ private:
     uint32_t dataAt_ = 0, lastScopeSequence_ = 0, lastMeterSequence_ = 0;
     uint32_t meterBarAt_ = 0, lastMeterGaugeSequence_ = 0;
     unsigned selectedChannel_ = 0;
+#if OPENOSC_BOARD == 702 // One input, no math trace: never selected, and the code for it falls away.
+    struct { constexpr operator bool() const { return false; } void operator=(bool) {} } mathSelected_;
+#else
     bool mathSelected_ = false;
+#endif
     bool dataRefresh_ = true;
     generator::Snapshot lastGenerator_;
     DataStatus lastMeterStatus_ = DataStatus::NoData;

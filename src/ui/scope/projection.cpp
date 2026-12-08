@@ -58,8 +58,9 @@ bool Model::projectTime(const scope::FrameView &frame, bool fresh, uint32_t now,
     Source source(frame, options_, statistics_);
     constexpr unsigned math = MathView::TraceIndex;
     constexpr int DcLimit = 4096, AcLimit = 16384;
-    const bool removeDc = source.enabled(math) && options_.mathView.removeDc;
-    if (source.enabled(math)) {
+    const bool mathOn = OPENOSC_BOARD != 702 && source.enabled(math); // CH1 op CH2: two inputs.
+    const bool removeDc = mathOn && options_.mathView.removeDc;
+    if (mathOn) {
         const int divisions = PlotFrame::verticalDivisions(options_.usesSquareGrid());
         const auto &view = options_.mathView;
         const auto &input = frame.metadata().channels[0];
