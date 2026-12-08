@@ -146,8 +146,15 @@ Seven things that OpenOSC does not have (yet):
   firmware, or a square wave of 0.1 Hz to 5 MHz with adjustable duty.
 - **Multimeter readings as text:** Multimeter > MENU > Serial 115200 sends them from the same terminal (8N1, 3 V, at most
   three a second, e.g. `Voltage:000.2 mV`, without a line end), as OpenOSC does on the ZT703S. Not for temperature, and not with the generator on.
-- **PC program:** it has OpenOSC's USB id 0483:572A, and [zoyi_gui](https://github.com/fletto2/zoyi_gui) 0.1.13 finds it and
-  shows its waveform (about 10 frames/s) and readings. Its red "core 240 MHz" is about the ZT703S's clock; ignore it.
+- **PC programs:** the meter has OpenOSC's USB id 0483:572A. Two programs know the ZT-702S (one channel, square-only
+  generator, its clock):
+  - [zoyi_gui](https://github.com/fletto2/zoyi_gui), a desktop program for Windows, Linux and macOS. 702 support was
+    merged in [fletto2/zoyi_gui#21](https://github.com/fletto2/zoyi_gui/pull/21) after its release 0.1.16; until a
+    release has it, builds of its main branch are in the
+    [PC software preview](https://github.com/bve/OpenOSC-ZT702S/releases/tag/pc-preview).
+  - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge). 702 support
+    is proposed in [Fyfar/openosc-panel#56](https://github.com/Fyfar/openosc-panel/pull/56); until it is merged, that
+    version runs at [nightfly0815.github.io/openosc-panel](https://nightfly0815.github.io/openosc-panel/).
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
 - **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
   generator's signal, so there is no sine and no AWG, and with those no frequency response.

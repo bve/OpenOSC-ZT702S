@@ -1,29 +1,54 @@
-# OpenOSC for the ZT-702S
+# OpenOSC for the ZT-702S / XE-702S
 
-Open-source firmware for the **ZOYI/Zotek ZT-702S**, a one-channel handheld oscilloscope and multimeter. It is also sold as the **XEAST XE-702S**, on which it was developed; as far as known the two are the same device, and it may be sold under other names too. See [Which devices](../boards/zt702s/README.md#openosc-on-the-zt-702s).
+Open firmware for the one-channel **ZOYI ZT-702S** handheld oscilloscope and multimeter, also sold as the **XEAST XE-702S**.
+It is [OpenOSC](https://github.com/bve/OpenOSC) (made for the ZT703S and ZT706S) with new drivers for this device's
+AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated with or endorsed by the manufacturer.
 
-This is a port of [OpenOSC](https://github.com/bve/OpenOSC), with the same screens, menus, settings and SCPI commands. The drivers are new, because the ZT-702S has a different microcontroller (AT32F403AVGT7). For the ZT703S and ZT706S, use [bve/OpenOSC](https://github.com/bve/OpenOSC).
+**[Download the latest release](https://github.com/bve/OpenOSC-ZT702S/releases)** ·
+[Install](../boards/zt702s/README.md#install) · [Keys](../boards/zt702s/README.md#keys) ·
+[Everything it can do](../boards/zt702s/README.md#what-it-has-and-what-it-has-not) · [Hardware](../boards/zt702s/HARDWARE.md) ·
+[Issues](https://github.com/bve/OpenOSC-ZT702S/issues)
 
 | | |
 | --- | --- |
 | ![Scope: the generator's 1 kHz square](../boards/zt702s/images/scope.png) | ![Multimeter](../boards/zt702s/images/multimeter.png) |
 | ![FFT with THD](../boards/zt702s/images/fft.png) | ![Generator](../boards/zt702s/images/generator.png) |
 
-> [!WARNING]
-> You install this at your own risk. It was developed on an XE-702S that came with stock firmware 1.03.51; a user reported it also starts on a ZOYI ZT-702S with 1.03.55.
+## What the device can do with it
 
-**Added in this port:** labelled menu keys for Measure, Generator, FFT and Device settings, so nothing is hidden behind
-a long hold, a battery percent that learns the cell's run time, and a CPU that sleeps when it has nothing to do. See [Added in this port](../boards/zt702s/README.md#added-in-this-port).
+- **Oscilloscope:** 20 mV to 10 V per division, up to 34.3 MS/s, records up to 32K points, Roll, every OpenOSC trigger
+  that needs one channel, FFT with THD, persistence, density, history, cursors, reference trace and measurements.
+- **Equivalent time:** a repetitive signal at 240 MS/s (4.17 ns a point) at 500 ns/div and faster.
+- **Decoders:** UART, RS-232, RS-485, LIN, CAN, DMX512, 1-Wire, Modbus, WS2812, infrared (NEC, RC-5, RC-6),
+  MAVLink, SBUS, CRSF and DShot, with CSV export. Decoders that need a clock line or a second channel are not possible.
+- **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, trend chart, hold modes, charge counter,
+  CSV logging, dBm, high-voltage warning, diode tones and readings sent as text over the generator terminal.
+- **Generator:** a square wave from 0.1 Hz to 5 MHz with adjustable duty on the probe compensation terminal.
+- **USB:** a serial port with OpenOSC's SCPI commands, and the drive with recorded files and screenshots.
+- **Wireless Module (optional):** an ESP32-C3 or ESP32-S3 SuperMini on four pads adds Wi-Fi, Bluetooth LE, SCPI over the
+  network, file access in the browser and diode tones. [Wiring and notes](../boards/zt702s/README.md#wireless-module).
 
-- **[Download](https://github.com/bve/OpenOSC-ZT702S/releases)** and **[install, or go back to the stock firmware](../boards/zt702s/README.md#install)**
-- [Keys](../boards/zt702s/README.md#keys)
-- [What it has and what it has not](../boards/zt702s/README.md#what-it-has-and-what-it-has-not)
-- [Wireless Module](../boards/zt702s/README.md#wireless-module)
-- [Build](../boards/zt702s/README.md#build): `pio run -e zt702s_firmware`
-- [Take over a newer OpenOSC](../boards/zt702s/README.md#taking-over-a-newer-openosc)
-- [Hardware](../boards/zt702s/HARDWARE.md): pins, display, keys, front end, multimeter chip, flash map
-- [Origin and licences](../boards/zt702s/README.md#origin-and-licences): GPL-3.0
+Not possible with this hardware: a second channel (and with it X-Y and Math), sine or arbitrary waveforms, and frequency
+response. The firmware is in English only.
 
-The [OpenOSC wiki](https://github.com/bve/OpenOSC/wiki) explains the instruments and the SCPI commands. It describes the two-channel devices, so not everything there applies here.
+## PC programs
 
-The rest of this repository is OpenOSC's own source with its history, so that new versions can be merged. Its README is [here](../README.md).
+| Program | Runs on | ZT-702S support |
+| --- | --- | --- |
+| [zoyi_gui](https://github.com/fletto2/zoyi_gui) | Windows, Linux, macOS | Merged in [fletto2/zoyi_gui#21](https://github.com/fletto2/zoyi_gui/pull/21). Until a release has it: builds in the [PC software preview](https://github.com/bve/OpenOSC-ZT702S/releases/tag/pc-preview). |
+| [OpenOSC Panel](https://github.com/Fyfar/openosc-panel) | Chrome or Edge (Web Serial), nothing to install | Proposed in [Fyfar/openosc-panel#56](https://github.com/Fyfar/openosc-panel/pull/56). Until it is merged: [preview in the browser](https://nightfly0815.github.io/openosc-panel/). |
+
+Both previews are temporary and go away once the projects release ZT-702S support themselves.
+
+## Versions
+
+- **Releases** (`v<OpenOSC version>-702s`) follow OpenOSC's releases and were tried on an XE-702S.
+- **[Dev builds](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s)** carry each tested change between releases.
+
+## Source
+
+This repository is OpenOSC's history with the port in [`boards/zt702s`](../boards/zt702s) and small, guarded changes in the
+shared code, so that OpenOSC's new features and fixes merge as they are. Changes that help OpenOSC itself go back to it as
+pull requests. The [root README](../README.md) is OpenOSC's own and describes the ZT703S/ZT706S.
+
+Licence: GPL-3.0, as OpenOSC.
