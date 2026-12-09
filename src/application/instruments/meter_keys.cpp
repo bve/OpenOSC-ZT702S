@@ -128,11 +128,9 @@ void ApplicationController::serviceMeterFunctionPopup(uint32_t now) {
     const auto mode = meterMode();
     if (!meterFunctionPopup_.confirm(data_.dmmSelectionStatus(), data_.dmmFunctionPending(), mode,
                                      data_.meter().latest().sequence, now)) return;
-    // The red lead has to move where the new function measures through another jack. The DMM cannot
-    // tell where the leads are, with one exception: it reports its current input (Result::currentInput,
-    // what makes F4 the mA key). A change to mA under that flag asks for no move.
-    const bool there = data_.meter().latest().currentInput && dmm::Terminals::live(mode.function) == dmm::Jack::Milliamps;
-    if (lead && !there && view_.leadNotice(meterFunctionPopup_.origin().function, mode.function, now)) return;
+    // The red lead has to move where the new function measures through another jack. The DMM cannot tell
+    // where the leads are: Result::currentInput is set in A as in mA (it makes F4 the mA key), not by a lead.
+    if (lead && view_.leadNotice(meterFunctionPopup_.origin().function, mode.function, now)) return;
     if (!prefs_.meterAdjustmentPopups) return;
     char value[48];
     std::snprintf(value, sizeof value, "%s%s", tr(MeterFunctions[unsigned(mode.function)].name), mode.vfc ? " VFC" : "");
