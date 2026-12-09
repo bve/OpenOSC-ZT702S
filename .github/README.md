@@ -38,7 +38,9 @@ response. The firmware is in English only.
 | [zoyi_gui](https://github.com/fletto2/zoyi_gui) | Windows, Linux, macOS | From [release 0.1.17](https://github.com/fletto2/zoyi_gui/releases) on. |
 | [OpenOSC Panel](https://github.com/Fyfar/openosc-panel) | Chrome or Edge (Web Serial), nothing to install | From [release 0.40.0](https://github.com/Fyfar/openosc-panel/releases) on. [Open in the browser](https://fyfar.github.io/openosc-panel/). |
 
-The panel's preview is temporary and goes away once the panel releases ZT-702S support itself.
+The OpenOSC Panel keeps one layout for every model on purpose: what the ZT-702S does not have (CH2, X-Y, Math, Bode,
+the generator's other shapes) stays on screen greyed out, and its tooltip says why. zoyi_gui hides those controls for
+now; the same approach is proposed there in [fletto2/zoyi_gui#22](https://github.com/fletto2/zoyi_gui/pull/22).
 
 ## Versions
 

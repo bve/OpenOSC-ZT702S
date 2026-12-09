@@ -170,6 +170,8 @@ Seven things that OpenOSC does not have (yet):
     [0.1.17](https://github.com/fletto2/zoyi_gui/releases) on.
   - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge), from its
     release [0.40.0](https://github.com/Fyfar/openosc-panel/releases) on: [open it](https://fyfar.github.io/openosc-panel/).
+  What the ZT-702S does not have stays visible in the panel, greyed out with the reason in its tooltip (one layout for
+  every model).
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
   A mode change (`SYST:MODE` or the MODE key) keeps the serial session: the port does not reconnect as on the ZT703S,
   `*IDN?` names the new profile, and a reply under way is sent to the end.
