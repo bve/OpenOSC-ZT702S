@@ -171,7 +171,15 @@ void Engine::poll(uint32_t now) {
     followParallel();
     // USB re-enumerates for the new identity. The wireless stream stays open and must still
     // complete any reply already started and dispatch commands queued behind the mode change.
-    if (transport_ != Transport::Companion && profileKnown_ && profile_ != meterProfile()) {
+    // So does the ZT702S's USB: one serial session across profiles (its InstrumentUsb::profileChanged
+    // does nothing), and the OpenOSC Panel switches it in place as over Wi-Fi (Fyfar/openosc-panel 0f09157).
+#if defined(OPENOSC_BOARD) && OPENOSC_BOARD == 702
+    constexpr bool usbStays = true;
+#else
+    constexpr bool usbStays = false;
+#endif
+    const bool stays = transport_ == Transport::Companion || (usbStays && transport_ == Transport::Usb);
+    if (!stays && profileKnown_ && profile_ != meterProfile()) {
         reset(); closeFile(); return;
     }
     profile_ = meterProfile(); profileKnown_ = true;

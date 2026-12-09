@@ -24,6 +24,8 @@ public:
     void stop();
     void poll(uint32_t now);
     void reattach(uint32_t now) { if (enabled_) { stop(); reattachAt_ = now + 200; pending_ = true; } }
+    // One session across SYST:MODE and the MODE key: no re-enumeration, and the SCPI engine keeps the session
+    // (scpi/engine.cpp). The OpenOSC Panel relies on it (it switches in place over USB on the ZT702S).
     void profileChanged(uint32_t) {}
     bool attached() const { return active_ || pending_; }
     bool onBus() const { return active_; }

@@ -171,6 +171,8 @@ Seven things that OpenOSC does not have (yet):
   - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge), from its
     release [0.40.0](https://github.com/Fyfar/openosc-panel/releases) on: [open it](https://fyfar.github.io/openosc-panel/).
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
+  A mode change (`SYST:MODE` or the MODE key) keeps the serial session: the port does not reconnect as on the ZT703S,
+  `*IDN?` names the new profile, and a reply under way is sent to the end.
 - **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
   generator's signal, so there is no sine and no AWG, and with those no frequency response.
 - **Wireless Module:** OpenOSC's ESP32-C3 and ESP32-S3 add-ons are supported in the firmware, with the diode tones, see below.
