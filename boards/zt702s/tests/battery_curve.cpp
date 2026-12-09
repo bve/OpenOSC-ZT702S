@@ -70,5 +70,47 @@ int main(int, char **argv) {
         for (int i = 0; i < 100; ++i) e.poll(4080, false, true, 3);
         std::printf("charged in another charger: %d %%\n", e.gauge.state().percent); CHECK(e.gauge.state().percent >= 97);
     }
+    { // PE3 stuck high (GitHub #12): a cell of 1.65 times the run time, charged in the device and run down, three times.
+        BatteryCurve::Stored kept; bool have = false;
+        const double k = 1.65;
+        for (int round = 0; round < 3; ++round) {
+            Device *d = new Device; if (have) CHECK(d->gauge.curve().load(kept));
+            for (int i = 0; i < 6000; ++i) d->poll(4150, true, false, 2); // Charging: PC11 low.
+            CHECK(d->gauge.state().percent == 99);
+            for (int i = 0; i < 1200; ++i) d->poll(4140, true, true, 2);  // The charger finished, the cable still in.
+            CHECK(d->gauge.state().percent == 100);
+            int worst = 0, last = 101; double used = 0;
+            for (; used < (end+60)*k; used += .1) { // The cable pulled: PE3 stays high, PC11 high.
+                const double t = used/k;
+                d->poll(at(t), true, true, 3);
+                const int p = d->gauge.state().percent;
+                if (used > 5) { if (round) worst = std::max(worst, abs(p - int(100*std::max(0., 1-t/end)+.5))); CHECK(p <= last); last = p; }
+                if (round == 2 && int(used*10+.5) == 60000) { // Off and on again in the middle: no 100 %, and what was learned goes on.
+                    kept = d->gauge.curve().store(); delete d; d = new Device; CHECK(d->gauge.curve().load(kept));
+                    for (int i = 0; i < 100; ++i, used += .1) d->poll(at(used/k), true, true, 3);
+                    CHECK(abs(d->gauge.state().percent - p) <= 2); last = 101;
+                }
+            }
+            CHECK(d->gauge.state().percent <= 1); CHECK(d->gauge.state().low); CHECK(d->gauge.curve().sourceDoubted());
+            std::printf("PE3 stuck, charge %d: off by %d at most; full %u s (true %.0f), learned %u %%\n", round+1, worst, d->gauge.curve().fullSeconds(), end*k, d->gauge.curve().learnedPercent());
+            if (round) { CHECK(worst <= 5); CHECK(abs(int(d->gauge.curve().fullSeconds()) - int(end*k)) < end*k*.1); }
+            kept = d->gauge.curve().store(); have = true; delete d;
+        }
+        // The line falls after all: believed again.
+        Device d; CHECK(d.gauge.curve().load(kept)); CHECK(d.gauge.curve().sourceDoubted());
+        for (int i = 0; i < 100; ++i) d.poll(3900, true, true, 2);
+        for (int i = 0; i < 100; ++i) d.poll(3900, false, true, 2);
+        CHECK(!d.gauge.curve().sourceDoubted());
+    }
+    { // A sound device left on the cable, full: the cell sags to the charger's restart (150 mV) and is topped up. 100 %, no doubt.
+        Device d; d.cable(4135, false, 600);
+        for (int cycle = 0; cycle < 3; ++cycle) {
+            for (int i = 0; i < 36000; ++i) { d.poll(4135 - 150.*i/36000, true, true, 3); if (i > 100) CHECK(d.gauge.state().percent == 100); }
+            d.cable(4100, false, 300); CHECK(d.gauge.state().percent == 99);
+        }
+        CHECK(!d.gauge.curve().sourceDoubted());
+        for (int i = 0; i < 100; ++i) d.poll(4060, false, true, 3); // And off the cable as before.
+        CHECK(d.gauge.state().percent >= 97);
+    }
     std::printf(bad ? "%d failed\n" : "all passed\n", bad); return bad != 0;
 }

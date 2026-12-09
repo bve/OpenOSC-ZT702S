@@ -71,6 +71,9 @@ public:
         if (stable_==11) {
             known_=true;
             if (state_.external!=external) { sum_=0; averaged_=0; lowRun_=clearRun_=0; // A new power path: a fresh verdict.
+#if OPENOSC_BOARD == 702
+                if (!external) curve_.doubtSource(false); // The line does fall on this device.
+#endif
                 restart_=OPENOSC_BOARD==702; } // Its charger lifts the cell by 0.1 V and more: no average over both.
             // A plug-in ends a countdown at once; with PC9 stuck high it shows only as charging.
             if (external && (!state_.external || !chargeStatusHigh)) { lowRun_=clearRun_=0; low_=state_.low=false; }
@@ -82,6 +85,14 @@ public:
     BatteryCurve &curve() { return curve_; }
     const BatteryCurve &curve() const { return curve_; }
     void time(uint32_t now) { now_=now; } // Before sample().
+    // PE3 is not proven VBUS either: on one device it stayed high on battery (GitHub #12), and "external, charger
+    // idle" then held 100 % down to the low cutoff, with nothing learned. A TP4056 with a source starts again about
+    // 150 mV under its end voltage (PC11 goes low). A cell that falls SagMv under the highest level seen that way,
+    // or under NoSourceMv, with PC11 still high has no source: the line is doubted from then on (kept with the
+    // curve). Doubted, "external, charger idle" counts as on battery: percent from the curve, and the run time is
+    // learned. PC11 low is still a charge. The doubt ends when PE3 is seen to fall.
+    static constexpr int32_t SagMv = 200, NoSourceMv = 3900, LeaveMv = 40;
+    static constexpr uint8_t SagWindows = 15; // 30 s.
 #endif
     void sample(uint16_t raw) {
         if (raw>4095) return;
@@ -106,8 +117,21 @@ public:
         }
 #if OPENOSC_BOARD == 702
         const int32_t rested=(filtered_-lift_)/16;
-        if (state_.external) { curve_.charged(rested,state_.full); charger_=true; full_=state_.full; }
-        else if (charger_) { curve_.charged(rested,full_); charger_=false; }
+        const bool done=state_.external && state_.full; // PE3 high and the charger idle: on the cable and full, or PE3 stuck.
+        if (!done) { peak_=0; sagRun_=0; }
+        else if (rested>peak_) peak_=rested;
+        if (state_.external && !(done && curve_.sourceDoubted())) {
+            curve_.charged(rested,state_.full); charger_=true; full_=state_.full;
+            if (done) {
+                sagRun_=rested<peak_-SagMv || rested<NoSourceMv ? uint8_t(sagRun_+1) : 0;
+                if (sagRun_>=SagWindows) { // No source: on battery from here, the step under way not a whole one.
+                    curve_.doubtSource(true); curve_.charged(rested,false); charger_=false;
+                }
+            }
+        } else if (charger_) { // Off the cable. With PE3 doubted: the charger finished, and the cell has to leave its end voltage first.
+            curve_.charged(rested,done || full_);
+            if (!done || rested<peak_-LeaveMv) charger_=false;
+        }
         else if (!state_.measured) curve_.start(rested);
         else curve_.run(rested,now_-level_>10000 ? 10000 : now_-level_);
         level_=now_;
@@ -162,7 +186,7 @@ private:
         }
         state_.low=low_;
 #if OPENOSC_BOARD == 702
-        state_.percent=state_.full ? 100 : curve_.percent();
+        state_.percent=state_.full && !curve_.sourceDoubted() ? 100 : curve_.percent();
         state_.bars=uint8_t(state_.percent>=80 ? 5 : state_.percent/20+1);
 #else
         state_.percent=percent(state_.millivolts);
@@ -180,6 +204,8 @@ private:
     bool low_=false,known_=false,restart_=false;
 #if OPENOSC_BOARD == 702
     BatteryCurve curve_;
+    int32_t peak_=0; // The highest level with PE3 high and the charger idle.
+    uint8_t sagRun_=0;
     uint32_t now_=0,level_=0; // ms; level_: of the last window.
     bool charger_=false,full_=false; // The window before: on the cable, the charger finished.
 #endif
