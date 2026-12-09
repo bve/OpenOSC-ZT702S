@@ -46,6 +46,15 @@ int FunctionIcon::sign() const {
     return std::min(Width, FunctionSymbols::width(FunctionSymbols::of(function_, beeper_), Height, true));
 }
 int FunctionIcon::ink() const { return sign() + (warning_ ? WarningGap + FunctionSymbols::dangerWidth(warningRows().height) : 0); }
+int FunctionIcon::column() const {
+    static const int widest = [] {
+        int w = 0;
+        for (unsigned f = 0; f < unsigned(dmm::Function::Unknown); ++f)
+            for (bool beeper : {false, true}) w = std::max(w, FunctionSymbols::width(FunctionSymbols::of(dmm::Function(f), beeper), Height, true));
+        return std::min(w, Width);
+    }();
+    return std::max(ink(), widest);
+}
 void FunctionIcon::draw(lv_event_t *event) {
     auto &self = *static_cast<FunctionIcon *>(lv_event_get_user_data(event));
     lv_area_t area;

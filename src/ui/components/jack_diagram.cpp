@@ -46,8 +46,7 @@ void name(lv_layer_t *layer, Style style, unsigned jack, int x, int y, int width
 }
 } // namespace
 int JackDiagram::width(Style style) {
-    if (style == Style::Used) return 2 * pitch(style);
-    if (style != Style::Inline) return int(Terminals::Jacks) * pitch(style);
+    if (style != Style::Inline) return 2 * pitch(style); // COM and the live jack.
     int width = int(Terminals::Jacks) * (geometry(style).ring + InlineGap) + int(Terminals::Jacks - 1) * InlineSpace;
     for (unsigned i = 0; i < Terminals::Jacks; ++i) width += nameWidth(style, i);
     return width;
@@ -120,7 +119,7 @@ void JackDiagram::draw(lv_event_t *event) {
     const int top = area.y1;
     const auto centre = [&](unsigned i) { return area.x1 + int(i) * step + step / 2; };
     for (unsigned i = 0, column = 0; i < Terminals::Jacks; ++i) {
-        if (self.style_ == Style::Used && !Terminals::used(self.function_, Jack(i))) continue;
+        if (!Terminals::used(self.function_, Jack(i))) continue;
         jack(i, centre(column) - g.ring / 2, top);
         name(layer, self.style_, i, area.x1 + int(column) * step, top + g.ring + LabelGap, step, ink(i), true);
         ++column;

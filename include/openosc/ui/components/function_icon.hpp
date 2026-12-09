@@ -20,6 +20,7 @@ public:
     bool beeper() const { return beeper_; }
     // The ink's width from the object's left: the sign (at most Width), and the high-voltage sign when it shows.
     int ink() const;
+    int column() const; // ink(), at least the widest sign of any function: what follows it keeps its place.
 
 private:
     static void draw(lv_event_t *event);
