@@ -295,7 +295,7 @@ void MeterScreen::meta() {
     if (drawn) {
         jacks.style(Style::Used);
         jacks.show(jackFunction_, jackColors());
-        jacks.place(jacksX + tagsWidth, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Used)) / 2);
+        jacks.place(jacksX, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Used)) / 2);
         elements.text(ElementId::Details, text);
     } else {
         if (!waiting_) {
@@ -311,7 +311,8 @@ void MeterScreen::meta() {
     if (!drawn) jacks.show(dmm::Function::Unknown, jackColors()); // Hidden, and no jack in use.
     jacks.visible(drawn);
     const int lineWidth = drawn ? std::max(1, tagsWidth - TagGap) : width;
-    if (jacksX != detailsX_) { detailsX_ = jacksX; lv_obj_set_x(line, jacksX); }
+    // Drawn: the jacks first, where they stay with or without RMS (VFC), the tags after them.
+    if (const int x = drawn ? jacksX + diagram + TagGap : jacksX; x != detailsX_) { detailsX_ = x; lv_obj_set_x(line, x); }
     if (lineWidth != detailsWidth_) { detailsWidth_ = lineWidth; lv_obj_set_width(line, lineWidth); }
     if (lv_obj_get_style_text_font(line, LV_PART_MAIN) != font) lv_obj_set_style_text_font(line, font, 0);
     // On the sign's baseline in any size; two lines centred in the sign row.

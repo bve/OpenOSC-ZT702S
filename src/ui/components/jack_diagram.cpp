@@ -15,7 +15,6 @@ constexpr Geometry geometry(Style style) {
 }
 constexpr int LabelGap = 1;                  // Stacked, Large: between a jack and its name.
 constexpr int InlineGap = 2, InlineSpace = 5; // Inline: a jack to its name, a name to the next jack.
-constexpr int ArrowRows = 10, ArrowLine = 2;  // Large: the rows over the jacks for the arrow.
 const lv_font_t *face(Style style) { return Elements::font(geometry(style).font); }
 int nameWidth(Style style, unsigned jack) { return TextFit::width(Terminals::name(Jack(jack)), face(style)); }
 // Stacked, Large: every jack in a column as wide as the widest name (and never narrower than the ring).
@@ -33,21 +32,6 @@ void disc(lv_layer_t *layer, int x, int y, int size, uint32_t color, int rim = 0
     else { box.bg_color = lv_color_hex(color); box.bg_opa = LV_OPA_COVER; }
     const lv_area_t area = {lv_coord_t(x), lv_coord_t(y), lv_coord_t(x + size - 1), lv_coord_t(y + size - 1)};
     lv_draw_rect(layer, &box, &area);
-}
-void bar(lv_layer_t *layer, int x1, int y1, int x2, int y2, uint32_t color) {
-    lv_draw_rect_dsc_t box;
-    lv_draw_rect_dsc_init(&box);
-    box.bg_color = lv_color_hex(color); box.bg_opa = LV_OPA_COVER;
-    const lv_area_t area = {lv_coord_t(std::min(x1, x2)), lv_coord_t(y1), lv_coord_t(std::max(x1, x2)), lv_coord_t(y2)};
-    lv_draw_rect(layer, &box, &area);
-}
-// The arrowhead: rows of 1, 1, 3, 3, 5, 5, 7 pixels about the cell's middle, pointing down.
-constexpr int Triangle = 7;
-void arrowhead(lv_layer_t *layer, int x, int y, uint32_t color) {
-    for (int i = 0; i < Triangle; ++i) {
-        const int half = (Triangle - 1 - i) / 2;
-        bar(layer, x + Triangle / 2 - half, y + i, x + Triangle / 2 + half, y + i, color);
-    }
 }
 void name(lv_layer_t *layer, Style style, unsigned jack, int x, int y, int width, uint32_t color, bool centred) {
     lv_draw_label_dsc_t label;
@@ -71,7 +55,7 @@ int JackDiagram::width(Style style) {
 int JackDiagram::height(Style style) {
     const int line = lv_font_get_line_height(face(style));
     if (style == Style::Inline) return line;
-    return (style == Style::Large ? ArrowRows : 0) + geometry(style).ring + LabelGap + line;
+    return geometry(style).ring + LabelGap + line;
 }
 lv_obj_t *JackDiagram::create(lv_obj_t *parent, Style style) {
     object_ = lv_obj_create(parent);
@@ -92,9 +76,9 @@ void JackDiagram::style(Style style) {
     lv_obj_set_size(object_, width(style), height(style));
     lv_obj_invalidate(object_);
 }
-void JackDiagram::show(dmm::Function function, const Colors &colors, dmm::Function previous) {
-    if (function == function_ && previous == previous_ && colors == colors_) return;
-    function_ = function; previous_ = previous; colors_ = colors;
+void JackDiagram::show(dmm::Function function, const Colors &colors) {
+    if (function == function_ && colors == colors_) return;
+    function_ = function; colors_ = colors;
     if (object_) lv_obj_invalidate(object_);
 }
 void JackDiagram::place(int x, int y) {
@@ -108,7 +92,6 @@ void JackDiagram::draw(lv_event_t *event) {
     lv_obj_get_coords(self.object_, &area);
     const auto g = geometry(self.style_);
     const auto &c = self.colors_;
-    const Jack red = Terminals::live(self.function_);
     const auto jack = [&](unsigned i, int x, int y) {
         const bool on = Terminals::used(self.function_, Jack(i)); // COM and the function's own jack, nothing else.
         if (!on) { disc(layer, x, y, g.ring, c.idle, g.rim); return; }
@@ -134,7 +117,7 @@ void JackDiagram::draw(lv_event_t *event) {
         return;
     }
     const int step = pitch(self.style_);
-    const int top = area.y1 + (self.style_ == Style::Large ? ArrowRows : 0);
+    const int top = area.y1;
     const auto centre = [&](unsigned i) { return area.x1 + int(i) * step + step / 2; };
     for (unsigned i = 0, column = 0; i < Terminals::Jacks; ++i) {
         if (self.style_ == Style::Used && !Terminals::used(self.function_, Jack(i))) continue;
@@ -142,13 +125,5 @@ void JackDiagram::draw(lv_event_t *event) {
         name(layer, self.style_, i, area.x1 + int(column) * step, top + g.ring + LabelGap, step, ink(i), true);
         ++column;
     }
-    // The red lead's way: up from the jack it was in, across, and down with an arrowhead on its new one.
-    const Jack was = Terminals::live(self.previous_);
-    if (self.style_ != Style::Large || red == Jack::None || was == Jack::None || was == red) return;
-    const int from = centre(unsigned(was)), to = centre(unsigned(red)), y = area.y1;
-    bar(layer, from - ArrowLine / 2, y, from - ArrowLine / 2 + ArrowLine - 1, y + ArrowRows - 3, c.live);
-    bar(layer, from, y, to, y + ArrowLine - 1, c.live);
-    bar(layer, to - ArrowLine / 2, y, to - ArrowLine / 2 + ArrowLine - 1, y + ArrowRows - 6, c.live);
-    arrowhead(layer, to - Triangle / 2, y + ArrowRows - 2 - Triangle, c.live);
 }
 } // namespace openosc::ui

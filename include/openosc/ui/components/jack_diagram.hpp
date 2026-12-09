@@ -7,8 +7,8 @@ namespace openosc::ui {
 // the two a function measures through filled (COM, and the live one in the alert colour), the
 // others as muted rings. An unknown function fills none (dmm::Terminals::used). One self-drawn
 // object, no children. Three sizes: Stacked (the DMM's sign row: names under the jacks), Inline
-// (one text line: each name after its jack, the analog dial's corner) and Large (the lead notice:
-// with `previous`, an arrow from the jack the red lead was in to the one it goes to). Used: Stacked,
+// (one text line: each name after its jack, the analog dial's corner) and Large (the lead notice: how
+// the leads go in, whatever jack they were in). Used: Stacked,
 // but only the two jacks in use, in their order (the DMM's sign row: clearer, and room on 320 px).
 class JackDiagram {
 public:
@@ -26,8 +26,7 @@ public:
     lv_obj_t *create(lv_obj_t *parent, Style style = Style::Stacked);
     void clear() { if (object_) lv_obj_delete(object_); }
     void style(Style style);
-    // `previous`: Large only, the function left (its live jack is where the arrow starts).
-    void show(dmm::Function function, const Colors &colors, dmm::Function previous = dmm::Function::Unknown);
+    void show(dmm::Function function, const Colors &colors);
     void visible(bool value) { if (object_ && lv_obj_is_hidden(object_) == value) lv_obj_set_hidden(object_, !value); }
     bool visible() const { return object_ && !lv_obj_is_hidden(object_); }
     void place(int x, int y);
@@ -40,7 +39,7 @@ private:
     static void draw(lv_event_t *event);
     lv_obj_t *object_ = nullptr;
     Style style_ = Style::Stacked;
-    dmm::Function function_ = dmm::Function::Unknown, previous_ = dmm::Function::Unknown;
+    dmm::Function function_ = dmm::Function::Unknown;
     Colors colors_;
 };
 } // namespace openosc::ui

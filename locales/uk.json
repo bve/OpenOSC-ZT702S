@@ -63,7 +63,7 @@
         "statistic_maximum": "МАКС",
         "statistic_average": "СЕР",
         "meter_range": "Межа {value}",
-        "meter_move_lead": "Червоний щуп у гніздо {jack}",
+        "meter_move_lead": "Червоний щуп у {jack}, чорний у COM",
         "meter_lead_caution": "Не підключайте гніздо {jack} до джерела напруги.",
         "meter_range_unavailable": "Межа невідома",
         "meter_relative_reference": "REL база {value}",
