@@ -19,7 +19,8 @@ public:
     static constexpr uint32_t RetryFirstMs = 10000, RetryMaxMs = 300000;
     // An ordinary request expired in On: true when the link restarts.
     bool expired(Command command, uint32_t now) {
-        return (command == Command::Status || command == Command::Exchange) && restart(now);
+        // ModuleUpdate: its polls span the module's restarts into Recovery and back.
+        return (command == Command::Status || command == Command::Exchange || command == Command::ModuleUpdate) && restart(now);
     }
     // Hello expired while starting: true when the link restarts again.
     bool helloExpired(uint32_t now) { return restarting_ && restart(now); }

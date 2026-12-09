@@ -194,6 +194,7 @@ void Link::finish(InstrumentUsb &usb, State next, TextId notice) {
     releaseStream();
     state_ = next;
     if (next != State::Debug) status_ = {};
+    update_ = {};
     queuedCommand_ = pulsing_ = wakePending_ = waitingForCapture_ = loadingNetworks_ = false;
     busBlocked_ = transferActive_ = false;
     session_ = credit_ = inputAt_ = inputSize_ = networkCount_ = 0;
@@ -259,6 +260,18 @@ void Link::accept(const Frame &frame, uint32_t now, InstrumentUsb &usb) {
         if (agreed) { ceiling_ = frame.data[2]; best_ = std::max(best_, ceiling_); }
         else if (frame.data[0] == uint8_t(Result::Failed) && ceiling_) { --ceiling_; speed_ = Speed::Untried; return; }
         speed_ = uart_.baud() != Baud ? Speed::Fast : Speed::Refused;
+        return;
+    }
+    if (frame.command == Command::ModuleUpdate) { // A module without it answers Failed: no update.
+        update_ = {};
+        update_.state = module_update::State::None;
+        if (frame.data[0] == uint8_t(Result::Ok) && frame.size >= 3 && frame.data[1] <= uint8_t(module_update::State::Failed) &&
+            frame.size - 3 <= module_update::VersionBytes) {
+            update_.state = module_update::State(frame.data[1]);
+            update_.percent = frame.data[2];
+            std::memcpy(update_.version, frame.data + 3, frame.size - 3);
+        }
+        ++revision_;
         return;
     }
     if (frame.data[0] != uint8_t(Result::Ok)) {

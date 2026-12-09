@@ -2,6 +2,7 @@
 #if OPENOSC_BOARD == 703
 #include "openosc/calibration/interleave_match_wizard.hpp"
 #endif
+#include "openosc/companion/module_update.hpp"
 #include "openosc/application/firmware_upload.hpp"
 #include "openosc/application/generator_startup.hpp"
 #include "openosc/application/meter_restore.hpp"
@@ -168,6 +169,8 @@ private:
     void companionKeys(uint32_t keys, uint32_t now);
     bool companionSoftKeys(ui::SoftKeys &keys) const; // False: not on the password keyboard.
     void serviceCompanion(uint32_t now, scpi::Engine &engine);
+    void serviceModuleUpdate(uint32_t now);
+    void installModuleUpdate(uint32_t now);
 #endif
     ui::CalibrationDraft calibrationDraft_;
     char gainQuestion_[64]{}; // The gain confirmation's title (Confirmation keeps a pointer).
@@ -653,6 +656,11 @@ private:
     bool rememberCompanionPowerOn_ = false;
     // A failed manual wake may clear the fitted bit until the module answers this boot.
     bool companionAnswered_ = false;
+    // The module's own update (companion::module_update): asked after each link, offered once per link.
+    uint32_t moduleAskedAt_ = 0, moduleNoticeAt_ = 0, moduleStartedAt_ = 0;
+    bool moduleOffered_ = false, moduleUpdating_ = false;
+    char moduleVersion_[companion::module_update::VersionBytes + 1]{};
+    char moduleNotice_[160]{}; // The confirmation's notice (Confirmation keeps a pointer).
     bool captureHalvedNoticed_ = false; // The DAC stream's halved capture maximum was said (displayData).
     ApplicationView view_;
     screenshot::ImageCatalog images_;

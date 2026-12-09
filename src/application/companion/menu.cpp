@@ -9,6 +9,7 @@
 #include "openosc/companion/file_storage.hpp"
 #include "openosc/platform/board.hpp"
 #include "openosc/usb/instrument_usb.hpp"
+#include <cstring>
 #include <algorithm>
 #include <cstdio>
 #include <iterator>
@@ -346,6 +347,7 @@ void ApplicationController::serviceCompanion(uint32_t now, scpi::Engine &engine)
     const auto previous = link.time(menu.now);
     link.poll(now, link.engaged() && data_.companionWindow(link.state() == companion::Link::State::Stopping,
                                                          link.captureWaitStarved(now)), *usb_, engine);
+    serviceModuleUpdate(now);
     const auto state = link.state();
     const bool manualWakeFailed = rememberCompanionPowerOn_ && state == Link::State::Unavailable;
     if (rememberCompanionPowerOn_ && state != Link::State::Starting) {
@@ -380,6 +382,58 @@ void ApplicationController::serviceCompanion(uint32_t now, scpi::Engine &engine)
         menu.rendered = link.revision();
         show(view_, menu, navigator_);
     }
+}
+// The module's update from /openosc/UPDATE: asked once the link is On, offered once per version (again after a
+// failure), then followed through staging, the module's restart into Recovery and its return.
+void ApplicationController::serviceModuleUpdate(uint32_t now) {
+    using companion::module_update::State;
+    auto &link = companion::link();
+    const auto &update = link.moduleUpdate();
+    if (link.state() != Link::State::On) {
+        if (!moduleUpdating_) return;
+        if (now - moduleStartedAt_ >= 300000) { // Recovery did not hand back: its web page is the way on.
+            moduleUpdating_ = moduleOffered_ = false;
+            view_.notify(Tooltip::Critical, tr(TextId::MsgModuleUpdateFailed), now);
+        } else if (now - moduleNoticeAt_ >= 1000) {
+            moduleNoticeAt_ = now;
+            view_.notify(Tooltip::Critical, tr(TextId::MsgModuleUpdateInstalling), now);
+        }
+        return;
+    }
+    if (!link.status().reported) return;
+    const bool busy = update.state == State::Checking || update.state == State::Staging;
+    const uint32_t spacing = busy ? 1000u : update.state == State::Unknown ? 5000u : 30000u; // A file can arrive later.
+    if (now - moduleAskedAt_ >= spacing && link.set(Command::ModuleUpdate, 0)) // Available too: the module may restart.
+        moduleAskedAt_ = now;
+    char text[96];
+    if (update.state == State::Staging && now - moduleNoticeAt_ >= 1000) {
+        moduleNoticeAt_ = now;
+        i18n::format<TextId::MsgModuleUpdateProgress>(text, sizeof text, i18n::Integer(update.percent));
+        view_.notify(Tooltip::Critical, text, now);
+    } else if (moduleUpdating_ && now - moduleStartedAt_ >= 3000 && // Until the install reply: still Available.
+               (update.state == State::None || update.state == State::Failed || update.state == State::Available)) {
+        moduleUpdating_ = false;
+        moduleOffered_ = update.state == State::None; // Offered again after a failure.
+        if (update.state == State::None) i18n::format<TextId::MsgModuleUpdateDone>(text, sizeof text, moduleVersion_);
+        else i18n::copy(text, sizeof text, TextId::MsgModuleUpdateFailed);
+        view_.notify(update.state == State::None ? Tooltip::Done : Tooltip::Critical, text, now);
+    } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
+               shutdown_ == Shutdown::None && !recoveryPending_) {
+        moduleOffered_ = true;
+        std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
+        i18n::format<TextId::MsgModuleUpdateNotice>(moduleNotice_, sizeof moduleNotice_, moduleVersion_);
+        confirmOperation(ui::Confirmation(tr(TextId::MsgModuleUpdateTitle), tr(TextId::MsgModuleUpdateInstall), moduleNotice_),
+                         &ApplicationController::installModuleUpdate);
+    }
+}
+void ApplicationController::installModuleUpdate(uint32_t now) {
+    leaveConfirmation(now);
+    if (!companion::link().set(Command::ModuleUpdate, 1)) {
+        view_.notify(Tooltip::Unavailable, tr(TextId::MsgCompanionCommandUnavailable), now);
+        return;
+    }
+    moduleUpdating_ = true;
+    moduleStartedAt_ = moduleNoticeAt_ = now;
 }
 }
 #endif

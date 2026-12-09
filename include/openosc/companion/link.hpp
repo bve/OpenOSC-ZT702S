@@ -2,6 +2,7 @@
 #include "openosc/companion/buzzer.hpp"
 #include "openosc/companion/capture_window.hpp"
 #include "openosc/companion/link_recovery.hpp"
+#include "openosc/companion/module_update.hpp"
 #include "openosc/companion/protocol.hpp"
 #include "openosc/companion/retry.hpp"
 #include "openosc/companion/time_zone.hpp"
@@ -25,6 +26,11 @@ public:
         BuzzerStatus buzzer;
         char ssid[SsidBytes + 1]{}, apPassword[PasswordBytes + 1]{};
     };
+    struct ModuleUpdate {
+        module_update::State state = module_update::State::Unknown;
+        uint8_t percent = 0;
+        char version[module_update::VersionBytes + 1]{};
+    };
     bool start();
     bool stop(bool releaseForRestart = false);
     bool request(Command command, const uint8_t *data = nullptr, size_t size = 0);
@@ -40,6 +46,7 @@ public:
     bool captureWaitStarved(uint32_t now) const;
     State state() const { return state_; }
     const Status &status() const { return status_; }
+    const ModuleUpdate &moduleUpdate() const { return update_; } // Unknown until asked, again after each link.
     SignalLevels signals() const { return state_ == State::On ? status_.signals : SignalLevels{}; }
     BuzzerStatus buzzerStatus() const { return state_ == State::On ? status_.buzzer : BuzzerStatus{}; }
     const Network *network(unsigned index) const { return index < networkCount_ ? networks_ + index : nullptr; }
@@ -107,6 +114,7 @@ private:
     CaptureWindow captureWindow_;
     LinkRecovery recovery_;
     Status status_;
+    ModuleUpdate update_;
     Network networks_[Networks]{};
     Frame queued_{}, fileReply_{};
     uint32_t fileAt_ = 0;

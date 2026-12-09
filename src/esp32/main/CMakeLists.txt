@@ -2,11 +2,11 @@ set(common_sources "http_origin.cpp" "local_name.cpp" "network_identity.cpp" "ot
 set(common_requires esp_driver_gpio esp_http_server esp_hw_support esp_wifi esp_event
                     esp_netif esp_timer nvs_flash lwip bootloader_support app_update)
 if(OPENOSC_COMPANION_RECOVERY)
-    idf_component_register(SRCS ${common_sources} "ota/recovery.cpp" "ota/partition_migration.cpp"
+    idf_component_register(SRCS ${common_sources} "ota/recovery.cpp" "ota/partition_migration.cpp" "ota/staged.cpp"
         INCLUDE_DIRS "." "../../../include" REQUIRES ${common_requires})
 else()
     idf_component_register(
-        SRCS ${common_sources} "main.cpp" "network.cpp" "portal.cpp" "file_portal.cpp" "bluetooth.cpp" "buzzer.cpp"
+        SRCS ${common_sources} "main.cpp" "network.cpp" "portal.cpp" "file_portal.cpp" "module_update.cpp" "bluetooth.cpp" "buzzer.cpp"
              "scpi_websocket.cpp" "scpi_trusted_hosts.cpp" "remote_scpi.cpp"
              "swd/dap_probe.cpp" "swd/swd_service.cpp" "swd/arm/DAP.c" "swd/arm/SW_DP.c"
         INCLUDE_DIRS "." "../../../include" "swd" "swd/arm"
