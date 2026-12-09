@@ -209,6 +209,34 @@ void BatteryMonitor::poll(uint32_t now) {
     // Half the cell's voltage against 2.5 V (the chip's 1.2 V reads 1974). The factory firmware multiplies by 1.015 what
     // its shorter sampling loses. The gauge takes codes of OpenOSC's other boards (mV * 4166 / 5000).
     if (raw < 4096) gauge_.sample(uint16_t(raw * 4166U / 4096U));
+    if (log_) logLine(now, external, charging, raw);
+}
+void BatteryMonitor::logLine(uint32_t now, bool external, bool charging, uint32_t raw) {
+    const uint8_t pins = uint8_t(external | charging << 1);
+    if (int32_t(now - logAt_) < 0 && pins == logPins_) return;
+    logAt_ = now + 60000; logPins_ = pins;
+    const auto &b = gauge_.state();
+    const auto &c = gauge_.curve().store();
+    char line[128];
+    const int n = std::snprintf(line, sizeof line, "%lu,%lu,%u,%u,%u,%u,%u,%u,%u,%u,%u,%u,%lu,%u,%u\r\n",
+        (unsigned long)(now / 1000), raw < 4096 ? (unsigned long)(raw * 5000U / 4096U) : 0UL, unsigned(b.millivolts), unsigned(b.percent),
+        unsigned(b.bars), unsigned(external), unsigned(!charging), unsigned(b.external), unsigned(b.full), unsigned(b.low),
+        unsigned(c.lowest), unsigned(c.whole & 1), (unsigned long)(c.settle / 1000), gauge_.curve().learnedPercent(),
+        unsigned(gauge_.curve().sourceDoubted()));
+    if (n <= 0) return;
+    static constexpr char Head[] = "s,raw_mv,shown_mv,percent,bars,PE3,PC11,external,full,low,lowest_mv,whole,settle_s,learned,pe3_doubted\r\n";
+    char path[40];
+    std::snprintf(path, sizeof path, "%s/BATTERY.CSV", storage::Layout::Logs);
+    FIL file;
+    UINT written;
+    f_mkdir(storage::Layout::Logs);
+    if (f_open(&file, path, FA_WRITE | FA_OPEN_APPEND) != FR_OK) return;
+    if (f_size(&file) >= LogLimit) log_ = false; // Full: the log ends, the file stays.
+    else {
+        if (!f_size(&file)) f_write(&file, Head, sizeof Head - 1, &written);
+        f_write(&file, line, UINT(n), &written);
+    }
+    f_close(&file);
 }
 
 // ---- temperature: ADC1's internal sensor (channel 16), typical values of the AT32F403A's data sheet ----

@@ -85,6 +85,8 @@ ADDED = {                  # texts OpenOSC does not have
     'settings_battery_forget': 'Relearn battery',
     'msg_battery_forget': 'RELEARN BATTERY?',
     'msg_battery_forget_action': 'Forget the learned run time',
+    'settings_battery_log': 'Battery log',
+    'msg_battery_log_on': 'Battery log on until restart: LOGS/BATTERY.CSV',
 }
 
 
