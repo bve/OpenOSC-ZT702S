@@ -139,8 +139,10 @@ bool ModuleUpdate::start(State state, Job job) {
     job_ = job;
     const auto previous = state_.exchange(state);
     percent_ = 0;
-    // A TLS handshake needs more stack than the jobs on the file.
-    if (xTaskCreate(task, "module_update", job == Job::CheckFile ? 4096 : 8192, this, 1, nullptr) == pdPASS) return true;
+    // A TLS handshake needs more stack than the jobs on the file. Below the UART loop: a download would
+    // otherwise keep it from answering the instrument (whose progress then stands still).
+    if (xTaskCreate(task, "module_update", job == Job::CheckFile ? 4096 : 8192, this, tskIDLE_PRIORITY, nullptr) == pdPASS)
+        return true;
     state_ = previous;
     busy_ = false;
     return false;

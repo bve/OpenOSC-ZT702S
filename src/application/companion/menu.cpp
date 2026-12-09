@@ -402,11 +402,17 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     }
     if (!link.status().reported) return;
     const bool busy = update.state == State::Checking || update.state == State::Staging || update.state == State::Fetching;
-    const uint32_t spacing = busy ? 1000u : update.state == State::Unknown ? 5000u : 30000u; // A file can arrive later.
+    // A file can arrive later; Available, often: the install may start on the module's web page.
+    const uint32_t spacing = busy ? 1000u : update.state == State::Unknown || update.state == State::Available ? 5000u : 30000u;
     const uint8_t query[] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)}; // The model picks the online links.
     if (now - moduleAskedAt_ >= spacing && link.request(Command::ModuleUpdate, query, sizeof query)) // Available too: the module may restart.
         moduleAskedAt_ = now;
     char text[96];
+    if (update.state == State::Staging && !moduleUpdating_) { // Started on the web page: followed as from here.
+        moduleUpdating_ = true;
+        moduleStartedAt_ = now;
+        std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
+    }
     if (update.state == State::Staging && now - moduleNoticeAt_ >= 1000) {
         moduleNoticeAt_ = now;
         i18n::format<TextId::MsgModuleUpdateProgress>(text, sizeof text, i18n::Integer(update.percent));
