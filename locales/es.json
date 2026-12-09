@@ -78,7 +78,7 @@
         "statistic_maximum": "MÁX",
         "statistic_average": "PROM",
         "meter_range": "Rango {value}",
-        "meter_move_lead": "Mueva la punta roja a {jack}",
+        "meter_move_lead": "Punta roja en {jack}, negra en COM",
         "meter_lead_caution": "No conecte la toma {jack} a una fuente de tensión.",
         "meter_range_unavailable": "Rango no disponible",
         "meter_relative_reference": "REL ref. {value}",

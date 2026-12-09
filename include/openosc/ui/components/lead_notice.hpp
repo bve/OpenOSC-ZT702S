@@ -4,11 +4,10 @@
 #include "openosc/ui/components/jack_diagram.hpp"
 
 namespace openosc::ui {
-// The DMM's lead notice: the function now selected measures through another jack than the one
-// before it, so the red lead has to move (V/Ohm, mA, 10A). The instrument cannot sense where the
-// leads are: this is advice on a function change, nothing more. It says which jack, draws the
-// four jacks with an arrow from the old one to the new one, and, for a current function, warns
-// never to put that jack across a voltage source. A panel over the DMM's body that covers neither
+// The DMM's lead notice after every F1-F4 change of function: where the leads go for it (V/Ohm, mA,
+// 10A, and COM). The instrument cannot sense where the leads are: this is advice on a function
+// change, nothing more. It says which jack, draws the two jacks in use, and, for a current function,
+// warns never to put that jack across a voltage source. A panel over the DMM's body that covers neither
 // the function sign (where the high-voltage sign stands) nor the status bar or the keys; the
 // readings go on under it. Created with the first notice, deleted when it goes (its three children
 // are needed only for those seconds).
@@ -16,11 +15,8 @@ class LeadNotice {
 public:
     static constexpr int Width = 304, Padding = 4, TitleRow = 17, CautionGap = 2;
     static constexpr float TextContrast = 4.5f; // WCAG AA for text: the caution line against the panel.
-    // Needed: the two functions are known and their live jacks differ.
-    static bool needed(dmm::Function from, dmm::Function to) {
-        const auto was = dmm::Terminals::live(from), now = dmm::Terminals::live(to);
-        return was != dmm::Jack::None && now != dmm::Jack::None && was != now;
-    }
+    // Needed: another function, and a known one (its jacks are known).
+    static bool needed(dmm::Function from, dmm::Function to) { return from != to && dmm::Terminals::live(to) != dmm::Jack::None; }
     void clear() { if (object_) lv_obj_delete(object_); }
     // Inside rows [top, bottom) of the screen, as far from `keep` (the function sign's box, screen
     // coordinates) as it can be, with the small drawing where the large one has no room. `alert`: the

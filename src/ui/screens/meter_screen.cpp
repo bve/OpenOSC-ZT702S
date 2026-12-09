@@ -271,22 +271,35 @@ void MeterScreen::meta() {
     using Style = JackDiagram::Style;
     const bool known = !waiting_ && dmm::Terminals::live(jackFunction_) != dmm::Jack::None;
     const int diagram = JackDiagram::width(Style::Stacked);
+    // The drawing after the widest sign, so it stays in place from function to function.
+    const int drawX = theme[unsigned(ElementId::Reading)].x + host_.functionIcon().column() + SideGap;
+    const int room = std::clamp(summary.metaLeft() - MetaClear - drawX, 1, std::max(1, int(details.x + details.width) - drawX));
     char text[48];
     const lv_font_t *font = sizes[0];
-    bool drawn = false, stacked = false;
+    bool drawn = false, stacked = false, before = false;
     int tagsWidth = 0;
+    // RMS (VFC) beside the sign, in the room the widest sign leaves before the jacks; else after them.
+    const int tagsX = theme[unsigned(ElementId::Reading)].x + host_.functionIcon().ink() + TagGap;
     if (known) {
         tags(text, sizeof text, "  ", false);
         for (const auto *size : sizes) {
+            if (!*text || diagram > room) break;
+            const int w = TextFit::width(text, size) + TagGap;
+            if (tagsX + w > drawX) continue;
+            font = size; tagsWidth = w; drawn = before = true;
+            break;
+        }
+        for (const auto *size : sizes) {
+            if (drawn) break;
             const int w = *text ? TextFit::width(text, size) + TagGap : 0;
-            if (w + diagram > width) continue;
+            if (w + diagram > room) continue;
             font = size; tagsWidth = w; drawn = true;
             break;
         }
         if (!drawn && vfc_ && rms_) {
             font = Elements::font(11);
             const int w = std::max(TextFit::width("VFC", font), TextFit::width("RMS", font)) + TagGap;
-            if (w + diagram <= width && 2 * font->line_height <= FunctionIcon::Height) {
+            if (w + diagram <= room && 2 * font->line_height <= FunctionIcon::Height) {
                 tags(text, sizeof text, "\n", false);
                 tagsWidth = w; drawn = stacked = true;
             }
@@ -295,7 +308,7 @@ void MeterScreen::meta() {
     if (drawn) {
         jacks.style(Style::Stacked);
         jacks.show(jackFunction_, jackColors());
-        jacks.place(jacksX + tagsWidth, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Stacked)) / 2);
+        jacks.place(drawX, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Stacked)) / 2);
         elements.text(ElementId::Details, text);
     } else {
         if (!waiting_) {
@@ -311,7 +324,8 @@ void MeterScreen::meta() {
     if (!drawn) jacks.show(dmm::Function::Unknown, jackColors()); // Hidden, and no jack in use.
     jacks.visible(drawn);
     const int lineWidth = drawn ? std::max(1, tagsWidth - TagGap) : width;
-    if (jacksX != detailsX_) { detailsX_ = jacksX; lv_obj_set_x(line, jacksX); }
+    // Drawn: the jacks first, where they stay with or without RMS (VFC), the tags after them.
+    if (const int x = drawn ? (before ? tagsX : drawX + diagram + TagGap) : jacksX; x != detailsX_) { detailsX_ = x; lv_obj_set_x(line, x); }
     if (lineWidth != detailsWidth_) { detailsWidth_ = lineWidth; lv_obj_set_width(line, lineWidth); }
     if (lv_obj_get_style_text_font(line, LV_PART_MAIN) != font) lv_obj_set_style_text_font(line, font, 0);
     // On the sign's baseline in any size; two lines centred in the sign row.

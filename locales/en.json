@@ -61,7 +61,7 @@
         "statistic_average": "AVG",
         "meter_range": "Range {value}",
         "meter_move_lead": {
-            "full": "Move the red lead to {jack}",
+            "full": "Red lead in {jack}, black in COM",
             "note": "DMM notice after a function change; {jack} is the input's name as printed (mA, 10A, VΩ)"
         },
         "meter_lead_caution": {

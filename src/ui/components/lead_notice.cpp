@@ -75,7 +75,7 @@ bool LeadNotice::show(lv_obj_t *parent, dmm::Function from, dmm::Function to, co
     warn_ = warn; panel_ = theme.panel;
     const uint32_t idle = lv_color_to_u32(lv_color_mix(lv_color_hex(theme.muted), lv_color_hex(theme.panel), 140)) & 0xffffff;
     jacks_.create(object_, style);
-    jacks_.show(to, {theme.foreground, warn, idle, theme.foreground, theme.muted, theme.panel}, from);
+    jacks_.show(to, {theme.foreground, warn, idle, theme.foreground, theme.muted, theme.panel});
     jacks_.place((inner - JackDiagram::width(style)) / 2, TitleRow);
     if (current) {
         caution_ = Elements::label(object_, "", 0, TitleRow + diagram + CautionGap);
