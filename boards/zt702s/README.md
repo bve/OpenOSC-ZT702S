@@ -168,9 +168,8 @@ Seven things that OpenOSC does not have (yet):
   generator, its clock):
   - [zoyi_gui](https://github.com/fletto2/zoyi_gui), a desktop program for Windows, Linux and macOS, from its release
     [0.1.17](https://github.com/fletto2/zoyi_gui/releases) on.
-  - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge). 702 support
-    is proposed in [Fyfar/openosc-panel#56](https://github.com/Fyfar/openosc-panel/pull/56); until it is merged, that
-    version runs at [nightfly0815.github.io/openosc-panel](https://nightfly0815.github.io/openosc-panel/).
+  - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge), from its
+    release [0.40.0](https://github.com/Fyfar/openosc-panel/releases) on: [open it](https://fyfar.github.io/openosc-panel/).
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
 - **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
   generator's signal, so there is no sine and no AWG, and with those no frequency response.

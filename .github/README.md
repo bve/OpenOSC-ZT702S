@@ -36,7 +36,7 @@ response. The firmware is in English only.
 | Program | Runs on | ZT-702S support |
 | --- | --- | --- |
 | [zoyi_gui](https://github.com/fletto2/zoyi_gui) | Windows, Linux, macOS | From [release 0.1.17](https://github.com/fletto2/zoyi_gui/releases) on. |
-| [OpenOSC Panel](https://github.com/Fyfar/openosc-panel) | Chrome or Edge (Web Serial), nothing to install | Proposed in [Fyfar/openosc-panel#56](https://github.com/Fyfar/openosc-panel/pull/56). Until it is merged: [preview in the browser](https://nightfly0815.github.io/openosc-panel/). |
+| [OpenOSC Panel](https://github.com/Fyfar/openosc-panel) | Chrome or Edge (Web Serial), nothing to install | From [release 0.40.0](https://github.com/Fyfar/openosc-panel/releases) on. [Open in the browser](https://fyfar.github.io/openosc-panel/). |
 
 The panel's preview is temporary and goes away once the panel releases ZT-702S support itself.
 
