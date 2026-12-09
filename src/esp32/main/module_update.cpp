@@ -114,21 +114,27 @@ bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
             checkedAt_ = now;
             start(State::Checking, Job::CheckFile);
         }
+    } else if (request.data[0] == Request::SetChannel) {
+        auto links = online::load();
+        if (request.size != 2 || request.data[1] > uint8_t(online::Channel::Custom)) return false;
+        links.channel = online::Channel(request.data[1]);
+        if (!online::save(links)) return false;
     } else if (request.size != 1 || !this->request(Request(request.data[0]))) {
         return false;
     }
     reply.data[1] = uint8_t(state_.load()) | (online_ ? module_update::OnlineFlag : 0);
     reply.data[2] = percent_.load();
+    reply.data[3] = uint8_t(online::channel());
     const auto length = strnlen(header_.version, module_update::VersionBytes);
-    std::memcpy(reply.data + 3, header_.version, length);
-    reply.size = 3 + length;
+    std::memcpy(reply.data + 4, header_.version, length);
+    reply.size = 4 + length;
     return true;
 }
 
 bool ModuleUpdate::request(Request request) {
     switch (request) {
     case Request::Install: return state_.load() == State::Available && start(State::Staging, Job::Install);
-    case Request::CheckOnline: return start(State::Checking, Job::CheckOnline);
+    case Request::CheckOnline: return start(State::CheckingOnline, Job::CheckOnline);
     case Request::FetchFirmware: return start(State::Fetching, Job::Fetch);
     default: return false;
     }
@@ -200,10 +206,9 @@ void ModuleUpdate::checkOnline() {
         state_ = State::Failed;
         return;
     }
-    if (!newer(header)) { state_ = State::None; return; }
-    header_ = header;
+    header_ = header; // Its version also tells the instrument whether its own firmware is current.
     online_ = true;
-    state_ = State::Available;
+    state_ = newer(header) ? State::Available : State::None;
 }
 
 void ModuleUpdate::install() {
@@ -269,6 +274,8 @@ void ModuleUpdate::fetch() {
         at += take;
         percent_ = uint8_t(uint64_t(at) * 100 / source.size());
     }
-    state_ = ok && file.call(Operation::Commit) == Status::Ok ? State::None : State::Failed;
+    ok = ok && file.call(Operation::Commit) == Status::Ok;
+    // The module's update found before stays offered, for after the instrument's.
+    state_ = !ok ? State::Failed : online_ && usable(header_) && newer(header_) ? State::Available : State::None;
 }
 }

@@ -265,12 +265,13 @@ void Link::accept(const Frame &frame, uint32_t now, InstrumentUsb &usb) {
     if (frame.command == Command::ModuleUpdate) { // A module without it answers Failed: no update.
         update_ = {};
         update_.state = module_update::State::None;
-        if (frame.data[0] == uint8_t(Result::Ok) && frame.size >= 3 && (frame.data[1] & ~module_update::OnlineFlag) <= uint8_t(module_update::State::Fetching) &&
-            frame.size - 3 <= module_update::VersionBytes) {
+        if (frame.data[0] == uint8_t(Result::Ok) && frame.size >= 4 && (frame.data[1] & ~module_update::OnlineFlag) <= uint8_t(module_update::State::CheckingOnline) &&
+            frame.data[3] <= uint8_t(module_update::Channel::Custom) && frame.size - 4 <= module_update::VersionBytes) {
             update_.state = module_update::State(frame.data[1] & ~module_update::OnlineFlag);
             update_.online = frame.data[1] & module_update::OnlineFlag;
             update_.percent = frame.data[2];
-            std::memcpy(update_.version, frame.data + 3, frame.size - 3);
+            update_.channel = module_update::Channel(frame.data[3]);
+            std::memcpy(update_.version, frame.data + 4, frame.size - 4);
         }
         ++revision_;
         return;

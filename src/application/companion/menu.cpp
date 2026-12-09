@@ -389,7 +389,17 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     using companion::module_update::State;
     auto &link = companion::link();
     const auto &update = link.moduleUpdate();
+#if OPENOSC_BOARD == 702
+    if (state_.settingsOpen && settingsMenu_.page() == ui::SettingsPage::Update) {
+        uint8_t shown = link.state() == Link::State::On ? uint8_t(update.channel) + 1 + (update.online ? 3 : 0) : 0;
+        for (const char *c = update.version; *c; ++c) shown = uint8_t(shown * 31 + *c);
+        if (shown != updateShown_) { updateShown_ = shown; showSettings(); }
+    }
+#endif
     if (link.state() != Link::State::On) {
+#if OPENOSC_BOARD == 702
+        if (onlineJob_ != OnlineJob::Idle) { onlineJob_ = OnlineJob::Idle; view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateCheckFailed), now); }
+#endif
         if (!moduleUpdating_) return;
         if (now - moduleStartedAt_ >= 300000) { // Recovery did not hand back: its web page is the way on.
             moduleUpdating_ = moduleOffered_ = false;
@@ -401,13 +411,55 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         return;
     }
     if (!link.status().reported) return;
-    const bool busy = update.state == State::Checking || update.state == State::Staging || update.state == State::Fetching;
+    const bool busy = update.state == State::Checking || update.state == State::CheckingOnline || update.state == State::Staging ||
+                      update.state == State::Fetching;
+    char text[96];
+#if OPENOSC_BOARD == 702
+    // Settings > Device > Update: asked again until the module starts it (it may be busy with the file check).
+    const bool asking = onlineJob_ == OnlineJob::CheckAsked || onlineJob_ == OnlineJob::LoadAsked;
+    if (asking && now - onlineStartedAt_ >= 15000) {
+        view_.notify(Tooltip::Critical, tr(onlineJob_ == OnlineJob::CheckAsked ? TextId::MsgUpdateCheckFailed : TextId::MsgUpdateLoadingFailed), now);
+        onlineJob_ = OnlineJob::Idle;
+    } else if (asking && now - onlineAskedAt_ >= 3000) {
+        const uint8_t job[] = {onlineJob_ == OnlineJob::LoadAsked ? companion::module_update::FetchFirmware : companion::module_update::CheckOnline};
+        if (link.request(Command::ModuleUpdate, job, sizeof job)) onlineAskedAt_ = moduleAskedAt_ = now;
+    }
+    if (asking && update.state == (onlineJob_ == OnlineJob::CheckAsked ? State::CheckingOnline : State::Fetching)) {
+        onlineJob_ = OnlineJob(uint8_t(onlineJob_) + 1);
+    } else if (onlineJob_ == OnlineJob::Loading && update.state == State::Fetching) {
+        if (now - moduleNoticeAt_ >= 1000) {
+            moduleNoticeAt_ = now;
+            i18n::format<TextId::MsgUpdateLoading>(text, sizeof text, i18n::Integer(update.percent));
+            view_.notify(Tooltip::Critical, text, now);
+        }
+    } else if (onlineJob_ == OnlineJob::Loading) { // Loaded: the file's arrival offers its install (serviceRecovery).
+        onlineJob_ = OnlineJob::Idle;
+        if (update.state == State::Failed) view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateLoadingFailed), now);
+    } else if (onlineJob_ == OnlineJob::Checking && update.state != State::CheckingOnline) {
+        onlineJob_ = OnlineJob::Idle;
+        moduleOffered_ = false; // Asked for: offered again.
+        if (update.state == State::Failed || !update.online) {
+            view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateCheckFailed), now);
+        } else if (std::strcmp(update.version, OPENOSC_VERSION)) { // The release's files carry one version.
+            i18n::format<TextId::MsgUpdateFirmwareNotice>(moduleNotice_, sizeof moduleNotice_, update.version);
+            confirmOperation(ui::Confirmation(tr(TextId::MsgUpdateFirmwareTitle), tr(TextId::MsgUpdateFirmwareLoad), moduleNotice_),
+                             &ApplicationController::loadOnlineFirmware);
+        } else if (update.state == State::None) {
+            i18n::format<TextId::MsgUpdateCurrent>(text, sizeof text, update.version);
+            view_.notify(Tooltip::Done, text, now);
+        }
+    }
+#endif
     // A file can arrive later; Available, often: the install may start on the module's web page.
-    const uint32_t spacing = busy ? 1000u : update.state == State::Unknown || update.state == State::Available ? 5000u : 30000u;
+#if OPENOSC_BOARD == 702
+    const bool online = onlineJob_ != OnlineJob::Idle;
+#else
+    const bool online = false;
+#endif
+    const uint32_t spacing = busy || online ? 1000u : update.state == State::Unknown || update.state == State::Available ? 5000u : 30000u;
     const uint8_t query[] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)}; // The model picks the online links.
     if (now - moduleAskedAt_ >= spacing && link.request(Command::ModuleUpdate, query, sizeof query)) // Available too: the module may restart.
         moduleAskedAt_ = now;
-    char text[96];
     if (update.state == State::Staging && !moduleUpdating_) { // Started on the web page: followed as from here.
         moduleUpdating_ = true;
         moduleStartedAt_ = now;
@@ -425,6 +477,8 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         else i18n::copy(text, sizeof text, TextId::MsgModuleUpdateFailed);
         view_.notify(update.state == State::None ? Tooltip::Done : Tooltip::Critical, text, now);
     } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
+               // Online, the instrument's firmware of that version goes first (not for links of the user's own).
+               !(update.online && update.channel != companion::module_update::Channel::Custom && std::strcmp(update.version, OPENOSC_VERSION)) &&
                shutdown_ == Shutdown::None && !recoveryPending_) {
         moduleOffered_ = true;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
@@ -434,6 +488,14 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
                          &ApplicationController::installModuleUpdate);
     }
 }
+#if OPENOSC_BOARD == 702
+void ApplicationController::loadOnlineFirmware(uint32_t now) {
+    leaveConfirmation(now);
+    onlineJob_ = OnlineJob::LoadAsked;
+    onlineStartedAt_ = now;
+    onlineAskedAt_ = now - 3000;
+}
+#endif
 void ApplicationController::installModuleUpdate(uint32_t now) {
     leaveConfirmation(now);
     if (!companion::link().set(Command::ModuleUpdate, 1)) {

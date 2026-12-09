@@ -27,6 +27,8 @@ public:
     void battery(uint32_t fullSeconds, unsigned learnedPercent, bool logging) { // ZT702S.
         batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; batteryLog_ = logging;
     }
+    // ZT702S: the wireless module's online update (Settings > Device > Update); online: the version found, or "".
+    void update(bool linked, unsigned channel, const char *online) { updateLinked_ = linked; updateChannel_ = uint8_t(channel); updateOnline_ = online; }
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
@@ -52,6 +54,9 @@ private:
     uint32_t batterySeconds_ = 0;
     unsigned batteryLearned_ = 0;
     bool batteryLog_ = false;
+    bool updateLinked_ = false;
+    uint8_t updateChannel_ = 0;
+    const char *updateOnline_ = "";
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui

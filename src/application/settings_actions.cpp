@@ -6,6 +6,9 @@
 #include "openosc/platform/input.hpp"
 #include "openosc/platform/power.hpp"
 #include "openosc/usb/instrument_usb.hpp"
+#if OPENOSC_BOARD == 702 && defined(__arm__)
+#include "openosc/companion/link.hpp"
+#endif
 
 namespace openosc {
 ui::SettingsProperties ApplicationController::settingsRows() const {
@@ -31,6 +34,11 @@ ui::SettingsProperties ApplicationController::settingsRows() const {
     rows.equivalentTime(data_.equivalentTimeBlockers());
 #if OPENOSC_BOARD == 702
     rows.battery(battery_.curve().fullSeconds(), battery_.curve().learnedPercent(), battery_.logging());
+#if defined(__arm__)
+    const auto &link = companion::link();
+    const auto &update = link.moduleUpdate();
+    rows.update(link.state() == companion::Link::State::On, unsigned(update.channel), update.online ? update.version : "");
+#endif
 #endif
     return rows;
 }

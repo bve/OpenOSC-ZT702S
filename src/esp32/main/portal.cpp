@@ -67,7 +67,7 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
         "\"></label><button name=\"action\" value=\"0\">Save</button><button name=\"action\" value=\"2\">Check module</button>"
         "<button name=\"action\" value=\"3\">Update instrument</button><button name=\"action\" value=\"1\">Install module</button>"
         "</form><p class=\"hint\" id=\"online-status\"></p><script>(async()=>{const s=document.querySelector('#online-status');"
-        "const names=['','Checking','No update','Available','Installing module','Failed','Loading instrument file'];"
+        "const names=['','Checking','No update','Available','Installing module','Failed','Loading instrument file','Checking online'];"
         "for(;;){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(',');"
         "s.textContent=names[+t[0]]?names[+t[0]]+(t[0]==4||t[0]==6?' '+t[1]+' %%':'')+(t[3]?' '+t[3]:''):'';}catch(e){}"
         "await new Promise(r=>setTimeout(r,2000));}})();</script>");

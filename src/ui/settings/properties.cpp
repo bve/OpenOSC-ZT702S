@@ -231,6 +231,15 @@ void SettingsProperties::value(unsigned row, char *output, size_t capacity) cons
         break;
     }
     case Action::BatteryLog: text(batteryLog_ ? TextId::On : TextId::Off); break; // An action: MENU switches it.
+    case Action::UpdateChannel: { // An action: MENU takes the next one.
+        static constexpr TextId names[] = {TextId::UpdateChannelRelease, TextId::UpdateChannelDev, TextId::UpdateChannelCustom};
+        text(!updateLinked_ ? TextId::UpdateNeedsModule : names[updateChannel_ % 3]);
+        break;
+    }
+    case Action::UpdateCheck:
+        if (!updateLinked_) text(TextId::UpdateNeedsModule);
+        else std::snprintf(output, capacity, "%s", updateOnline_);
+        break;
 #endif
     case Action::RunProfile: { // What runs; the saved profile only where it differs (one that did not lock).
         const i18n::Integer saved{long(RunModes[prefs_.scope.runMode].coreHz / 1000000UL)};

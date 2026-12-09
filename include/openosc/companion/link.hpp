@@ -30,6 +30,7 @@ public:
         module_update::State state = module_update::State::Unknown;
         uint8_t percent = 0;
         bool online = false; // Found online, not in /openosc/UPDATE.
+        module_update::Channel channel = module_update::Channel::Release;
         char version[module_update::VersionBytes + 1]{};
     };
     bool start();

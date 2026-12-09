@@ -29,6 +29,15 @@ bool chosen(const Links &links, const char *own, uint16_t model, const char *fil
 }
 }
 
+Channel channel() {
+    nvs_handle_t nvs;
+    uint8_t channel = 0;
+    if (nvs_open(Namespace, NVS_READONLY, &nvs) != ESP_OK) return Channel::Release;
+    if (nvs_get_u8(nvs, "channel", &channel) != ESP_OK || channel > uint8_t(Channel::Custom)) channel = 0;
+    nvs_close(nvs);
+    return Channel(channel);
+}
+
 Links load() {
     Links links;
     nvs_handle_t nvs;

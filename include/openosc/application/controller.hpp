@@ -171,6 +171,9 @@ private:
     void serviceCompanion(uint32_t now, scpi::Engine &engine);
     void serviceModuleUpdate(uint32_t now);
     void installModuleUpdate(uint32_t now);
+#if OPENOSC_BOARD == 702
+    void loadOnlineFirmware(uint32_t now);
+#endif
 #endif
     ui::CalibrationDraft calibrationDraft_;
     char gainQuestion_[64]{}; // The gain confirmation's title (Confirmation keeps a pointer).
@@ -661,6 +664,13 @@ private:
     bool moduleOffered_ = false, moduleUpdating_ = false;
     char moduleVersion_[companion::module_update::VersionBytes + 1]{};
     char moduleNotice_[160]{}; // The confirmation's notice (Confirmation keeps a pointer).
+#if OPENOSC_BOARD == 702
+    // Settings > Device > Update: a check or the firmware's download, asked (again until the module
+    // starts it) and then followed. The instrument goes first: the module's offer waits for it.
+    enum class OnlineJob : uint8_t { Idle, CheckAsked, Checking, LoadAsked, Loading } onlineJob_ = OnlineJob::Idle;
+    uint32_t onlineAskedAt_ = 0, onlineStartedAt_ = 0;
+    uint8_t updateShown_ = 0xFF; // What the Update page showed: redrawn when the module's answer changes it.
+#endif
     bool captureHalvedNoticed_ = false; // The DAC stream's halved capture maximum was said (displayData).
     ApplicationView view_;
     screenshot::ImageCatalog images_;
