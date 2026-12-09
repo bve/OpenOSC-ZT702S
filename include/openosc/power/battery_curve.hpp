@@ -17,7 +17,7 @@ public:
     struct Stored { // BATTERY.CRV
         uint32_t magic = Magic;
         uint16_t seconds[Steps]{};  // 0: not seen.
-        uint16_t lowest = 0, whole = 0;
+        uint16_t lowest = 0, whole = 0; // whole, bit 1: the external power line is doubted (sourceDoubted).
         uint32_t elapsed = 0, settle = 0;
         uint32_t check = 0;
     };
@@ -25,10 +25,21 @@ public:
     bool load(const Stored &from) {
         if (from.magic != Magic || from.check != sum(from) || from.lowest > 5000) return false;
         s_ = from;
+        doubted_ = from.whole & 2;
+        s_.whole &= 1;
         known_ = from.lowest != 0;
         return true;
     }
-    const Stored &store() { s_.check = sum(s_); return s_; }
+    const Stored &store() {
+        out_ = s_;
+        out_.whole = uint16_t((s_.whole ? 1 : 0) | (doubted_ ? 2 : 0));
+        out_.check = sum(out_);
+        return out_;
+    }
+    // The external power line stayed high with no source behind it (GitHub #12). Kept with the curve, so the next
+    // power-on does not start at 100 % again; over when the line is seen to fall.
+    bool sourceDoubted() const { return doubted_; }
+    void doubtSource(bool doubted) { doubted_ = doubted; }
     void forget() { for (auto &s : s_.seconds) s = 0; s_.whole = 0; s_.elapsed = 0; }
 
     // On the cable, and as it comes off. full: the charger had finished.
@@ -105,8 +116,8 @@ private:
     }
     uint32_t seconds(unsigned i, uint32_t ratio) const { return s_.seconds[i] ? s_.seconds[i] : uint32_t((uint64_t(First[i]) * ratio) >> 10); }
 
-    Stored s_;
+    Stored s_, out_;
     uint32_t above_ = 0;
-    bool known_ = false;
+    bool known_ = false, doubted_ = false;
 };
 } // namespace openosc::power
