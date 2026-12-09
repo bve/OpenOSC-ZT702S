@@ -303,15 +303,16 @@ def main():
             stage_panel(target.output(panel=True), panel)
     environments = [environment for target in ESP_TARGETS
                     for environment in (target.app if panel is None else target.panel_app, target.recovery)]
+    esp_version = os.environ.get("OPENOSC_ESP_VERSION", version)  # A port's full version (src/esp32/CMakeLists.txt).
     for environment in environments:
         build = ESP_BUILD / environment
         description = build / "project_description.json"
         # PlatformIO reuses its CMake results when only the shared VERSION file changes.
-        if description.is_file() and json.loads(description.read_text(encoding="utf-8")).get("project_version") != version:
+        if description.is_file() and json.loads(description.read_text(encoding="utf-8")).get("project_version") != esp_version:
             (build / "CMakeCache.txt").unlink(missing_ok=True)
     command = ["pio", "run", "-d", str(ESP)] + [arg for environment in environments for arg in ("-e", environment)]
     subprocess.run(command, cwd=ROOT, check=True)
-    esp_packages = [(target, package(target, ESP_BUILD, version, panel=panel)) for target in ESP_TARGETS]
+    esp_packages = [(target, package(target, ESP_BUILD, esp_version, panel=panel)) for target in ESP_TARGETS]
     if options.esp32_only and options.release_dir is None:
         return
     release = options.release_dir or ROOT / "build/releases" / f"v{version}"
