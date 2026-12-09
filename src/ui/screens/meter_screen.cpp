@@ -262,6 +262,8 @@ void MeterScreen::meta() {
     const int jacksX = theme[unsigned(ElementId::Reading)].x + host_.functionIcon().ink() + SideGap;
     const int width = std::clamp(summary.metaLeft() - MetaClear - jacksX, 1, std::max(1, int(details.x + details.width) - jacksX));
     auto *line = elements.get(ElementId::Details);
+    // The drawing (and its tags) closer to the sign and the meta group than the text: 320 px leave it no room otherwise.
+    const int drawX = jacksX - DrawnCloser, room = width + 2 * DrawnCloser;
     // The row after the sign: what the sign cannot say ("VFC", "RMS") and the jacks' drawing (GitHub
     // #446), in the theme's size, else smaller (12, then the condensed 11) when the meta group leaves
     // too little room; "VFC" over "RMS" in the condensed face when both stand there. Where even that
@@ -279,14 +281,14 @@ void MeterScreen::meta() {
         tags(text, sizeof text, "  ", false);
         for (const auto *size : sizes) {
             const int w = *text ? TextFit::width(text, size) + TagGap : 0;
-            if (w + diagram > width) continue;
+            if (w + diagram > room) continue;
             font = size; tagsWidth = w; drawn = true;
             break;
         }
         if (!drawn && vfc_ && rms_) {
             font = Elements::font(11);
             const int w = std::max(TextFit::width("VFC", font), TextFit::width("RMS", font)) + TagGap;
-            if (w + diagram <= width && 2 * font->line_height <= FunctionIcon::Height) {
+            if (w + diagram <= room && 2 * font->line_height <= FunctionIcon::Height) {
                 tags(text, sizeof text, "\n", false);
                 tagsWidth = w; drawn = stacked = true;
             }
@@ -295,7 +297,7 @@ void MeterScreen::meta() {
     if (drawn) {
         jacks.style(Style::Stacked);
         jacks.show(jackFunction_, jackColors());
-        jacks.place(jacksX + tagsWidth, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Stacked)) / 2);
+        jacks.place(drawX + tagsWidth, signY_ + (FunctionIcon::Height - JackDiagram::height(Style::Stacked)) / 2);
         elements.text(ElementId::Details, text);
     } else {
         if (!waiting_) {
@@ -311,7 +313,7 @@ void MeterScreen::meta() {
     if (!drawn) jacks.show(dmm::Function::Unknown, jackColors()); // Hidden, and no jack in use.
     jacks.visible(drawn);
     const int lineWidth = drawn ? std::max(1, tagsWidth - TagGap) : width;
-    if (jacksX != detailsX_) { detailsX_ = jacksX; lv_obj_set_x(line, jacksX); }
+    if (const int x = drawn ? drawX : jacksX; x != detailsX_) { detailsX_ = x; lv_obj_set_x(line, x); }
     if (lineWidth != detailsWidth_) { detailsWidth_ = lineWidth; lv_obj_set_width(line, lineWidth); }
     if (lv_obj_get_style_text_font(line, LV_PART_MAIN) != font) lv_obj_set_style_text_font(line, font, 0);
     // On the sign's baseline in any size; two lines centred in the sign row.

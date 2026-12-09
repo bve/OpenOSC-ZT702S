@@ -23,7 +23,7 @@ int pitch(Style style) {
     if (style == Style::Large) return 60;
     int widest = geometry(style).ring;
     for (unsigned i = 0; i < Terminals::Jacks; ++i) widest = std::max(widest, nameWidth(style, i));
-    return widest + 1;
+    return widest;
 }
 void disc(lv_layer_t *layer, int x, int y, int size, uint32_t color, int rim = 0) {
     lv_draw_rect_dsc_t box;
