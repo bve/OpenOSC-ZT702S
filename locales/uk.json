@@ -1341,6 +1341,7 @@
         "msg_module_update_title": "ОНОВИТИ БЕЗДРОТОВИЙ МОДУЛЬ?",
         "msg_module_update_install": "Встановити",
         "msg_module_update_notice": "Версія {version} з /openosc/UPDATE. Близько 2 хвилин, модуль перезапуститься. Не вимикайте прилад.",
+        "msg_module_update_notice_online": "Версія {version} за онлайн-посиланням. Близько 2 хвилин, модуль перезапуститься. Не вимикайте прилад.",
         "msg_module_update_progress": "Оновлення бездротового модуля {percent} %",
         "msg_module_update_installing": "Бездротовий модуль встановлює оновлення...",
         "msg_module_update_done": "Бездротовий модуль оновлено до {version}",

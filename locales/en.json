@@ -1382,6 +1382,7 @@
         "msg_module_update_title": "WIRELESS MODULE UPDATE?",
         "msg_module_update_install": "Install",
         "msg_module_update_notice": {"full": "Version {version} from /openosc/UPDATE. It takes about 2 minutes and the module restarts. Keep the instrument on.", "note": "Confirmation text; {version} is the module firmware version"},
+        "msg_module_update_notice_online": {"full": "Version {version} from the online link. It takes about 2 minutes and the module restarts. Keep the instrument on.", "note": "Confirmation text for a module update found online; {version} is the module firmware version"},
         "msg_module_update_progress": {"full": "Wireless module update {percent} %", "note": "{percent} is 0 to 100"},
         "msg_module_update_installing": "Wireless module is installing the update...",
         "msg_module_update_done": {"full": "Wireless module updated to {version}", "note": "{version} is the module firmware version"},

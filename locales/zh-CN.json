@@ -1112,6 +1112,7 @@
         "msg_module_update_title": "更新无线模块？",
         "msg_module_update_install": "安装",
         "msg_module_update_notice": "来自 /openosc/UPDATE 的版本 {version}。约需 2 分钟，模块将重启。请保持仪器开机。",
+        "msg_module_update_notice_online": "来自在线链接的版本 {version}。约需 2 分钟，模块将重启。请保持仪器开机。",
         "msg_module_update_progress": "无线模块更新 {percent} %",
         "msg_module_update_installing": "无线模块正在安装更新...",
         "msg_module_update_done": "无线模块已更新到 {version}",

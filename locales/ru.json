@@ -1290,6 +1290,7 @@
         "msg_module_update_title": "ОБНОВИТЬ БЕСПРОВОДНОЙ МОДУЛЬ?",
         "msg_module_update_install": "Установить",
         "msg_module_update_notice": "Версия {version} из /openosc/UPDATE. Около 2 минут, модуль перезапустится. Не выключайте прибор.",
+        "msg_module_update_notice_online": "Версия {version} по онлайн-ссылке. Около 2 минут, модуль перезапустится. Не выключайте прибор.",
         "msg_module_update_progress": "Обновление беспроводного модуля {percent} %",
         "msg_module_update_installing": "Беспроводной модуль устанавливает обновление...",
         "msg_module_update_done": "Беспроводной модуль обновлён до {version}",

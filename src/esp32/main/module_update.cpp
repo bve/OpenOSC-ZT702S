@@ -1,4 +1,5 @@
 #include "module_update.hpp"
+#include "online.hpp"
 #include "ota/boot.hpp"
 #include "ota/staged.hpp"
 #include "ota/web_network.hpp"
@@ -11,12 +12,15 @@
 #include "esp_rom_crc.h"
 #include <algorithm>
 #include <cstring>
+#include <memory>
+#include <new>
 
 namespace openosc::companion {
 namespace {
 using files::Operation;
 using files::Status;
 using module_update::Header;
+using module_update::Request;
 
 // One file of the instrument, read in order over the link, in a session of its own.
 class Reader {
@@ -69,20 +73,51 @@ private:
     unsigned used_ = 0, have_ = 0;
     bool answered_ = false;
 };
+
+// The deflate from a source read in order (the file or the link), behind the header it must repeat, into
+// the slot at offset, each sector erased just before it is written; then the record Recovery looks for.
+template <typename Source>
+bool stage(Source &source, const esp_partition_t *slot, size_t offset, size_t record, const Header &h,
+           std::atomic<uint8_t> &percent) {
+    Header again{};
+    if (!source.read(&again, sizeof again) || std::memcmp(&again, &h, sizeof h)) return false;
+    const size_t sector = slot->erase_size;
+    uint8_t bytes[512];
+    uint32_t crc = 0;
+    for (uint32_t at = 0; at < h.packed;) {
+        const size_t take = std::min<size_t>(sizeof bytes, h.packed - at);
+        if (!source.read(bytes, take) ||
+            ((offset + at) % sector == 0 && esp_partition_erase_range(slot, offset + at, sector) != ESP_OK) ||
+            esp_partition_write(slot, offset + at, bytes, take) != ESP_OK) return false;
+        crc = esp_rom_crc32_le(crc, bytes, take);
+        at += take;
+        percent = uint8_t(uint64_t(at) * 100 / h.packed);
+    }
+    ota::Staged s{ota::StagedMagic, uint32_t(offset), h.packed, h.application, crc, 0};
+    s.check = ota::stagedCheck(s);
+    return crc == h.crc && esp_partition_write(slot, record, &s, sizeof s) == ESP_OK;
+}
+
+bool usable(const Header &h) { return h.magic == module_update::Magic && h.chip == ChipId && h.packed; }
+bool newer(const Header &h) { return strncmp(h.version, esp_app_get_description()->version, module_update::VersionBytes); }
 }
 
 bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
-    if (request.size != 1 || request.data[0] > 1) return false;
-    const auto state = state_.load();
-    if (request.data[0]) {
-        if (state != State::Available || !start(State::Staging)) return false;
-    } else if ((state == State::Unknown || state == State::None || state == State::Failed) &&
-               (!checked_ || now - checkedAt_ >= 10000)) { // A file can arrive at any time.
-        checked_ = true;
-        checkedAt_ = now;
-        start(State::Checking);
+    if (!request.size) return false;
+    if (request.data[0] == Request::Query) {
+        if (request.size == 3) model_ = uint16_t(request.data[1] | request.data[2] << 8);
+        else if (request.size != 1) return false;
+        const auto state = state_.load();
+        if ((state == State::Unknown || state == State::None || state == State::Failed) &&
+            (!checked_ || now - checkedAt_ >= 10000)) { // A file can arrive at any time.
+            checked_ = true;
+            checkedAt_ = now;
+            start(State::Checking, Job::CheckFile);
+        }
+    } else if (request.size != 1 || !this->request(Request(request.data[0]))) {
+        return false;
     }
-    reply.data[1] = uint8_t(state_.load());
+    reply.data[1] = uint8_t(state_.load()) | (online_ ? module_update::OnlineFlag : 0);
     reply.data[2] = percent_.load();
     const auto length = strnlen(header_.version, module_update::VersionBytes);
     std::memcpy(reply.data + 3, header_.version, length);
@@ -90,18 +125,36 @@ bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
     return true;
 }
 
-bool ModuleUpdate::start(State state) {
+bool ModuleUpdate::request(Request request) {
+    switch (request) {
+    case Request::Install: return state_.load() == State::Available && start(State::Staging, Job::Install);
+    case Request::CheckOnline: return start(State::Checking, Job::CheckOnline);
+    case Request::FetchFirmware: return start(State::Fetching, Job::Fetch);
+    default: return false;
+    }
+}
+
+bool ModuleUpdate::start(State state, Job job) {
+    if (busy_.exchange(true)) return false; // One job at a time, from the link or the web page.
+    job_ = job;
     const auto previous = state_.exchange(state);
     percent_ = 0;
-    if (xTaskCreate(task, "module_update", 4096, this, 1, nullptr) == pdPASS) return true;
+    // A TLS handshake needs more stack than the jobs on the file.
+    if (xTaskCreate(task, "module_update", job == Job::CheckFile ? 4096 : 8192, this, 1, nullptr) == pdPASS) return true;
     state_ = previous;
+    busy_ = false;
     return false;
 }
 
 void ModuleUpdate::task(void *self) {
     auto &update = *static_cast<ModuleUpdate *>(self);
-    if (update.state_ == State::Checking) update.check();
-    else update.install();
+    switch (update.job_) {
+    case Job::CheckFile: update.check(); break;
+    case Job::CheckOnline: update.checkOnline(); break;
+    case Job::Install: update.install(); break;
+    case Job::Fetch: update.fetch(); break;
+    }
+    update.busy_ = false;
     vTaskDelete(nullptr);
 }
 
@@ -118,15 +171,14 @@ void ModuleUpdate::check() {
     if (opened == Status::Missing) { state_ = State::None; return; }
     if (!read) { state_ = State::Unknown; return; } // Busy: asked again later.
     // A file for another chip or version only: one for this application is not offered.
-    const bool usable = header.magic == module_update::Magic && header.chip == ChipId && header.packed &&
-                        size == sizeof header + header.packed;
-    const auto *running = esp_app_get_description();
-    if (usable && strncmp(header.version, running->version, module_update::VersionBytes)) {
+    const bool fits = usable(header) && size == sizeof header + header.packed;
+    if (fits && newer(header)) {
         header_ = header;
+        online_ = false;
         state_ = State::Available;
         return;
     }
-    if (usable) { // Installed: the file is done with.
+    if (fits) { // Installed: the file is done with.
         Reader file(files_, pdMS_TO_TICKS(5000));
         uint8_t path[files::Chunk];
         path[0] = 128;
@@ -134,6 +186,22 @@ void ModuleUpdate::check() {
         if (file.call(Operation::Path, path, sizeof module_update::File) == Status::Ok) file.call(Operation::Remove);
     }
     state_ = State::None;
+}
+
+// Only the header of the online file: its version tells whether the release or dev build is new.
+void ModuleUpdate::checkOnline() {
+    char url[online::UrlBytes];
+    Header header{};
+    online::HttpFile file;
+    if (!online::moduleUrl(online::load(), model_, url) || !file.open(url, sizeof header - 1) ||
+        file.size() < sizeof header || !file.read(&header, sizeof header) || !usable(header)) {
+        state_ = State::Failed;
+        return;
+    }
+    if (!newer(header)) { state_ = State::None; return; }
+    header_ = header;
+    online_ = true;
+    state_ = State::Available;
 }
 
 void ModuleUpdate::install() {
@@ -144,33 +212,23 @@ void ModuleUpdate::install() {
     const size_t record = slot ? slot->size - sector : 0;
     const auto &h = header_;
     const size_t offset = h.packed < record ? (record - h.packed) / sector * sector : 0;
-    // The deflate goes above the running image and Recovery's output stays below it. Each sector is erased
-    // just before it is written: one long erase keeps the cache off for seconds and stalls the link.
-    // The running slot is a dangerous write region for the flash driver: allowed while staging, as
-    // esp_ota_begin does for the bootloader, since the area lies above the running image.
+    // The deflate goes above the running image and Recovery's output stays below it. The running slot is a
+    // dangerous write region for the flash driver: allowed while staging, as esp_ota_begin does for the
+    // bootloader, since the area lies above the running image.
     esp_flash_set_dangerous_write_protection(esp_flash_default_chip, false);
     bool staged = slot && esp_ota_get_running_partition() == slot && sector &&
                   esp_image_get_metadata(&position, &running) == ESP_OK &&
                   offset >= running.image_len && h.application <= offset &&
                   esp_partition_erase_range(slot, record, sector) == ESP_OK;
-    if (staged) {
+    if (staged && online_) {
+        char url[online::UrlBytes];
+        online::HttpFile file;
+        staged = online::moduleUrl(online::load(), model_, url) && file.open(url) &&
+                 file.size() == sizeof h + h.packed && stage(file, slot, offset, record, h, percent_);
+    } else if (staged) {
         Reader file(files_, pdMS_TO_TICKS(5000));
-        Header again{};
-        uint32_t size = 0, crc = 0;
-        staged = file.open(size) == Status::Ok && file.read(&again, sizeof again) && !std::memcmp(&again, &h, sizeof h);
-        uint8_t bytes[512];
-        for (uint32_t at = 0; staged && at < h.packed;) {
-            const size_t take = std::min<size_t>(sizeof bytes, h.packed - at);
-            staged = file.read(bytes, take) && ((offset + at) % sector ||
-                     esp_partition_erase_range(slot, offset + at, sector) == ESP_OK) &&
-                     esp_partition_write(slot, offset + at, bytes, take) == ESP_OK;
-            crc = esp_rom_crc32_le(crc, bytes, take);
-            at += take;
-            percent_ = uint8_t(uint64_t(at) * 100 / h.packed);
-        }
-        ota::Staged s{ota::StagedMagic, uint32_t(offset), h.packed, h.application, crc, 0};
-        s.check = ota::stagedCheck(s);
-        staged = staged && crc == h.crc && esp_partition_write(slot, record, &s, sizeof s) == ESP_OK;
+        uint32_t size = 0;
+        staged = file.open(size) == Status::Ok && size == sizeof h + h.packed && stage(file, slot, offset, record, h, percent_);
     }
     if (!staged || !ota::selectRecovery()) {
         if (slot) esp_partition_erase_range(slot, record, sector);
@@ -183,5 +241,32 @@ void ModuleUpdate::install() {
     ota::WebNetwork network;
     if (ota::captureWebNetwork(network)) ota::saveWebNetwork(network);
     ota::restartOnNetwork();
+}
+
+// The instrument's firmware from its online link into /openosc/UPDATE under the link's file name, where
+// the instrument offers to install it as after an upload from the web page.
+void ModuleUpdate::fetch() {
+    char url[online::UrlBytes];
+    online::HttpFile source;
+    if (!online::firmwareUrl(online::load(), model_, url) || !source.open(url)) { state_ = State::Failed; return; }
+    if (char *query = std::strchr(url, '?')) *query = 0;
+    const char *name = std::strrchr(url, '/') + 1; // The link starts with http(s)://.
+    char path[files::Chunk];
+    const int length = std::snprintf(path, sizeof path, "%c/openosc/UPDATE/%s", 128, name);
+    bool ok = *name && length > 0 && unsigned(length) < sizeof path && std::strlen(name) <= 47 &&
+              std::strspn(name, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-") == std::strlen(name);
+    std::unique_ptr<uint8_t[]> bytes(new (std::nothrow) uint8_t[1024]);
+    Reader file(files_, pdMS_TO_TICKS(5000));
+    uint8_t size[4];
+    put32(size, source.size());
+    ok = ok && bytes && file.call(Operation::Path, reinterpret_cast<uint8_t *>(path), unsigned(length)) == Status::Ok &&
+         file.call(Operation::Upload, size, sizeof size) == Status::Ok;
+    for (uint32_t at = 0; ok && at < source.size();) {
+        const unsigned take = std::min<uint32_t>(1024, source.size() - at);
+        ok = source.read(bytes.get(), take) && file.call(Operation::Write, bytes.get(), take) == Status::Ok;
+        at += take;
+        percent_ = uint8_t(uint64_t(at) * 100 / source.size());
+    }
+    state_ = ok && file.call(Operation::Commit) == Status::Ok ? State::None : State::Failed;
 }
 }

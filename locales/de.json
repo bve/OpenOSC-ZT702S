@@ -1575,6 +1575,7 @@
     "msg_module_update_title": "DRAHTLOSMODUL AKTUALISIEREN?",
     "msg_module_update_install": "Installieren",
     "msg_module_update_notice": "Version {version} aus /openosc/UPDATE. Dauert etwa 2 Minuten, das Modul startet neu. Gerät eingeschaltet lassen.",
+    "msg_module_update_notice_online": "Version {version} vom Online-Link. Dauert etwa 2 Minuten, das Modul startet neu. Gerät eingeschaltet lassen.",
     "msg_module_update_progress": "Drahtlosmodul-Update {percent} %",
     "msg_module_update_installing": "Drahtlosmodul installiert das Update...",
     "msg_module_update_done": "Drahtlosmodul aktualisiert auf {version}",

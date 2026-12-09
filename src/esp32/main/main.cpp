@@ -496,7 +496,7 @@ private:
     ModuleUpdate update_{files_};
     Buzzer buzzer_;
     SignalSnapshot signal_;
-    Portal portal_{network_, files_, remote_, signal_, trustedScpiHosts_};
+    Portal portal_{network_, files_, remote_, signal_, trustedScpiHosts_, update_};
     Bluetooth bluetooth_{bridge_};
     Receiver wire_;
     LongFrame long_{};

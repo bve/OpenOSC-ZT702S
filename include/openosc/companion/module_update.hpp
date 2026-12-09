@@ -1,8 +1,12 @@
 #pragma once
 #include <cstdint>
 
-// The module's own update, from a file on the instrument: ModuleUpdate request {0} asks for the state,
-// {1} installs; the reply is {result, state, percent, version}. A module without it answers Failed.
+// The module's own update, from a file on the instrument or online. ModuleUpdate request {Query} asks for
+// the state ({Query, model (2 bytes)} also gives the instrument's model, for the online links), {Install}
+// installs what was found, {CheckOnline} looks for the module file online, {FetchFirmware} loads the
+// instrument's firmware file online into /openosc/UPDATE. The reply is {result, state, percent, version};
+// OnlineFlag in the state byte marks an update found online.
+// A module without it answers Failed.
 namespace openosc::companion::module_update {
 inline constexpr char File[] = "/openosc/UPDATE/WIRELESS.OSM";
 // The file: a Header, then the module application as raw deflate (tools/pack_module.py).
@@ -16,5 +20,7 @@ struct Header {
     uint8_t spare[12];
 };
 static_assert(sizeof(Header) == 64);
-enum class State : uint8_t { Unknown, Checking, None, Available, Staging, Failed };
+enum class State : uint8_t { Unknown, Checking, None, Available, Staging, Failed, Fetching };
+enum Request : uint8_t { Query, Install, CheckOnline, FetchFirmware };
+inline constexpr uint8_t OnlineFlag = 0x80;
 }

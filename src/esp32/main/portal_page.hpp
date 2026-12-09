@@ -155,7 +155,7 @@ inline esp_err_t trustedScpiHosts(httpd_req_t *req, const char *hosts) {
 
 inline esp_err_t settings(httpd_req_t *req, uint8_t power, const SignalSnapshot::Reading &signal, bool development,
                           bool developmentEnabled, bool swdReady, bool swdFailed, bool relayEnabled, bool relayConnected,
-                          const char *scpiHosts) {
+                          const char *scpiHosts, const char *online = nullptr) {
     wifi_mode_t mode = WIFI_MODE_NULL;
     esp_wifi_get_mode(&mode);
     if (begin(req) != ESP_OK || httpd_resp_sendstr_chunk(req, SettingsStart) != ESP_OK ||
@@ -177,6 +177,7 @@ inline esp_err_t settings(httpd_req_t *req, uint8_t power, const SignalSnapshot:
          httpd_resp_sendstr_chunk(req, swdReady ? "<button>Start Wireless SWD</button></form>" :
                                   "<button disabled>Start Wireless SWD</button></form>") != ESP_OK)) return ESP_FAIL;
     if (httpd_resp_sendstr_chunk(req, SettingsEnd) != ESP_OK || ota::updateControls(req, true) != ESP_OK ||
+        (online && httpd_resp_sendstr_chunk(req, online) != ESP_OK) ||
         httpd_resp_sendstr_chunk(req, "</section>") != ESP_OK ||
         httpd_resp_sendstr_chunk(req, FilesPage) != ESP_OK ||
         httpd_resp_sendstr_chunk(req, "</main></div>") != ESP_OK ||

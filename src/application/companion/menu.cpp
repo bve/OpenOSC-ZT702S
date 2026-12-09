@@ -401,9 +401,10 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         return;
     }
     if (!link.status().reported) return;
-    const bool busy = update.state == State::Checking || update.state == State::Staging;
+    const bool busy = update.state == State::Checking || update.state == State::Staging || update.state == State::Fetching;
     const uint32_t spacing = busy ? 1000u : update.state == State::Unknown ? 5000u : 30000u; // A file can arrive later.
-    if (now - moduleAskedAt_ >= spacing && link.set(Command::ModuleUpdate, 0)) // Available too: the module may restart.
+    const uint8_t query[] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)}; // The model picks the online links.
+    if (now - moduleAskedAt_ >= spacing && link.request(Command::ModuleUpdate, query, sizeof query)) // Available too: the module may restart.
         moduleAskedAt_ = now;
     char text[96];
     if (update.state == State::Staging && now - moduleNoticeAt_ >= 1000) {
@@ -421,7 +422,8 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
                shutdown_ == Shutdown::None && !recoveryPending_) {
         moduleOffered_ = true;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
-        i18n::format<TextId::MsgModuleUpdateNotice>(moduleNotice_, sizeof moduleNotice_, moduleVersion_);
+        if (update.online) i18n::format<TextId::MsgModuleUpdateNoticeOnline>(moduleNotice_, sizeof moduleNotice_, moduleVersion_);
+        else i18n::format<TextId::MsgModuleUpdateNotice>(moduleNotice_, sizeof moduleNotice_, moduleVersion_);
         confirmOperation(ui::Confirmation(tr(TextId::MsgModuleUpdateTitle), tr(TextId::MsgModuleUpdateInstall), moduleNotice_),
                          &ApplicationController::installModuleUpdate);
     }

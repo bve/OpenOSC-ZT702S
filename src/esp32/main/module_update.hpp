@@ -6,23 +6,38 @@
 #include <atomic>
 
 namespace openosc::companion {
-// The module's update from module_update::File on the instrument: checked against the running
-// version, then staged at the end of the application's slot for Recovery to install.
+// The module's update from module_update::File on the instrument or from its online link: checked against
+// the running version, then staged at the end of the application's slot for Recovery to install. The
+// online update also loads the instrument's firmware into /openosc/UPDATE.
 class ModuleUpdate {
 public:
+    using State = module_update::State;
     explicit ModuleUpdate(FileMailbox &files) : files_(files) {}
     // The UART loop's ModuleUpdate request: false refuses it.
     bool handle(const Frame &request, Frame &reply, uint32_t now);
+    // The same requests from the web page; false when another is under way or nothing was found.
+    bool request(module_update::Request request);
+    State state() const { return state_.load(); }
+    uint8_t percent() const { return percent_.load(); }
+    const char *version() const { return header_.version; } // Zero padded to VersionBytes.
+    bool online() const { return online_; }
+    uint16_t model() const { return model_.load(); }
 private:
-    using State = module_update::State;
+    enum class Job : uint8_t { CheckFile, CheckOnline, Install, Fetch };
     static void task(void *self);
     void check();
+    void checkOnline();
     void install();
-    bool start(State state);
+    void fetch();
+    bool start(State state, Job job);
     FileMailbox &files_;
     std::atomic<State> state_{State::Unknown};
     std::atomic<uint8_t> percent_{0};
+    std::atomic<uint16_t> model_{0};
+    std::atomic<bool> busy_{false};
+    Job job_ = Job::CheckFile;
     module_update::Header header_{};
+    bool online_ = false; // header_ came from the online link.
     uint32_t checkedAt_ = 0;
     bool checked_ = false;
 };

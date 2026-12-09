@@ -68,12 +68,13 @@ SECTIONS
     /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */
     *(.text._ZN7openosc15PreferencesFile* .text._ZNK7openosc15PreferencesFile* .text._ZN7openosc11Preferences* .text._ZNK7openosc11Preferences*)
     *(.text._ZN7openosc9JsonFiles* .text._ZNK7openosc9JsonFiles*)
-    *(.text._ZN7openosc18DmmSessionRecorder* .text._ZNK7openosc18DmmSessionRecorder*)
     . = ALIGN(4);
     _part3_end = .;
   } > FLASH3
   .part2 : {
     _part2_start = .;
+    /* A logged reading's recorder: out of .part3, which the controller fills. */
+    *(.text._ZN7openosc18DmmSessionRecorder* .text._ZNK7openosc18DmmSessionRecorder*)
     */fonts/*.o(.text* .rodata*)
     *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding*)
     *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
