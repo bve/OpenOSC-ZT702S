@@ -30,7 +30,7 @@ ui::SettingsProperties ApplicationController::settingsRows() const {
                      data_.interleaveMeasurement().active()});
     rows.equivalentTime(data_.equivalentTimeBlockers());
 #if OPENOSC_BOARD == 702
-    rows.battery(battery_.curve().fullSeconds(), battery_.curve().learnedPercent());
+    rows.battery(battery_.curve().fullSeconds(), battery_.curve().learnedPercent(), battery_.logging());
 #endif
     return rows;
 }

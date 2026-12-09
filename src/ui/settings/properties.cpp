@@ -230,6 +230,7 @@ void SettingsProperties::value(unsigned row, char *output, size_t capacity) cons
         std::snprintf(output, capacity, "%u h %02u min, %u%% learned", minutes / 60, minutes % 60, batteryLearned_);
         break;
     }
+    case Action::BatteryLog: text(batteryLog_ ? TextId::On : TextId::Off); break; // An action: MENU switches it.
 #endif
     case Action::RunProfile: { // What runs; the saved profile only where it differs (one that did not lock).
         const i18n::Integer saved{long(RunModes[prefs_.scope.runMode].coreHz / 1000000UL)};

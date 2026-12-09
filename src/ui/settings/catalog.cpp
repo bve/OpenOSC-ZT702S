@@ -126,6 +126,7 @@ constexpr SettingsEntry power[] = {
 #if OPENOSC_BOARD == 702
     {TextId::SettingsBatteryRunTime, Action::BatteryRunTime},
     {TextId::SettingsBatteryForget, Action::BatteryForget},
+    {TextId::SettingsBatteryLog, Action::BatteryLog},
 #endif
     {TextId::Back, Action::Back},
 };

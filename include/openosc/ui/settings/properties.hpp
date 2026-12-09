@@ -24,7 +24,9 @@ public:
     void interleave(const InterleaveState &state) { interleave_ = state; }
     // Equivalent time as DataAccess reports it: what keeps the request in force from it (EquivalentTimeRule bits).
     void equivalentTime(uint32_t blockers) { equivalentTimeBlockers_ = blockers; }
-    void battery(uint32_t fullSeconds, unsigned learnedPercent) { batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; } // ZT702S.
+    void battery(uint32_t fullSeconds, unsigned learnedPercent, bool logging) { // ZT702S.
+        batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; batteryLog_ = logging;
+    }
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
@@ -49,6 +51,7 @@ private:
     uint32_t activeRunMode_;
     uint32_t batterySeconds_ = 0;
     unsigned batteryLearned_ = 0;
+    bool batteryLog_ = false;
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui

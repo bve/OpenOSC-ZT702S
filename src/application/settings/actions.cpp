@@ -96,6 +96,10 @@ void ApplicationController::settingsAction(ui::SettingsAction action, uint32_t n
     case ui::SettingsAction::BatteryForget:
         confirmOperation(ui::Confirmation(tr(TextId::MsgBatteryForget),tr(TextId::MsgBatteryForgetAction)),&ApplicationController::forgetBattery);
         break;
+    case ui::SettingsAction::BatteryLog:
+        battery_.logging(!battery_.logging());
+        if (battery_.logging()) view_.notify(Tooltip::Done, tr(TextId::MsgBatteryLogOn), now);
+        break;
 #endif
     case ui::SettingsAction::Images: openImages(now); break;
     case ui::SettingsAction::ClearImages:

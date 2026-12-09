@@ -96,7 +96,11 @@ Seven things that OpenOSC does not have (yet):
   charging counts, also across several days and partial discharges. It starts from one measured discharge (2 h 57 min) and
   is saved at power-off. Settings > Device > Power shows **Full battery lasts** (the run time and how much of it is learned)
   and **Relearn battery** (after a new cell). While charging the top bar shows CHG, as in OpenOSC. Checked on a computer with
-  the recorded discharge (`tests/battery_curve.cpp`), not yet over days on battery.
+  the recorded discharge (`tests/battery_curve.cpp`), not yet over days on battery. If PE3 (USB power) stays high on battery
+  while the cell keeps falling, the percent no longer trusts it and the run time is still learned (GitHub #12).
+- **Battery log.** Settings > Device > Power > **Battery log** writes a line a minute, and at each change of USB power or
+  charging, to `/openosc/LOGS/BATTERY.CSV`: cell voltage, percent, the PE3 and PC11 lines, what was learned. It stays on
+  until the next start and stops at 512 KiB. For battery reports, without a build of its own.
 - **Sleep when idle.** The clock stays at 240 MHz; it is not lowered. Instead, after a pass of the main loop that had
   nothing to do (under 300 µs), the CPU sleeps (WFI) until the next interrupt. Timers, DMA and the display go on, so the
   frame rate is the same. Measured: asleep 77 % of the time in the multimeter, 15 % in the scope at 1 µs/div, less on slower
