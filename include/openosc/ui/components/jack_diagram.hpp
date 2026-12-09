@@ -8,10 +8,11 @@ namespace openosc::ui {
 // others as muted rings. An unknown function fills none (dmm::Terminals::used). One self-drawn
 // object, no children. Three sizes: Stacked (the DMM's sign row: names under the jacks), Inline
 // (one text line: each name after its jack, the analog dial's corner) and Large (the lead notice:
-// with `previous`, an arrow from the jack the red lead was in to the one it goes to).
+// with `previous`, an arrow from the jack the red lead was in to the one it goes to). Used: Stacked,
+// but only the two jacks in use, in their order (the DMM's sign row: clearer, and room on 320 px).
 class JackDiagram {
 public:
-    enum class Style : uint8_t { Stacked, Inline, Large };
+    enum class Style : uint8_t { Stacked, Inline, Large, Used };
     struct Colors {
         uint32_t common = 0, live = 0, idle = 0;   // COM's fill, the live jack's fill, an unused ring.
         uint32_t label = 0, idleLabel = 0;         // The names of the jacks in use, of the others.

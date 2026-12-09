@@ -23,7 +23,7 @@ int pitch(Style style) {
     if (style == Style::Large) return 60;
     int widest = geometry(style).ring;
     for (unsigned i = 0; i < Terminals::Jacks; ++i) widest = std::max(widest, nameWidth(style, i));
-    return widest;
+    return widest + 1;
 }
 void disc(lv_layer_t *layer, int x, int y, int size, uint32_t color, int rim = 0) {
     lv_draw_rect_dsc_t box;
@@ -62,6 +62,7 @@ void name(lv_layer_t *layer, Style style, unsigned jack, int x, int y, int width
 }
 } // namespace
 int JackDiagram::width(Style style) {
+    if (style == Style::Used) return 2 * pitch(style);
     if (style != Style::Inline) return int(Terminals::Jacks) * pitch(style);
     int width = int(Terminals::Jacks) * (geometry(style).ring + InlineGap) + int(Terminals::Jacks - 1) * InlineSpace;
     for (unsigned i = 0; i < Terminals::Jacks; ++i) width += nameWidth(style, i);
@@ -135,9 +136,11 @@ void JackDiagram::draw(lv_event_t *event) {
     const int step = pitch(self.style_);
     const int top = area.y1 + (self.style_ == Style::Large ? ArrowRows : 0);
     const auto centre = [&](unsigned i) { return area.x1 + int(i) * step + step / 2; };
-    for (unsigned i = 0; i < Terminals::Jacks; ++i) {
-        jack(i, centre(i) - g.ring / 2, top);
-        name(layer, self.style_, i, area.x1 + int(i) * step, top + g.ring + LabelGap, step, ink(i), true);
+    for (unsigned i = 0, column = 0; i < Terminals::Jacks; ++i) {
+        if (self.style_ == Style::Used && !Terminals::used(self.function_, Jack(i))) continue;
+        jack(i, centre(column) - g.ring / 2, top);
+        name(layer, self.style_, i, area.x1 + int(column) * step, top + g.ring + LabelGap, step, ink(i), true);
+        ++column;
     }
     // The red lead's way: up from the jack it was in, across, and down with an arrowhead on its new one.
     const Jack was = Terminals::live(self.previous_);
