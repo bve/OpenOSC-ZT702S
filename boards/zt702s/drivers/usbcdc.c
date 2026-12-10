@@ -14,6 +14,7 @@
 #define USB_EPR(n) REG32(USB_BASE + 4u * (n))
 #define USB_CNTR   REG32(USB_BASE + 0x40)
 #define USB_ISTR   REG32(USB_BASE + 0x44)
+#define USB_FNR    REG32(USB_BASE + 0x48)
 #define USB_DADDR  REG32(USB_BASE + 0x4C)
 #define USB_BTABLE REG32(USB_BASE + 0x50)
 #define USB_CFG    REG32(USB_BASE + 0x60)      /* AT32: bit 1 = 1 disables the D+ pull-up */
@@ -396,6 +397,7 @@ void usbcdc_detach(void) {
     usb_unlock();
 }
 
+uint32_t usbcdc_frame(void) { return inited && !detached ? USB_FNR & 0x7FFu : 0; }
 int usbcdc_host(void) { return inited && !detached && *(volatile uint8_t *)&dev.config != 0; }
 int usbcdc_open(void) { return usbcdc_host() && *(volatile uint8_t *)&cdc_dtr; }
 
