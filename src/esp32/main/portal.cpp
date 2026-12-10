@@ -67,20 +67,25 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     if (!escaped(at, end, module)) return false;
     n = std::snprintf(at, end - at,
         "\"></label></div></div>"
-        "<div class=\"row\"><div><h3>Online version</h3><p class=\"hint\" id=\"online-status\" style=\"white-space:pre-line\">Not checked yet.</p></div>"
+        "<div class=\"row\"><div><h3>Versions</h3><p class=\"hint\" id=\"online-status\">Not checked yet.</p></div>"
+        "<table class=\"versions\"><tr><th colspan=\"2\">Device</th></tr><tr><td>Installed</td><td id=\"v-dev\">-</td></tr>"
+        "<tr><td>Online</td><td id=\"o-dev\">-</td></tr><tr><th colspan=\"2\">Wireless Module</th></tr>"
+        "<tr><td>Installed</td><td id=\"v-mod\">-</td></tr><tr><td>Online</td><td id=\"o-mod\">-</td></tr></table>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
         "<div class=\"row\"><div><h3>Device</h3><p class=\"hint\">Loads its firmware into /openosc/UPDATE; the device then "
         "offers to install it. Update the device first, then the module.</p></div>"
         "<button name=\"action\" value=\"3\" class=\"quiet\" id=\"online-device\" disabled>Update device</button></div>"
         "<div class=\"row\"><div><h3>Wireless Module</h3><p class=\"hint\">Installs the version found online; the module restarts "
         "(about 2 minutes).</p></div><button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update module</button></div>"
-        // Each button posts without leaving the page; the status line says what the check found.
-        "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status'),d=q('#online-device'),m=q('#online-module');"
-        "async function poll(){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(','),st=+t[0],p=t[1],v=t[4],mod=t[5],dev=t[6],dn=t[7]=='1';"
-        "s.textContent=st==1||st==7?'Checking...':st==4?'Installing module '+p+' %%':st==6?'Loading device file '+p+' %%':st==5?'Failed'"
-        ":t[3]=='1'?(dev?(dn?'Device: new version '+v+' (installed '+dev+')':'Device: up to date ('+dev+')'):'Device: version not reported')"
-        "+'\\n'+(st==3?'Module: new version '+v+' (installed '+mod+')':'Module: up to date ('+mod+')')"
-        ":'Not checked yet. Installed: device '+(dev||'?')+', module '+mod;d.disabled=!dn;m.disabled=st!=3;}catch(e){}}"
+        // Each button posts without leaving the page. The table: what is installed, and online only what is newer.
+        "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status');"
+        "const cell=(id,text,isNew)=>{const c=q(id);c.textContent=text;c.className=isNew?'new':'';};"
+        "async function poll(){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(','),st=+t[0],p=t[1],on=t[3]=='1',v=t[4],dn=t[7]=='1',mn=st==3&&on;"
+        "s.textContent=st==1||st==7?'Checking...':st==4?'Installing the module '+p+' %%':st==6?'Loading the device file '+p+' %%':st==5?'Check failed.'"
+        ":!on?'Not checked yet.':dn||mn?'Update available.':'Up to date.';"
+        "cell('#v-dev',t[6]||'not reported');cell('#v-mod',t[5]);"
+        "cell('#o-dev',!on?'-':dn?v+' (new)':'Up to date',dn);cell('#o-mod',!on?'-':mn?v+' (new)':'Up to date',mn);"
+        "q('#online-device').disabled=!dn;q('#online-module').disabled=!(st==3);}catch(e){}}"
         "f.addEventListener('submit',async e=>{e.preventDefault();try{const r=await fetch(f.action,{method:'POST',body:new URLSearchParams(new FormData(f,e.submitter))});"
         "if(!r.ok)s.textContent=r.status==409?'Another update step is under way, or nothing to install.':'Not accepted.';else setTimeout(poll,300);}catch(x){s.textContent='Module not reachable.';}});"
         "poll();setInterval(poll,2000);})();</script>");

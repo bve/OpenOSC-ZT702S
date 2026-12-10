@@ -76,6 +76,11 @@ button:disabled{opacity:.5;cursor:wait}
 .upload{padding:0 .9rem .8rem}
 .update-target{margin:0 .1rem .65rem}
 h2.online{margin-top:1.1rem}
+.versions{border-collapse:collapse;font-size:.85rem;min-width:0}
+.versions th,.versions td{text-align:left;padding:.15rem .9rem .15rem 0;white-space:nowrap}
+.versions th{font-weight:650;padding-top:.5rem}.versions tr:first-child th{padding-top:0}
+.versions td:first-child{color:var(--muted);padding-left:.8rem}.versions td{font-variant-numeric:tabular-nums}
+.versions .new{color:var(--accent);font-weight:650}
 progress{width:100%;height:.5rem;accent-color:var(--accent)}
 #upload-status:not(:empty){margin-top:.4rem;color:var(--muted);font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .mode{display:grid;gap:.6rem;padding:.8rem .9rem;margin-top:.9rem;border-left:3px solid var(--accent)}
