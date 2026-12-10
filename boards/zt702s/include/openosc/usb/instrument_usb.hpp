@@ -2,6 +2,7 @@
 #include "openosc/scpi/engine.hpp"
 #include "openosc/usb/clock_policy.hpp"
 #include "openosc/usb/enumeration_quiet.hpp"
+#include "openosc/usb/host_presence.hpp"
 
 namespace openosc {
 // The USB serial port (drivers/usbcdc.c) as the SCPI session, with upstream's interface. A line that starts
@@ -32,7 +33,9 @@ public:
     bool connected() const;
     bool enumerating(uint32_t) const { return false; }
     bool hostActive(uint32_t) const { return connected(); }
-    bool hostPresent() const { return connected(); }
+    // A computer by its SOFs (usb::HostPresence over the frame number), as the AutoPolicy expects: a saved
+    // configuration outlives the cable, and PE3 stays high from the D+ pull-up (GitHub #12).
+    bool hostPresent() const { return hostPresent_; }
     bool cdcOpen() const;
     // The wireless link borrows the engine while no program has the port open.
     bool takeCompanionSerial();
@@ -43,6 +46,8 @@ private:
     void transmit();
     scpi::Engine &engine_;
     uint32_t reattachAt_ = 0;
+    usb::HostPresence host_;
+    bool hostPresent_ = false;
     bool active_ = false, pending_ = false, enabled_ = true, open_ = false, polling_ = false, companionSerial_ = false;
     enum class Line : uint8_t { Start, Scpi, Monitor } line_ = Line::Start;
     uint16_t monitorBytes_ = 0;

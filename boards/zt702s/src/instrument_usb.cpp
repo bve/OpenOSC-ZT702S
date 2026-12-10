@@ -21,13 +21,15 @@ bool InstrumentUsb::start() {
     pending_ = false;
     if (!enabled_ || active_) return active_;
     usbcdc_init();
+    host_ = usb::HostPresence{}; hostPresent_ = false;
     return active_ = true;
 }
 void InstrumentUsb::stop() {
     pending_ = false;
     if (!active_) return;
     usbcdc_detach();
-    active_ = open_ = false;
+    active_ = open_ = hostPresent_ = false;
+    host_ = usb::HostPresence{};
     if (!companionSerial_) engine_.reset();
 }
 bool InstrumentUsb::takeCompanionSerial() {
@@ -81,6 +83,9 @@ void InstrumentUsb::transmit() {
 }
 void InstrumentUsb::poll(uint32_t now) {
     if (pending_ && int32_t(now - reattachAt_) >= 0) start();
+    const uint32_t at = Board::milliseconds(); // The frame number at the tick of its read.
+    if (active_) host_.sample(at, usbcdc_frame());
+    hostPresent_ = active_ && host_.present(at);
     if (polling_ || companionSerial_) return; // A port opened meanwhile: the link sees it and gives the engine back.
     const bool open = cdcOpen();
     if (open != open_) {
