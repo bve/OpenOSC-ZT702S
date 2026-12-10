@@ -435,7 +435,8 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     } else if (onlineJob_ == OnlineJob::Loading) { // Loaded: the file's arrival offers its install (serviceRecovery).
         onlineJob_ = OnlineJob::Idle;
         if (update.state == State::Failed) view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateLoadingFailed), now);
-    } else if (onlineJob_ == OnlineJob::Checking && update.state != State::CheckingOnline) {
+    } else if (onlineJob_ == OnlineJob::Checking && update.state != State::CheckingOnline && update.state != State::Checking) {
+        // (Checking: the file check the next query starts; its end is waited for.)
         onlineJob_ = OnlineJob::Idle;
         moduleOffered_ = false; // Asked for: offered again.
         if (update.state == State::Failed || !update.online) {
@@ -477,8 +478,9 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         else i18n::copy(text, sizeof text, TextId::MsgModuleUpdateFailed);
         view_.notify(update.state == State::None ? Tooltip::Done : Tooltip::Critical, text, now);
     } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
-               // Online, the instrument's firmware of that version goes first (not for links of the user's own).
-               !(update.online && update.channel != companion::module_update::Channel::Custom && std::strcmp(update.version, OPENOSC_VERSION)) &&
+               // Online, the instrument's firmware of that version goes first. shortcut: own links must carry one
+               // version too (else the module installs from its web page), until the reply names the firmware's own.
+               !(update.online && std::strcmp(update.version, OPENOSC_VERSION)) &&
                shutdown_ == Shutdown::None && !recoveryPending_) {
         moduleOffered_ = true;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
