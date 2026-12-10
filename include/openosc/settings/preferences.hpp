@@ -44,9 +44,11 @@ struct Preferences {
     uint32_t holdMs() const { return HoldTimes[holdTime < 3 ? holdTime : 2]; }
     // Settings > Files & USB > USB controller: 1 enabled (USB data where the clock allows it, 200 MHz),
     // 0 disabled (the OTG controller stays off; Recovery's USB disk is not affected), 2 Auto (GitHub
-    // #170: on while a computer is there, usb::AutoPolicy). Older files: enabled.
+    // #170: on while a computer is there, usb::AutoPolicy). Older files: enabled. The ZT702S starts in Auto: its
+    // D+ pull-up reaches VBUS through the USB-C socket's protection diodes (about 2.2 V without a cable), which
+    // reads as USB power on PE3 and keeps USB-C chargers from switching on (ZT702S GitHub #12).
     static constexpr uint8_t UsbDisabled = 0, UsbEnabled = 1, UsbAuto = 2, UsbControllerCount = 3;
-    uint8_t usbController = UsbEnabled;
+    uint8_t usbController = OPENOSC_BOARD == 702 ? UsbAuto : UsbEnabled;
     BodePreferences bode; // Analyze > Bode setup (GitHub #124), in the file's scope object.
     // Shape and duty in 16 bits each: the word they free holds the ZT703S AWG sample rate, S/s
     // (generator::Settings::arbitrarySamplesPerSecond), so the size stays.
