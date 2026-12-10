@@ -110,8 +110,8 @@ inline constexpr char SettingsEnd[] = R"html(
 </div>
 </section>
 <section id="firmware" aria-labelledby="firmware-heading">
-<h2 id="firmware-heading">)html" OPENOSC_COMPANION_CHIP R"html( Update</h2>
-<p class="hint update-target">Update the )html" OPENOSC_COMPANION_CHIP R"html( Wireless Module here. To update the instrument, use OpenOSC Recovery on the instrument.</p>
+<h2 id="firmware-heading">Update</h2>
+<p class="hint update-target">The device and this Wireless Module, online. Module files from this computer: below.</p>
 )html";
 
 inline esp_err_t option(httpd_req_t *req, unsigned value, bool selected, const char *label, const char *unit = "") {
@@ -176,8 +176,10 @@ inline esp_err_t settings(httpd_req_t *req, uint8_t power, const SignalSnapshot:
          (swdFailed && httpd_resp_sendstr_chunk(req, "<p class=\"hint\">Wireless SWD did not start. Check target power and RDP0.</p>") != ESP_OK) ||
          httpd_resp_sendstr_chunk(req, swdReady ? "<button>Start Wireless SWD</button></form>" :
                                   "<button disabled>Start Wireless SWD</button></form>") != ESP_OK)) return ESP_FAIL;
-    if (httpd_resp_sendstr_chunk(req, SettingsEnd) != ESP_OK || ota::updateControls(req, true) != ESP_OK ||
-        (online && httpd_resp_sendstr_chunk(req, online) != ESP_OK) ||
+    // Online first; the module's own files by hand (no internet, or Recovery) folded away below it.
+    if (httpd_resp_sendstr_chunk(req, SettingsEnd) != ESP_OK || (online && httpd_resp_sendstr_chunk(req, online) != ESP_OK) ||
+        httpd_resp_sendstr_chunk(req, "<details class=\"manual\"><summary>Module files from this computer</summary>") != ESP_OK ||
+        ota::updateControls(req, true) != ESP_OK || httpd_resp_sendstr_chunk(req, "</details>") != ESP_OK ||
         httpd_resp_sendstr_chunk(req, "</section>") != ESP_OK ||
         httpd_resp_sendstr_chunk(req, FilesPage) != ESP_OK ||
         httpd_resp_sendstr_chunk(req, "</main></div>") != ESP_OK ||

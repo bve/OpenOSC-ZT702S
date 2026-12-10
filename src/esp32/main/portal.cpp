@@ -50,7 +50,7 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     const auto channel = links.channel;
     const char *end = out + capacity;
     int n = std::snprintf(out, capacity,
-        "<h2 class=\"online\">Online update</h2><form class=\"panel\" id=\"online-form\" method=\"post\" action=\"/online/settings\">"
+        "<form class=\"panel\" id=\"online-form\" method=\"post\" action=\"/online/settings\">"
         "<div class=\"row\"><div><h3>Channel</h3><p class=\"hint\">Release or dev build, or file links of your own. %s</p></div>"
         "<div class=\"fields\"><label>Channel <select name=\"channel\" onchange=\"document.querySelector('#online-links').hidden=this.value!=2\">"
         "<option value=\"0\"%s>Release</option><option value=\"1\"%s>Dev build</option><option value=\"2\"%s>Own links</option>"
@@ -68,22 +68,21 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     n = std::snprintf(at, end - at,
         "\"></label></div></div>"
         "<div class=\"row\"><div><h3>Versions</h3><p class=\"hint\" id=\"online-status\">Not checked yet.</p></div>"
-        "<table class=\"versions\"><tr><th colspan=\"2\">Device</th></tr><tr><td>Installed</td><td id=\"v-dev\">-</td></tr>"
-        "<tr><td>Online</td><td id=\"o-dev\">-</td></tr><tr><th colspan=\"2\">Wireless Module</th></tr>"
+        "<table class=\"versions\"><tr><th colspan=\"2\"><span id=\"n-dev\">Device</span>"
+        "<button name=\"action\" value=\"3\" class=\"quiet\" id=\"online-device\" disabled>Update</button></th></tr>"
+        "<tr><td>Installed</td><td id=\"v-dev\">-</td></tr><tr><td>Online</td><td id=\"o-dev\">-</td></tr>"
+        "<tr><th colspan=\"2\">Wireless Module<button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update</button></th></tr>"
         "<tr><td>Installed</td><td id=\"v-mod\">-</td></tr><tr><td>Online</td><td id=\"o-mod\">-</td></tr></table>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
-        "<div class=\"row\"><div><h3>Device</h3><p class=\"hint\">Loads its firmware into /openosc/UPDATE; the device then "
-        "offers to install it. Update the device first, then the module.</p></div>"
-        "<button name=\"action\" value=\"3\" class=\"quiet\" id=\"online-device\" disabled>Update device</button></div>"
-        "<div class=\"row\"><div><h3>Wireless Module</h3><p class=\"hint\">Installs the version found online; the module restarts "
-        "(about 2 minutes).</p></div><button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update module</button></div>"
+        "<div class=\"row\"><p class=\"hint\">The device goes first: it loads its file, then asks on its screen to install it "
+        "and restarts. Then the module (about 2 minutes).</p></div>"
         // Each button posts without leaving the page. The table: what is installed, and online only what is newer.
         "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status');"
         "const cell=(id,text,isNew)=>{const c=q(id);c.textContent=text;c.className=isNew?'new':'';};"
         "async function poll(){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(','),st=+t[0],p=t[1],on=t[3]=='1',v=t[4],dn=t[7]=='1',mn=st==3&&on;"
         "s.textContent=st==1||st==7?'Checking...':st==4?'Installing the module '+p+' %%':st==6?'Loading the device file '+p+' %%':st==5?'Check failed.'"
         ":!on?'Not checked yet.':dn||mn?'Update available.':'Up to date.';"
-        "cell('#v-dev',t[6]||'not reported');cell('#v-mod',t[5]);"
+        "q('#n-dev').textContent=+t[2]?'Device ZT-'+t[2]+'S':'Device';cell('#v-dev',t[6]||'not reported');cell('#v-mod',t[5]);"
         "cell('#o-dev',!on?'-':dn?v+' (new)':'Up to date',dn);cell('#o-mod',!on?'-':mn?v+' (new)':'Up to date',mn);"
         "q('#online-device').disabled=!dn;q('#online-module').disabled=!(st==3);}catch(e){}}"
         "f.addEventListener('submit',async e=>{e.preventDefault();try{const r=await fetch(f.action,{method:'POST',body:new URLSearchParams(new FormData(f,e.submitter))});"
