@@ -31,5 +31,7 @@ bool releaseFileStorage();
 void answerFileStorage(const Frame &request, Frame &reply, uint32_t now);
 // An update arrived in /openosc/UPDATE (ZT702S .ZTK, else .OSC, its name kept): the controller offers to install it.
 inline bool uploadedUpdate = false;
-inline char uploadedName[48]{};
+#if OPENOSC_BOARD != 702
+inline char uploadedName[48]{}; // The ZT702S bootloader takes the newest .ZTK instead.
+#endif
 }
