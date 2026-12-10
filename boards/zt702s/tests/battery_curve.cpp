@@ -64,7 +64,7 @@ int main(int, char **argv) {
         CHECK(d.gauge.curve().learnedPercent() == 0);
         for (double s = 590; s < 1300; s += .1) d.poll(at(t0+s), false, true, 3);
         std::printf("half charge: %d %%, left %.0f %%\n", d.gauge.state().percent, 100*(1-(t0+1300)/end));
-        CHECK(abs(d.gauge.state().percent - 100*(1-(t0+1300)/end)) <= 6);
+        CHECK(std::abs(d.gauge.state().percent - 100*(1-(t0+1300)/end)) <= 6);
         // Charged elsewhere while off.
         auto kept = d.gauge.curve().store(); Device e; CHECK(e.gauge.curve().load(kept));
         for (int i = 0; i < 100; ++i) e.poll(4080, false, true, 3);
@@ -130,6 +130,7 @@ int main(int, char **argv) {
         BatteryCurve d; CHECK(d.load(c.store())); d.charged(4220, true); // The top is kept with the curve.
         BatteryCurve::Stored kept = d.store(); BatteryCurve e; CHECK(e.load(kept));
         e.run(4150, 2000); CHECK(e.percent() < 100); CHECK(!e.sourceDoubted());
+        e.forget(); e.charged(4130, true); CHECK((e.store().whole >> 4) == 4130 - 3000);
     }
     std::printf(bad ? "%d failed\n" : "all passed\n", bad); return bad != 0;
 }
