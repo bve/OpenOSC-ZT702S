@@ -425,6 +425,18 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         const uint8_t job[] = {onlineJob_ == OnlineJob::LoadAsked ? companion::module_update::FetchFirmware : companion::module_update::CheckOnline};
         if (link.request(Command::ModuleUpdate, job, sizeof job)) onlineAskedAt_ = moduleAskedAt_ = now;
     }
+    // Loaded for the web page: followed here, and installed without a second question (the click there was it).
+    if (onlineJob_ == OnlineJob::Idle && update.state == State::Fetching) {
+        webLoadAt_ = now | 1;
+        if (now - moduleNoticeAt_ >= 1000) {
+            moduleNoticeAt_ = now;
+            i18n::format<TextId::MsgUpdateLoading>(text, sizeof text, i18n::Integer(update.percent));
+            view_.notify(Tooltip::Critical, text, now);
+        }
+    } else if (webLoadAt_ && update.state == State::Failed) {
+        webLoadAt_ = 0;
+        view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateLoadingFailed), now);
+    }
     if (asking && update.state == (onlineJob_ == OnlineJob::CheckAsked ? State::CheckingOnline : State::Fetching)) {
         onlineJob_ = OnlineJob(uint8_t(onlineJob_) + 1);
     } else if (onlineJob_ == OnlineJob::Loading && update.state == State::Fetching) {
@@ -440,6 +452,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         // (Checking: the file check the next query starts; its end is waited for.)
         onlineJob_ = OnlineJob::Idle;
         moduleOffered_ = false; // Asked for: offered again.
+        onlineAsked_ = true;
         using Result = ui::SettingsProperties::UpdateResult;
         updateResult_ = update.state == State::Failed || !update.online ? Result::Failed
                         : update.state == State::None && !companion::module_update::newer(update.version, OPENOSC_VERSION) ? Result::Current
@@ -457,7 +470,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     }
     // A file can arrive later; Available, often: the install may start on the module's web page.
     const bool online = onlineJob_ != OnlineJob::Idle;
-    const uint32_t spacing = busy || online ? 1000u : update.state == State::Unknown || update.state == State::Available ? 5000u : 30000u;
+    const uint32_t spacing = busy || online ? 1000u : 5000u; // A load started on the module's web page shows soon.
     // The model picks the online links; the version is shown on the module's web page.
     uint8_t query[3 + companion::module_update::VersionBytes] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)};
     const size_t version = std::min(std::strlen(OPENOSC_VERSION), size_t(companion::module_update::VersionBytes));
@@ -466,6 +479,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         moduleAskedAt_ = now;
     if (update.state == State::Staging) updateResult_ = ui::SettingsProperties::UpdateResult::None; // Installing what was found.
     if (update.state == State::Staging && !moduleUpdating_) { // Started on the web page: followed as from here.
+        if (panel_ == Panel::Confirmation && confirmationHandler_ == &ApplicationController::installModuleUpdate) leaveConfirmation(now);
         moduleUpdating_ = true;
         moduleStartedAt_ = now;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
@@ -484,9 +498,9 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
                // Online, the instrument's firmware of that version goes first. shortcut: own links must carry one
                // version too (else the module installs from its web page), until the reply names the firmware's own.
-               !(update.online && companion::module_update::newer(update.version, OPENOSC_VERSION)) &&
+               !(update.online && companion::module_update::newer(update.version, OPENOSC_VERSION)) && (!update.online || onlineAsked_) &&
                shutdown_ == Shutdown::None && !recoveryPending_) {
-        moduleOffered_ = true;
+        moduleOffered_ = true; onlineAsked_ = false;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);
         if (update.online) i18n::format<TextId::MsgModuleUpdateNoticeOnline>(moduleNotice_, sizeof moduleNotice_, moduleVersion_);
         else i18n::format<TextId::MsgModuleUpdateNotice>(moduleNotice_, sizeof moduleNotice_, moduleVersion_);

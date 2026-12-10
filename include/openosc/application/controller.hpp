@@ -669,6 +669,9 @@ private:
     // starts it) and then followed. The instrument goes first: the module's offer waits for it.
     enum class OnlineJob : uint8_t { Idle, CheckAsked, Checking, LoadAsked, Loading } onlineJob_ = OnlineJob::Idle;
     uint32_t onlineAskedAt_ = 0, onlineStartedAt_ = 0;
+    // Last seen loading the device's file for the module's web page: what arrives just after installs unasked.
+    uint32_t webLoadAt_ = 0;
+    bool onlineAsked_ = false; // The device's own check found the module's online update: offered here, not after the web page's.
     uint8_t updateShown_ = 0xFF; // What the Update page showed: redrawn when the module's answer changes it.
     ui::SettingsProperties::UpdateResult updateResult_ = ui::SettingsProperties::UpdateResult::None;
     bool captureHalvedNoticed_ = false; // The DAC stream's halved capture maximum was said (displayData).

@@ -23,10 +23,13 @@ bool ApplicationController::offerUpdate() {
     char name[FF_MAX_LFN + 1];
     if (!RecoveryRequest::update(name, sizeof name)) return false;
     if (updateBatteryLow()) return true;
+    const bool unasked = webLoadAt_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
+    webLoadAt_ = 0;
     // The device installs it and restarts; an older build's file (no CRC block) goes the bootloader's way.
     std::snprintf(notice, sizeof notice, "%s. It installs and the device restarts (else press F2 on the bootloader's screen). Do not switch off.", name);
     std::snprintf(recoveryInstall_, sizeof recoveryInstall_, "%s", name); // Set: post() installs the newest .ZTK.
     confirmAction_ = ShutdownAction::Recovery;
+    if (unasked) { requestShutdown(Board::milliseconds()); return true; } // Asked on the module's web page.
     confirmOperation(ui::Confirmation("INSTALL UPDATE?", "Install", notice), &ApplicationController::requestShutdown);
     updateOffered_ = true;
     return true;
@@ -43,9 +46,12 @@ bool ApplicationController::offerUpdate() {
     const char *name = companion::uploadedName;
     if (!*name || !RecoveryRequest::installSupported() || !fs_.mounted() || upload_.staged(name)) return false;
     if (updateBatteryLow()) return true;
+    const bool unasked = webLoadAt_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
+    webLoadAt_ = 0;
     std::snprintf(notice, sizeof notice, "%s. Recovery installs it and restarts. Do not switch off.", name);
     std::snprintf(recoveryInstall_, sizeof recoveryInstall_, "%s", name);
     confirmAction_ = ShutdownAction::Recovery;
+    if (unasked) { requestShutdown(Board::milliseconds()); return true; } // Asked on the module's web page.
     confirmOperation(ui::Confirmation("INSTALL UPDATE?", "Install", notice), &ApplicationController::requestShutdown);
     return true;
 }
