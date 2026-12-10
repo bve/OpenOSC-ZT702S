@@ -22,6 +22,7 @@ public:
     const char *version() const { return header_.version; } // Zero padded to VersionBytes.
     bool online() const { return online_; }
     uint16_t model() const { return model_.load(); }
+    const char *device() const { return device_; } // The device's firmware version, as its query gave it ("": not yet).
 private:
     enum class Job : uint8_t { CheckFile, CheckOnline, Install, Fetch };
     static void task(void *self);
@@ -40,5 +41,6 @@ private:
     bool online_ = false; // header_ came from the online link.
     uint32_t checkedAt_ = 0;
     bool checked_ = false;
+    char device_[module_update::VersionBytes + 1]{};
 };
 }

@@ -107,8 +107,12 @@ bool newer(const Header &h) { return module_update::newer(h.version, esp_app_get
 bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
     if (!request.size) return false;
     if (request.data[0] == Request::Query) {
-        if (request.size == 3) model_ = uint16_t(request.data[1] | request.data[2] << 8);
-        else if (request.size != 1) return false;
+        if (request.size == 2 || request.size > 3 + module_update::VersionBytes) return false;
+        if (request.size >= 3) model_ = uint16_t(request.data[1] | request.data[2] << 8);
+        if (request.size > 3) {
+            std::memcpy(device_, request.data + 3, request.size - 3);
+            device_[request.size - 3] = 0;
+        }
         const auto state = state_.load();
         if ((state == State::Unknown || state == State::None || state == State::Failed) &&
             (!checked_ || now - checkedAt_ >= 10000)) { // A file can arrive at any time.

@@ -5,6 +5,7 @@
 #include "local_name.hpp"
 #include "network_identity.hpp"
 #include "online.hpp"
+#include "esp_app_desc.h"
 #include "ota/boot.hpp"
 #include "ota/upload.hpp"
 #include "ota/web_network.hpp"
@@ -23,7 +24,7 @@ using web::field;
 using web::number;
 
 namespace {
-constexpr size_t OnlinePanelBytes = 3072;
+constexpr size_t OnlinePanelBytes = 4096;
 
 // A link as an HTML attribute value.
 bool escaped(char *&out, const char *end, const char *text) {
@@ -49,7 +50,7 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     const auto channel = links.channel;
     const char *end = out + capacity;
     int n = std::snprintf(out, capacity,
-        "<h2 class=\"online\">Online update</h2><form class=\"panel\" method=\"post\" action=\"/online/settings\">"
+        "<h2 class=\"online\">Online update</h2><form class=\"panel\" id=\"online-form\" method=\"post\" action=\"/online/settings\">"
         "<div class=\"row\"><div><h3>Channel</h3><p class=\"hint\">Release or dev build, or file links of your own. %s</p></div>"
         "<div class=\"fields\"><label>Channel <select name=\"channel\" onchange=\"document.querySelector('#online-links').hidden=this.value!=2\">"
         "<option value=\"0\"%s>Release</option><option value=\"1\"%s>Dev build</option><option value=\"2\"%s>Own links</option>"
@@ -66,18 +67,23 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     if (!escaped(at, end, module)) return false;
     n = std::snprintf(at, end - at,
         "\"></label></div></div>"
-        "<div class=\"row\"><div><h3>Online version</h3><p class=\"hint\" id=\"online-status\">Not checked yet.</p></div>"
+        "<div class=\"row\"><div><h3>Online version</h3><p class=\"hint\" id=\"online-status\" style=\"white-space:pre-line\">Not checked yet.</p></div>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
         "<div class=\"row\"><div><h3>Device</h3><p class=\"hint\">Loads its firmware into /openosc/UPDATE; the device then "
         "offers to install it. Update the device first, then the module.</p></div>"
-        "<button name=\"action\" value=\"3\" class=\"quiet\">Update device</button></div>"
+        "<button name=\"action\" value=\"3\" class=\"quiet\" id=\"online-device\" disabled>Update device</button></div>"
         "<div class=\"row\"><div><h3>Wireless Module</h3><p class=\"hint\">Installs the version found online; the module restarts "
         "(about 2 minutes).</p></div><button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update module</button></div>"
-        "</form><script>(async()=>{const s=document.querySelector('#online-status'),m=document.querySelector('#online-module');"
-        "const names=['','Checking','Up to date','Available','Installing module','Failed','Loading device file','Checking online'];"
-        "for(;;){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(',');"
-        "if(names[+t[0]]&&(t[0]!=2||t[3]))s.textContent=names[+t[0]]+(t[0]==4||t[0]==6?' '+t[1]+' %%':'')+(t[3]?(t[0]==2?' (online: '+t[3]+')':': '+t[3]):'');m.disabled=t[0]!=3;}catch(e){}"
-        "await new Promise(r=>setTimeout(r,2000));}})();</script>");
+        // Each button posts without leaving the page; the status line says what the check found.
+        "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status'),d=q('#online-device'),m=q('#online-module');"
+        "async function poll(){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(','),st=+t[0],p=t[1],v=t[4],mod=t[5],dev=t[6],dn=t[7]=='1';"
+        "s.textContent=st==1||st==7?'Checking...':st==4?'Installing module '+p+' %%':st==6?'Loading device file '+p+' %%':st==5?'Failed'"
+        ":t[3]=='1'?(dev?(dn?'Device: new version '+v+' (installed '+dev+')':'Device: up to date ('+dev+')'):'Device: version not reported')"
+        "+'\\n'+(st==3?'Module: new version '+v+' (installed '+mod+')':'Module: up to date ('+mod+')')"
+        ":'Not checked yet. Installed: device '+(dev||'?')+', module '+mod;d.disabled=!dn;m.disabled=st!=3;}catch(e){}}"
+        "f.addEventListener('submit',async e=>{e.preventDefault();try{const r=await fetch(f.action,{method:'POST',body:new URLSearchParams(new FormData(f,e.submitter))});"
+        "if(!r.ok)s.textContent=r.status==409?'Another update step is under way, or nothing to install.':'Not accepted.';else setTimeout(poll,300);}catch(x){s.textContent='Module not reachable.';}});"
+        "poll();setInterval(poll,2000);})();</script>");
     return n > 0 && n < end - at;
 }
 bool readForm(httpd_req_t *req, char *form, size_t capacity) {
@@ -396,9 +402,13 @@ esp_err_t Portal::onlineSettings(httpd_req_t *req) {
 }
 
 esp_err_t Portal::onlineStatus(httpd_req_t *req) {
-    char text[64];
-    std::snprintf(text, sizeof text, "%u,%u,%u,%.*s", unsigned(update_.state()), unsigned(update_.percent()),
-                  unsigned(update_.model()), int(module_update::VersionBytes), update_.version());
+    // state, percent, model, online, the version found, the module's, the device's, whether the device's is older.
+    char text[192], found[module_update::VersionBytes + 1]{};
+    std::memcpy(found, update_.version(), module_update::VersionBytes);
+    const bool online = update_.online();
+    std::snprintf(text, sizeof text, "%u,%u,%u,%u,%s,%s,%s,%u", unsigned(update_.state()), unsigned(update_.percent()),
+                  unsigned(update_.model()), unsigned(online), found, esp_app_get_description()->version, update_.device(),
+                  unsigned(online && *update_.device() && module_update::newer(found, update_.device())));
     httpd_resp_set_hdr(req, "Cache-Control", "no-store");
     return httpd_resp_sendstr(req, text);
 }

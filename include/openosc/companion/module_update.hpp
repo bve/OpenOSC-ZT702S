@@ -3,7 +3,7 @@
 #include <cstring>
 
 // The module's own update, from a file on the instrument or online. ModuleUpdate request {Query} asks for
-// the state ({Query, model (2 bytes)} also gives the instrument's model, for the online links), {Install}
+// the state ({Query, model (2 bytes), firmware version} also gives the device's model, for the online links, and version), {Install}
 // installs what was found, {CheckOnline} looks for the module file online, {FetchFirmware} loads the
 // instrument's firmware file online into /openosc/UPDATE, {SetChannel, channel} picks the online links
 // (Channel). The reply is {result, state, percent, channel, version, 0, the running version}; OnlineFlag in the state byte

@@ -468,8 +468,11 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     const bool online = false;
 #endif
     const uint32_t spacing = busy || online ? 1000u : update.state == State::Unknown || update.state == State::Available ? 5000u : 30000u;
-    const uint8_t query[] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)}; // The model picks the online links.
-    if (now - moduleAskedAt_ >= spacing && link.request(Command::ModuleUpdate, query, sizeof query)) // Available too: the module may restart.
+    // The model picks the online links; the version is shown on the module's web page.
+    uint8_t query[3 + companion::module_update::VersionBytes] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)};
+    const size_t version = std::min(std::strlen(OPENOSC_VERSION), size_t(companion::module_update::VersionBytes));
+    std::memcpy(query + 3, OPENOSC_VERSION, version);
+    if (now - moduleAskedAt_ >= spacing && link.request(Command::ModuleUpdate, query, 3 + version)) // Available too: the module may restart.
         moduleAskedAt_ = now;
 #if OPENOSC_BOARD == 702
     if (update.state == State::Staging) updateResult_ = ui::SettingsProperties::UpdateResult::None; // Installing what was found.
