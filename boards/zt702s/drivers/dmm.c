@@ -47,35 +47,43 @@ static char segment(uint8_t s) {
 
 /* Four digits, the last one first in the frame. Bit 0x10 of digit n (1 = rightmost) is the point left of it;
    on the leftmost digit it is the minus sign. */
-static void number(const uint8_t *d, char *o, int sign) {
-    if (sign && (d[3] & 0x10)) *o++ = '-';
+static void number(const uint8_t *d, char *o, size_t cap, int sign) {
+    if (!cap) return;
+    size_t pos = 0;
+    if (sign && (d[3] & 0x10) && pos + 1 < cap) o[pos++] = '-';
     for (int n = 3; n >= 0; n--) {
-        if (n < 3 && (d[n] & 0x10)) *o++ = '.';
+        if (n < 3 && (d[n] & 0x10) && pos + 1 < cap) o[pos++] = '.';
         char c = segment(d[n] & 0xEF);
-        if (c != ' ') *o++ = c;
+        if (c != ' ' && pos + 1 < cap) o[pos++] = c;
     }
-    *o = 0;
+    o[pos] = 0;
+}
+
+static void append_str(char *buf, size_t cap, size_t *pos, const char *s) {
+    while (*s && *pos + 1 < cap) buf[(*pos)++] = *s++;
+    buf[*pos] = 0;
 }
 
 void dmm_decode(const uint8_t *f, dmm_reading_t *r) {
     memcpy(r->raw, f, DMM_FRAME);
-    number(f + 1, r->text, 1);
-    char *u = r->unit;
-    if (f[11] & 0x02 && f[15] & 0x40) *u++ = 'n';
-    if (f[15] & 0x20) *u++ = 'm';
-    if (f[15] & 0x10) *u++ = 'u';
-    if (f[16] & 0x04) *u++ = 'k';
-    if (f[16] & 0x02) *u++ = 'M';
-    if (f[15] & 0x80) *u++ = 'V';
-    if (f[15] & 0x40) *u++ = 'F';
-    if (f[16] & 0x01) *u++ = 'A';
-    if (f[16] & 0x08) { *u++ = 'O'; *u++ = 'h'; *u++ = 'm'; }
-    if (f[16] & 0x20) *u++ = 'C';
-    *u = 0;
+    number(f + 1, r->text, sizeof r->text, 1);
+    size_t u = 0;
+    r->unit[0] = 0;
+    if ((f[11] & 0x02) && (f[15] & 0x40)) append_str(r->unit, sizeof r->unit, &u, "n");
+    if (f[15] & 0x20) append_str(r->unit, sizeof r->unit, &u, "m");
+    if (f[15] & 0x10) append_str(r->unit, sizeof r->unit, &u, "u");
+    if (f[16] & 0x04) append_str(r->unit, sizeof r->unit, &u, "k");
+    if (f[16] & 0x02) append_str(r->unit, sizeof r->unit, &u, "M");
+    if (f[15] & 0x80) append_str(r->unit, sizeof r->unit, &u, "V");
+    if (f[15] & 0x40) append_str(r->unit, sizeof r->unit, &u, "F");
+    if (f[16] & 0x01) append_str(r->unit, sizeof r->unit, &u, "A");
+    if (f[16] & 0x08) append_str(r->unit, sizeof r->unit, &u, "Ohm");
+    if (f[16] & 0x20) append_str(r->unit, sizeof r->unit, &u, "C");
     r->second[0] = 0;
     if (f[9] & 0x02) {
-        number(f + 5, r->second, 0);
-        strcat(r->second, "Hz");
+        number(f + 5, r->second, sizeof r->second, 0);
+        size_t s = strlen(r->second);
+        append_str(r->second, sizeof r->second, &s, "Hz");
     }
     r->flags = (f[10] & 0x40 ? DMM_AC : 0) | (f[10] & 0x20 ? DMM_DC : 0) | (f[10] & 0x08 ? DMM_AUTO : 0)
              | (f[9] & 0x80 ? DMM_MANUAL : 0) | (f[10] & 0x10 ? DMM_HOLD : 0) | (f[9] & 0x40 ? DMM_REL : 0)
