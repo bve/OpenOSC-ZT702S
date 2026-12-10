@@ -176,10 +176,10 @@ inline esp_err_t settings(httpd_req_t *req, uint8_t power, const SignalSnapshot:
          (swdFailed && httpd_resp_sendstr_chunk(req, "<p class=\"hint\">Wireless SWD did not start. Check target power and RDP0.</p>") != ESP_OK) ||
          httpd_resp_sendstr_chunk(req, swdReady ? "<button>Start Wireless SWD</button></form>" :
                                   "<button disabled>Start Wireless SWD</button></form>") != ESP_OK)) return ESP_FAIL;
-    // Online first; the module's own files by hand (no internet, or Recovery) folded away below it.
+    // Online first; below it the module's own files by hand (no internet, or its Recovery).
     if (httpd_resp_sendstr_chunk(req, SettingsEnd) != ESP_OK || (online && httpd_resp_sendstr_chunk(req, online) != ESP_OK) ||
-        httpd_resp_sendstr_chunk(req, "<details class=\"manual\"><summary>Module files from this computer</summary>") != ESP_OK ||
-        ota::updateControls(req, true) != ESP_OK || httpd_resp_sendstr_chunk(req, "</details>") != ESP_OK ||
+        httpd_resp_sendstr_chunk(req, "<h3 class=\"manual\">Module files from this computer</h3>") != ESP_OK ||
+        ota::updateControls(req, true) != ESP_OK ||
         httpd_resp_sendstr_chunk(req, "</section>") != ESP_OK ||
         httpd_resp_sendstr_chunk(req, FilesPage) != ESP_OK ||
         httpd_resp_sendstr_chunk(req, "</main></div>") != ESP_OK ||

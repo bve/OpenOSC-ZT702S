@@ -82,7 +82,8 @@ button:disabled{opacity:.5;cursor:wait}
 .versions .new{color:var(--accent);font-weight:650}
 .versions th button{float:right;margin-left:1rem;padding:.2rem .8rem;font-size:.8rem}
 .row>.hint:only-child{grid-column:1 / -1}
-.manual{margin-top:.8rem}.manual>summary{cursor:pointer;color:var(--muted);padding:.4rem 0}
+.manual{margin:1rem .1rem .5rem}
+.panel>.hint:first-child{padding:.7rem .9rem 0}
 progress{width:100%;height:.5rem;accent-color:var(--accent)}
 #upload-status:not(:empty){margin-top:.4rem;color:var(--muted);font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .mode{display:grid;gap:.6rem;padding:.8rem .9rem;margin-top:.9rem;border-left:3px solid var(--accent)}
