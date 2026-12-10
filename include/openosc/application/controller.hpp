@@ -672,6 +672,7 @@ private:
     enum class OnlineJob : uint8_t { Idle, CheckAsked, Checking, LoadAsked, Loading } onlineJob_ = OnlineJob::Idle;
     uint32_t onlineAskedAt_ = 0, onlineStartedAt_ = 0;
     uint8_t updateShown_ = 0xFF; // What the Update page showed: redrawn when the module's answer changes it.
+    ui::SettingsProperties::UpdateResult updateResult_ = ui::SettingsProperties::UpdateResult::None;
 #endif
     bool captureHalvedNoticed_ = false; // The DAC stream's halved capture maximum was said (displayData).
     ApplicationView view_;

@@ -31,7 +31,8 @@ enum class SettingsAction : uint8_t {
     MeterContinuityFlash, // Settings > Display > DMM continuity: Beep, or Beep + Flash (Preferences::continuityFlash).
     EquivalentTime, // Settings > Device > Performance > Equivalent time, where the board folds records: Off or Auto.
     BatteryLog, // ZT702S, Settings > Device > Power > Battery log: on until the next start (BatteryMonitor::logging).
-    UpdateChannel, UpdateCheck // ZT702S, Settings > Device > Update: the online links (release, dev or own) and their check.
+    UpdateChannel, UpdateCheck, // ZT702S, Settings > Device > Update: the online links (release, dev or own) and their check;
+    UpdateDevice, UpdateModule, UpdateOnline // the versions installed and found online.
 };
 struct SettingsEntry {
     TextId name;

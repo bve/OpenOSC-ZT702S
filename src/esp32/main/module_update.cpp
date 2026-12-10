@@ -129,7 +129,11 @@ bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
     reply.data[3] = uint8_t(online::channel());
     const auto length = strnlen(header_.version, module_update::VersionBytes);
     std::memcpy(reply.data + 4, header_.version, length);
-    reply.size = 4 + length;
+    reply.data[4 + length] = 0;
+    const char *running = esp_app_get_description()->version;
+    const auto runningLength = strnlen(running, module_update::VersionBytes);
+    std::memcpy(reply.data + 5 + length, running, runningLength);
+    reply.size = 5 + length + runningLength;
     return true;
 }
 

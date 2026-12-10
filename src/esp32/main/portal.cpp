@@ -53,8 +53,8 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
         "<div class=\"row\"><div><h3>Channel</h3><p class=\"hint\">Release or dev build, or file links of your own. %s</p></div>"
         "<div class=\"fields\"><label>Channel <select name=\"channel\" onchange=\"document.querySelector('#online-links').hidden=this.value!=2\">"
         "<option value=\"0\"%s>Release</option><option value=\"1\"%s>Dev build</option><option value=\"2\"%s>Own links</option>"
-        "</select></label></div></div><div class=\"row\" id=\"online-links\"%s><div class=\"fields\"><label>Instrument file <input name=\"firmware\" value=\"",
-        model ? "" : "The instrument has not reported its model yet: the release and dev links need it.",
+        "</select></label></div></div><div class=\"row\" id=\"online-links\"%s><div class=\"fields\"><label>Device file <input name=\"firmware\" value=\"",
+        model ? "" : "The device has not reported its model yet: the release and dev links need it.",
         channel == online::Channel::Release ? " selected" : "", channel == online::Channel::Dev ? " selected" : "",
         channel == online::Channel::Custom ? " selected" : "", channel == online::Channel::Custom ? "" : " hidden");
     if (n <= 0 || size_t(n) >= capacity) return false;
@@ -68,13 +68,13 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
         "\"></label></div></div>"
         "<div class=\"row\"><div><h3>Online version</h3><p class=\"hint\" id=\"online-status\">Not checked yet.</p></div>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
-        "<div class=\"row\"><div><h3>Instrument</h3><p class=\"hint\">Loads its firmware into /openosc/UPDATE; the instrument then "
-        "offers to install it. Update the instrument first, then the module.</p></div>"
-        "<button name=\"action\" value=\"3\" class=\"quiet\">Update instrument</button></div>"
+        "<div class=\"row\"><div><h3>Device</h3><p class=\"hint\">Loads its firmware into /openosc/UPDATE; the device then "
+        "offers to install it. Update the device first, then the module.</p></div>"
+        "<button name=\"action\" value=\"3\" class=\"quiet\">Update device</button></div>"
         "<div class=\"row\"><div><h3>Wireless Module</h3><p class=\"hint\">Installs the version found online; the module restarts "
         "(about 2 minutes).</p></div><button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update module</button></div>"
         "</form><script>(async()=>{const s=document.querySelector('#online-status'),m=document.querySelector('#online-module');"
-        "const names=['','Checking','Up to date','Available','Installing module','Failed','Loading instrument file','Checking online'];"
+        "const names=['','Checking','Up to date','Available','Installing module','Failed','Loading device file','Checking online'];"
         "for(;;){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(',');"
         "if(names[+t[0]]&&(t[0]!=2||t[3]))s.textContent=names[+t[0]]+(t[0]==4||t[0]==6?' '+t[1]+' %%':'')+(t[3]?(t[0]==2?' (online: '+t[3]+')':': '+t[3]):'');m.disabled=t[0]!=3;}catch(e){}"
         "await new Promise(r=>setTimeout(r,2000));}})();</script>");

@@ -6,7 +6,7 @@
 // the state ({Query, model (2 bytes)} also gives the instrument's model, for the online links), {Install}
 // installs what was found, {CheckOnline} looks for the module file online, {FetchFirmware} loads the
 // instrument's firmware file online into /openosc/UPDATE, {SetChannel, channel} picks the online links
-// (Channel). The reply is {result, state, percent, channel, version}; OnlineFlag in the state byte
+// (Channel). The reply is {result, state, percent, channel, version, 0, the running version}; OnlineFlag in the state byte
 // marks a version found online.
 // A module without it answers Failed.
 namespace openosc::companion::module_update {

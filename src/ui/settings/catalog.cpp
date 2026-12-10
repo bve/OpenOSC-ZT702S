@@ -135,6 +135,9 @@ constexpr SettingsEntry power[] = {
 };
 constexpr SettingsEntry update[] = {
     {TextId::SettingsUpdateChannel, Action::UpdateChannel},
+    {TextId::SettingsUpdateDevice, Action::UpdateDevice},
+    {TextId::SettingsUpdateModule, Action::UpdateModule},
+    {TextId::SettingsUpdateOnline, Action::UpdateOnline},
     {TextId::SettingsUpdateCheck, Action::UpdateCheck},
     {TextId::Back, Action::Back},
 };

@@ -37,7 +37,7 @@ ui::SettingsProperties ApplicationController::settingsRows() const {
 #if defined(__arm__)
     const auto &link = companion::link();
     const auto &update = link.moduleUpdate();
-    rows.update(link.state() == companion::Link::State::On, unsigned(update.channel), update.online ? update.version : "");
+    rows.update(link.state() == companion::Link::State::On, unsigned(update.channel), updateResult_, update.online ? update.version : "", update.running);
 #endif
 #endif
     return rows;

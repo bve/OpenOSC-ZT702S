@@ -391,14 +391,19 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     const auto &update = link.moduleUpdate();
 #if OPENOSC_BOARD == 702
     if (state_.settingsOpen && settingsMenu_.page() == ui::SettingsPage::Update) {
-        uint8_t shown = link.state() == Link::State::On ? uint8_t(update.channel) + 1 + (update.online ? 3 : 0) : 0;
+        uint8_t shown = link.state() == Link::State::On ? uint8_t(update.channel) + 1 + 3 * uint8_t(updateResult_) : 0;
         for (const char *c = update.version; *c; ++c) shown = uint8_t(shown * 31 + *c);
+        for (const char *c = update.running; *c; ++c) shown = uint8_t(shown * 31 + *c);
         if (shown != updateShown_) { updateShown_ = shown; showSettings(); }
     }
 #endif
     if (link.state() != Link::State::On) {
 #if OPENOSC_BOARD == 702
-        if (onlineJob_ != OnlineJob::Idle) { onlineJob_ = OnlineJob::Idle; view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateCheckFailed), now); }
+        if (onlineJob_ != OnlineJob::Idle) {
+            onlineJob_ = OnlineJob::Idle;
+            updateResult_ = ui::SettingsProperties::UpdateResult::Failed;
+            view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateCheckFailed), now);
+        }
 #endif
         if (!moduleUpdating_) return;
         if (now - moduleStartedAt_ >= 300000) { // Recovery did not hand back: its web page is the way on.
@@ -419,6 +424,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     const bool asking = onlineJob_ == OnlineJob::CheckAsked || onlineJob_ == OnlineJob::LoadAsked;
     if (asking && now - onlineStartedAt_ >= 15000) {
         view_.notify(Tooltip::Critical, tr(onlineJob_ == OnlineJob::CheckAsked ? TextId::MsgUpdateCheckFailed : TextId::MsgUpdateLoadingFailed), now);
+        if (onlineJob_ == OnlineJob::CheckAsked) updateResult_ = ui::SettingsProperties::UpdateResult::Failed;
         onlineJob_ = OnlineJob::Idle;
     } else if (asking && now - onlineAskedAt_ >= 3000) {
         const uint8_t job[] = {onlineJob_ == OnlineJob::LoadAsked ? companion::module_update::FetchFirmware : companion::module_update::CheckOnline};
@@ -439,6 +445,10 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         // (Checking: the file check the next query starts; its end is waited for.)
         onlineJob_ = OnlineJob::Idle;
         moduleOffered_ = false; // Asked for: offered again.
+        using Result = ui::SettingsProperties::UpdateResult;
+        updateResult_ = update.state == State::Failed || !update.online ? Result::Failed
+                        : update.state == State::None && !companion::module_update::newer(update.version, OPENOSC_VERSION) ? Result::Current
+                        : Result::Available;
         if (update.state == State::Failed || !update.online) {
             view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateCheckFailed), now);
         } else if (companion::module_update::newer(update.version, OPENOSC_VERSION)) { // The release's files carry one version.

@@ -27,8 +27,12 @@ public:
     void battery(uint32_t fullSeconds, unsigned learnedPercent, bool logging) { // ZT702S.
         batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; batteryLog_ = logging;
     }
-    // ZT702S: the wireless module's online update (Settings > Device > Update); online: the version found, or "".
-    void update(bool linked, unsigned channel, const char *online) { updateLinked_ = linked; updateChannel_ = uint8_t(channel); updateOnline_ = online; }
+    // ZT702S: the online update (Settings > Device > Update): the last check's result, the version it found
+    // and the module's own.
+    enum class UpdateResult : uint8_t { None, Checking, Current, Available, Failed };
+    void update(bool linked, unsigned channel, UpdateResult result, const char *online, const char *module) {
+        updateLinked_ = linked; updateChannel_ = uint8_t(channel); updateResult_ = result; updateOnline_ = online; updateModule_ = module;
+    }
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
@@ -44,6 +48,9 @@ public:
     int32_t number(unsigned row) const override;
     void setNumber(unsigned row, int32_t value) override;
     bool range(unsigned row, int32_t &minimum, int32_t &maximum) const override;
+    bool smallValue(unsigned row) const override {
+        return action(row) == SettingsAction::UpdateDevice || action(row) == SettingsAction::UpdateModule || action(row) == SettingsAction::UpdateOnline;
+    }
 private:
     SettingsAction action(unsigned row) const { return menu_.entry(row).action; }
     const SettingsMenu &menu_;
@@ -56,7 +63,8 @@ private:
     bool batteryLog_ = false;
     bool updateLinked_ = false;
     uint8_t updateChannel_ = 0;
-    const char *updateOnline_ = "";
+    UpdateResult updateResult_ = UpdateResult::None;
+    const char *updateOnline_ = "", *updateModule_ = "";
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui

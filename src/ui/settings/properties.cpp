@@ -80,7 +80,7 @@ PropertyKind SettingsProperties::kind(unsigned row) const {
     case Action::AutoKey: case Action::AutoOffset: case Action::ResetHold: case Action::ShortcutHold: case Action::MeterReadingSize: case Action::Language:
     case Action::MeterContinuityFlash:
         return PropertyKind::Choice;
-    case Action::BatteryRunTime: case Action::TooltipCritical: return PropertyKind::Info; // Always on: nothing to choose.
+    case Action::BatteryRunTime: case Action::TooltipCritical: case Action::UpdateDevice: case Action::UpdateModule: case Action::UpdateOnline: return PropertyKind::Info; // Always on: nothing to choose.
     default: return tooltipRow(entry.action) ? PropertyKind::Choice : PropertyKind::Action;
     }
 }
@@ -236,9 +236,19 @@ void SettingsProperties::value(unsigned row, char *output, size_t capacity) cons
         text(!updateLinked_ ? TextId::UpdateNeedsModule : names[updateChannel_ % 3]);
         break;
     }
+    case Action::UpdateDevice: std::snprintf(output, capacity, "%s", OPENOSC_VERSION); break;
+    case Action::UpdateModule:
+        if (!updateLinked_) text(TextId::UpdateNeedsModule);
+        else std::snprintf(output, capacity, "%s", *updateModule_ ? updateModule_ : "-");
+        break;
+    case Action::UpdateOnline: std::snprintf(output, capacity, "%s", updateLinked_ && *updateOnline_ ? updateOnline_ : "-"); break;
     case Action::UpdateCheck:
         if (!updateLinked_) text(TextId::UpdateNeedsModule);
-        else std::snprintf(output, capacity, "%s", updateOnline_);
+        else if (updateResult_ == UpdateResult::Checking) text(TextId::MsgUpdateChecking);
+        else if (updateResult_ == UpdateResult::Current) text(TextId::UpdateResultCurrent);
+        else if (updateResult_ == UpdateResult::Available) text(TextId::UpdateResultAvailable);
+        else if (updateResult_ == UpdateResult::Failed) text(TextId::MsgUpdateCheckFailed);
+        else *output = 0;
         break;
 #endif
     case Action::RunProfile: { // What runs; the saved profile only where it differs (one that did not lock).
