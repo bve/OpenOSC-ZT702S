@@ -71,9 +71,6 @@ public:
         if (stable_==11) {
             known_=true;
             if (state_.external!=external) { sum_=0; averaged_=0; lowRun_=clearRun_=0; // A new power path: a fresh verdict.
-#if OPENOSC_BOARD == 702
-                if (!external) curve_.doubtSource(false); // The line does fall on this device.
-#endif
                 restart_=OPENOSC_BOARD==702; } // Its charger lifts the cell by 0.1 V and more: no average over both.
             // A plug-in ends a countdown at once; with PC9 stuck high it shows only as charging.
             if (external && (!state_.external || !chargeStatusHigh)) { lowRun_=clearRun_=0; low_=state_.low=false; }
@@ -90,7 +87,9 @@ public:
     // 150 mV under its end voltage (PC11 goes low). A cell that falls SagMv under the highest level seen that way,
     // or under NoSourceMv, with PC11 still high has no source: the line is doubted from then on (kept with the
     // curve). Doubted, "external, charger idle" counts as on battery: percent from the curve, and the run time is
-    // learned. PC11 low is still a charge. The doubt ends when PE3 is seen to fall.
+    // learned. PC11 low is still a charge. The doubt stays: PE3 falling
+    // proves nothing, since with USB controller Auto it falls whenever the controller is off and rises again
+    // from the controller's own D+ pull-up while it probes (#12), which briefly showed 100 % again.
     static constexpr int32_t SagMv = 200, NoSourceMv = 3900, LeaveMv = 40;
     static constexpr uint8_t SagWindows = 15; // 30 s.
 #endif
