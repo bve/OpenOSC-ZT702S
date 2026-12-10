@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <algorithm>
 #include <cstdint>
 
 namespace openosc::power {
@@ -17,7 +18,8 @@ public:
     struct Stored { // BATTERY.CRV
         uint32_t magic = Magic;
         uint16_t seconds[Steps]{};  // 0: not seen.
-        uint16_t lowest = 0, whole = 0; // whole, bit 1: the external power line is doubted (sourceDoubted).
+        // whole, bit 1: the external power line is doubted (sourceDoubted); bits 4-15: the top, in mV above TopBaseMv.
+        uint16_t lowest = 0, whole = 0;
         uint32_t elapsed = 0, settle = 0;
         uint32_t check = 0;
     };
@@ -26,13 +28,15 @@ public:
         if (from.magic != Magic || from.check != sum(from) || from.lowest > 5000) return false;
         s_ = from;
         doubted_ = from.whole & 2;
+        top_ = from.whole >> 4 ? int32_t(from.whole >> 4) + TopBaseMv : 0;
         s_.whole &= 1;
         known_ = from.lowest != 0;
         return true;
     }
     const Stored &store() {
         out_ = s_;
-        out_.whole = uint16_t((s_.whole ? 1 : 0) | (doubted_ ? 2 : 0));
+        const int32_t top = top_ > TopBaseMv ? std::min<int32_t>(top_ - TopBaseMv, 4095) : 0;
+        out_.whole = uint16_t((s_.whole ? 1 : 0) | (doubted_ ? 2 : 0) | top << 4);
         out_.check = sum(out_);
         return out_;
     }
@@ -44,6 +48,7 @@ public:
 
     // On the cable, and as it comes off. full: the charger had finished.
     void charged(int32_t mv, bool full) {
+        top_ = full ? std::max(top_, mv) : mv; // Where the last step starts: the charger's end, not 4.10 V.
         s_.lowest = clamp(mv); s_.elapsed = 0; s_.whole = full; s_.settle = full ? 0 : SettleMs;
         above_ = 0; known_ = true;
     }
@@ -71,8 +76,11 @@ public:
         const int at = step(s_.lowest);
         if (at < 0 || !total) return 0;
         const uint32_t ratio = scale();
-        uint32_t left = seconds(unsigned(at), ratio) * uint32_t(s_.lowest - LowMv - at * StepMv) / StepMv;
-        if (at == int(Steps) - 1 && s_.lowest >= LowMv + int(Steps) * StepMv) left = seconds(Steps - 1, ratio);
+        // The last step reaches up to the charge's top: a cell charged to 4.22 V spends half an hour or more above
+        // 4.10 V (GitHub #12), and that time falls through it evenly instead of showing 100 %.
+        const int32_t base = LowMv + at * StepMv;
+        const int32_t span = at == int(Steps) - 1 ? std::max<int32_t>(StepMv, top_ - base) : StepMv;
+        uint32_t left = uint32_t(uint64_t(seconds(unsigned(at), ratio)) * uint32_t(std::min<int32_t>(s_.lowest - base, span)) / uint32_t(span));
         for (int i = 0; i < at; ++i) left += seconds(unsigned(i), ratio);
         const uint32_t p = (left * 100 + total / 2) / total;
         return uint8_t(p > 100 ? 100 : p);
@@ -90,6 +98,7 @@ public:
     }
 private:
     static constexpr uint32_t Magic = 0x31564342; // "BCV1"
+    static constexpr int32_t TopBaseMv = 3000;
     static constexpr uint16_t First[Steps] = {
         70, 70, 70, 70, 70, 70, 76, 98, 103, 119, 117, 144, 146, 179, 184, 234, 250, 298, 379, 402,
         466, 506, 502, 517, 575, 655, 698, 855, 683, 585, 411, 318, 240, 170, 108, 75, 51, 36, 14, 1}; // s from 3.30 V up: 2000 mAh cell of 2023, measured 2026-12-04 to 3.44 V, the rest extrapolated.
@@ -118,6 +127,7 @@ private:
 
     Stored s_, out_;
     uint32_t above_ = 0;
+    int32_t top_ = 0; // The level the last charge ended at; 0: not known (the last step then counts from 4.10 V).
     bool known_ = false, doubted_ = false;
 };
 } // namespace openosc::power
