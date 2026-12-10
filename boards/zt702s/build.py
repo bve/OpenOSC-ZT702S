@@ -33,6 +33,7 @@ PAGES1 = 4096
 BASE2, END2 = 0x08081000, 0x080C0000
 BASE3, END3 = 0x080D2000, 0x080FF000
 BLOCK_MAGIC, BLOCK_DATA = 0x3142374F, 500
+P1_MAGIC = 0x3150534F            # "OSP1": the block with part 1's CRC (include/openosc/platform/self_install.hpp)
 # Faces this device leaves out for flash room, each linked to the next smaller one: the 80 px reading digits (only the
 # multimeter's reading without statistics and bar graph takes them) are drawn at 72 px.
 DROPPED_FACES = {'ibm_80': 'ibm_72', 'mono_80': 'mono_72', 'segment_80': 'segment_72'}
@@ -269,7 +270,9 @@ def main():
     count = -(-len(rest) // BLOCK_DATA)
     if size % PAGES1: sys.exit('the image is not whole pages: the bootloader would read into the tail')
     tail = b''.join(struct.pack('<IIHH', BLOCK_MAGIC, crc, i, count) + rest[i * BLOCK_DATA:(i + 1) * BLOCK_DATA].ljust(BLOCK_DATA, b'\xff') for i in range(count))
-    out.write_bytes(packed + bytes(-len(packed) % 512) + tail)
+    # Last, part 1's own CRC (src/self_install.cpp: OpenOSC installs part 1 itself, without the bootloader's F2).
+    check = struct.pack('<III', P1_MAGIC, zlib.crc32(image), len(image)).ljust(512, b'\xff')
+    out.write_bytes(packed + bytes(-len(packed) % 512) + tail + check)
     print(f'part 1: {used} of {MAX1} bytes, reset {reset:#010x}, stack {sp:#010x}')
     print(f'part 2: {len(part2)} of {END2 - BASE2} bytes')
     if sym['_trigger_end'] > ZERO_WAIT_END: sys.exit('the trigger path lies past the zero-wait flash: its event would read the DMA cursor late')

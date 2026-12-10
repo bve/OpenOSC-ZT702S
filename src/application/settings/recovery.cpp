@@ -2,6 +2,7 @@
 #if defined(__arm__)
 #include "openosc/companion/file_storage.hpp"
 #endif
+#include "openosc/platform/board.hpp"
 #include "openosc/platform/recovery_request.hpp"
 #include "openosc/storage/layout.hpp"
 #include <cstdio>
@@ -21,8 +22,10 @@ bool ApplicationController::offerUpdate() {
     static char notice[FF_MAX_LFN + 120];
     char name[FF_MAX_LFN + 1];
     if (!RecoveryRequest::update(name, sizeof name)) return false;
-    std::snprintf(notice, sizeof notice, "%s. Next, the bootloader's screen opens: press F2 there to install it. Do not switch off.", name);
-    recoveryInstall_[0] = 0;
+    if (updateBatteryLow()) return true;
+    // The device installs it and restarts; an older build's file (no CRC block) goes the bootloader's way.
+    std::snprintf(notice, sizeof notice, "%s. It installs and the device restarts (else press F2 on the bootloader's screen). Do not switch off.", name);
+    std::snprintf(recoveryInstall_, sizeof recoveryInstall_, "%s", name); // Set: post() installs the newest .ZTK.
     confirmAction_ = ShutdownAction::Recovery;
     confirmOperation(ui::Confirmation("INSTALL UPDATE?", "Install", notice), &ApplicationController::requestShutdown);
     updateOffered_ = true;
@@ -39,10 +42,20 @@ bool ApplicationController::offerUpdate() {
     static char notice[sizeof companion::uploadedName + 64];
     const char *name = companion::uploadedName;
     if (!*name || !RecoveryRequest::installSupported() || !fs_.mounted() || upload_.staged(name)) return false;
+    if (updateBatteryLow()) return true;
     std::snprintf(notice, sizeof notice, "%s. Recovery installs it and restarts. Do not switch off.", name);
     std::snprintf(recoveryInstall_, sizeof recoveryInstall_, "%s", name);
     confirmAction_ = ShutdownAction::Recovery;
     confirmOperation(ui::Confirmation("INSTALL UPDATE?", "Install", notice), &ApplicationController::requestShutdown);
+    return true;
+}
+#endif
+#if defined(__arm__)
+// On its battery under 20 %, no update starts: one cut short leaves the device to its bootloader.
+bool ApplicationController::updateBatteryLow() {
+    const auto &battery = battery_.state();
+    if (!battery.valid || battery.external || battery.percent >= 20) return false;
+    view_.notify(Tooltip::Critical, "Battery under 20 %: connect power to install the update.", Board::milliseconds());
     return true;
 }
 #endif

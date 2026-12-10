@@ -78,6 +78,8 @@ SECTIONS
     */fonts/*.o(.text* .rodata*)
     *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding*)
     *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
+    /* Writes part 1 (src/self_install.cpp): runs while bank 1 is erased. */
+    *(.selfinstall)
     . = ALIGN(4);
     _part2_end = .;
   } > FLASH2

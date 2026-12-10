@@ -114,7 +114,8 @@ private:
     void runModeNotice(const RunModeSwitch::Result &result, uint32_t now); // applySettings: the outcome shown.
     void recoveryFromSettings(uint32_t now);
     void serviceRecovery(uint32_t now);
-    bool offerUpdate(); // An update in /openosc/UPDATE, offered for install (__arm__).
+    bool offerUpdate(); // An update in /openosc/UPDATE, offered for install (__arm__); true: answered.
+    bool updateBatteryLow(); // Said so: no install on a battery under 20 %.
 #if OPENOSC_BOARD == 702
     void dropUpdate(); // The offered update declined: the next Recovery would install it unasked.
     bool updateOffered_ = false;
