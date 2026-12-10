@@ -471,6 +471,9 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     const uint8_t query[] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)}; // The model picks the online links.
     if (now - moduleAskedAt_ >= spacing && link.request(Command::ModuleUpdate, query, sizeof query)) // Available too: the module may restart.
         moduleAskedAt_ = now;
+#if OPENOSC_BOARD == 702
+    if (update.state == State::Staging) updateResult_ = ui::SettingsProperties::UpdateResult::None; // Installing what was found.
+#endif
     if (update.state == State::Staging && !moduleUpdating_) { // Started on the web page: followed as from here.
         moduleUpdating_ = true;
         moduleStartedAt_ = now;
