@@ -112,5 +112,21 @@ int main(int, char **argv) {
         for (int i = 0; i < 100; ++i) d.poll(4060, false, true, 3); // And off the cable as before.
         CHECK(d.gauge.state().percent >= 97);
     }
+    { // A cell charged to 4.22 V (GitHub #12): the last step reaches up to it, so percent falls from the start.
+        BatteryCurve c;
+        for (int round = 0; round < 2; ++round) {
+            c.charged(4220, true);
+            int first99 = -1;
+            for (int t = 0; t <= 4000; t += 2) { // 4.22 V to 4.06 V in 4000 s, the top step's 140 mV in 3500 s.
+                c.run(4220 - t * 160 / 4000, 2000);
+                if (first99 < 0 && c.percent() < 100) first99 = t;
+            }
+            std::printf("top step, charge %d: under 100 %% after %d s\n", round + 1, first99);
+            if (round) CHECK(first99 >= 0 && first99 < 300);
+        }
+        BatteryCurve d; CHECK(d.load(c.store())); d.charged(4220, true); // The top is kept with the curve.
+        BatteryCurve::Stored kept = d.store(); BatteryCurve e; CHECK(e.load(kept));
+        e.run(4150, 2000); CHECK(e.percent() < 100); CHECK(!e.sourceDoubted());
+    }
     std::printf(bad ? "%d failed\n" : "all passed\n", bad); return bad != 0;
 }
