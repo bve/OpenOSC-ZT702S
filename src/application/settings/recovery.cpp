@@ -1,10 +1,10 @@
 #include "openosc/application/controller.hpp"
-#if OPENOSC_BOARD == 702
+#if defined(__arm__)
 #include "openosc/companion/file_storage.hpp"
+#endif
 #include "openosc/platform/recovery_request.hpp"
 #include "openosc/storage/layout.hpp"
 #include <cstdio>
-#endif
 
 namespace openosc {
 void ApplicationController::recoveryFromSettings(uint32_t) {
@@ -33,9 +33,21 @@ void ApplicationController::dropUpdate() {
     if (RecoveryRequest::update(name, sizeof name) && size_t(std::snprintf(path, sizeof path, "%s/%s", storage::Layout::Update, name)) < sizeof path)
         f_unlink(path);
 }
+#elif defined(__arm__)
+// ZT703S/ZT706S: OpenOSC's Recovery installs the image from /openosc/UPDATE by name and starts it.
+bool ApplicationController::offerUpdate() {
+    static char notice[sizeof companion::uploadedName + 64];
+    const char *name = companion::uploadedName;
+    if (!*name || !RecoveryRequest::installSupported() || !fs_.mounted() || upload_.staged(name)) return false;
+    std::snprintf(notice, sizeof notice, "%s. Recovery installs it and restarts. Do not switch off.", name);
+    std::snprintf(recoveryInstall_, sizeof recoveryInstall_, "%s", name);
+    confirmAction_ = ShutdownAction::Recovery;
+    confirmOperation(ui::Confirmation("INSTALL UPDATE?", "Install", notice), &ApplicationController::requestShutdown);
+    return true;
+}
 #endif
 void ApplicationController::serviceRecovery(uint32_t now) {
-#if OPENOSC_BOARD == 702
+#if defined(__arm__)
     if (companion::uploadedUpdate && !recoveryPending_ && !shutdownSequence_.active()) { companion::uploadedUpdate = false; offerUpdate(); }
 #endif
     if (!recoveryPending_ || int32_t(now-recoveryAt_)<0) return;

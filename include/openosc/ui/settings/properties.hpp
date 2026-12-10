@@ -27,7 +27,7 @@ public:
     void battery(uint32_t fullSeconds, unsigned learnedPercent, bool logging) { // ZT702S.
         batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; batteryLog_ = logging;
     }
-    // ZT702S: the online update (Settings > Device > Update): the last check's result, the version it found
+    // The online update (Settings > Device > Update): the last check's result, the version it found
     // and the module's own.
     enum class UpdateResult : uint8_t { None, Checking, Current, Available, Failed };
     void update(bool linked, unsigned channel, UpdateResult result, const char *online, const char *module) {

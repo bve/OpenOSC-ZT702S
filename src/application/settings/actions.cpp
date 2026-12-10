@@ -2,7 +2,7 @@
 #include "openosc/i18n/utf8.hpp"
 #include "openosc/i18n/text.hpp"
 #include <cstdio>
-#if OPENOSC_BOARD == 702 && defined(__arm__)
+#if defined(__arm__)
 #include "openosc/companion/link.hpp"
 #endif
 
@@ -103,6 +103,7 @@ void ApplicationController::settingsAction(ui::SettingsAction action, uint32_t n
         battery_.logging(!battery_.logging());
         if (battery_.logging()) view_.notify(Tooltip::Done, tr(TextId::MsgBatteryLogOn), now);
         break;
+#endif
 #if defined(__arm__)
     case ui::SettingsAction::UpdateChannel: case ui::SettingsAction::UpdateCheck: {
         auto &link = companion::link();
@@ -116,7 +117,6 @@ void ApplicationController::settingsAction(ui::SettingsAction action, uint32_t n
         }
         break;
     }
-#endif
 #endif
     case ui::SettingsAction::Images: openImages(now); break;
     case ui::SettingsAction::ClearImages:

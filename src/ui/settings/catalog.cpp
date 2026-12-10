@@ -83,9 +83,7 @@ constexpr SettingsEntry device[] = {
     {TextId::SettingsMemory, Action::None, Page::Memory}, // GitHub #458: static RAM, Flash and the GUI heap.
     {TextId::SettingsPerformance, Action::None, Page::Performance},
     {TextId::SettingsPower, Action::None, Page::Power},
-#if OPENOSC_BOARD == 702
     {TextId::SettingsUpdate, Action::None, Page::Update}, // Online, through the wireless module.
-#endif
     {TextId::SettingsRestoreSettings, Action::RestoreSettings},
     {TextId::SettingsScopeCalibration, Action::None,Page::Calibration},
     {TextId::Back, Action::Back},

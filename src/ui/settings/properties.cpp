@@ -231,6 +231,7 @@ void SettingsProperties::value(unsigned row, char *output, size_t capacity) cons
         break;
     }
     case Action::BatteryLog: text(batteryLog_ ? TextId::On : TextId::Off); break; // An action: MENU switches it.
+#endif
     case Action::UpdateChannel: { // An action: MENU takes the next one.
         static constexpr TextId names[] = {TextId::UpdateChannelRelease, TextId::UpdateChannelDev, TextId::UpdateChannelCustom};
         text(!updateLinked_ ? TextId::UpdateNeedsModule : names[updateChannel_ % 3]);
@@ -250,7 +251,6 @@ void SettingsProperties::value(unsigned row, char *output, size_t capacity) cons
         else if (updateResult_ == UpdateResult::Failed) text(TextId::MsgUpdateCheckFailed);
         else *output = 0;
         break;
-#endif
     case Action::RunProfile: { // What runs; the saved profile only where it differs (one that did not lock).
         const i18n::Integer saved{long(RunModes[prefs_.scope.runMode].coreHz / 1000000UL)};
         if (activeRunMode_ >= RunModeCount) i18n::format<TextId::RunProfileHsiSaved>(output, capacity, saved);

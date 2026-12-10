@@ -29,7 +29,7 @@ void serviceFileStorage(uint32_t now, bool mounted, bool mayModify);
 bool suspendFileStorage();
 bool releaseFileStorage();
 void answerFileStorage(const Frame &request, Frame &reply, uint32_t now);
-#if OPENOSC_BOARD == 702
-inline bool uploadedUpdate = false; // A .ZTK arrived in /openosc/UPDATE: the controller offers to install it.
-#endif
+// An update arrived in /openosc/UPDATE (ZT702S .ZTK, else .OSC, its name kept): the controller offers to install it.
+inline bool uploadedUpdate = false;
+inline char uploadedName[48]{};
 }

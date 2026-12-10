@@ -9,13 +9,16 @@ namespace openosc::companion::online {
 namespace {
 constexpr char Namespace[] = "update";
 
-// shortcut: presets for the ZT-702S port only; the ZT703S/ZT706S ones come with their fixed-name release files.
-const char *repository(uint16_t model) { return model == 702 ? "bve/OpenOSC-ZT702S" : nullptr; }
+// The ZT703S and ZT706S release from bve/OpenOSC, the ZT-702S port from its own repository.
+// shortcut: no dev builds for the ZT703S/ZT706S, until bve/OpenOSC publishes them under a fixed tag.
+const char *repository(uint16_t model) {
+    return model == 702 ? "bve/OpenOSC-ZT702S" : model == 703 || model == 706 ? "bve/OpenOSC" : nullptr;
+}
 const char *devTag(uint16_t model) { return model == 702 ? "dev-702s" : nullptr; }
 
 bool preset(Channel channel, uint16_t model, const char *file, char (&url)[UrlBytes]) {
     const char *repo = repository(model);
-    if (!repo) return false;
+    if (!repo || (channel == Channel::Dev && !devTag(model))) return false;
     const int n = channel == Channel::Dev
         ? std::snprintf(url, sizeof url, "https://github.com/%s/releases/download/%s/%s", repo, devTag(model), file)
         : std::snprintf(url, sizeof url, "https://github.com/%s/releases/latest/download/%s", repo, file);
@@ -63,8 +66,9 @@ bool save(const Links &links) {
 }
 
 bool firmwareUrl(const Links &links, uint16_t model, char (&url)[UrlBytes]) {
-    char file[24];
-    std::snprintf(file, sizeof file, "OpenOSC-ZT%uS.%s", unsigned(model), model == 702 ? "ZTK" : "OSC");
+    char file[32];
+    if (model == 702) std::snprintf(file, sizeof file, "OpenOSC-ZT702S.ZTK");
+    else std::snprintf(file, sizeof file, "OpenOSC-Firmware-ZT%uS.OSC", unsigned(model)); // scripts/build_firmware.py
     return chosen(links, links.firmware, model, file, url);
 }
 
