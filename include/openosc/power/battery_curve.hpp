@@ -41,10 +41,10 @@ public:
         return out_;
     }
     // The external power line stayed high with no source behind it (GitHub #12). Kept with the curve, so the next
-    // power-on does not start at 100 % again; over when the line is seen to fall.
+    // power-on does not start at 100 % again. Relearn battery (forget) ends it.
     bool sourceDoubted() const { return doubted_; }
     void doubtSource(bool doubted) { doubted_ = doubted; }
-    void forget() { for (auto &s : s_.seconds) s = 0; s_.whole = 0; s_.elapsed = 0; }
+    void forget() { for (auto &s : s_.seconds) s = 0; s_.whole = 0; s_.elapsed = 0; doubted_ = false; }
 
     // On the cable, and as it comes off. full: the charger had finished.
     void charged(int32_t mv, bool full) {

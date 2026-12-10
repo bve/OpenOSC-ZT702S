@@ -38,6 +38,10 @@ public:
         bool onBus = false;    // Actually attached (InstrumentUsb::onBus), not merely enabled or pending.
         bool host = false;     // InstrumentUsb::hostPresent: SOFs at the last poll, never CONFIGURED alone.
         bool remote = false;   // USB Remote runs.
+        // PC9 high holds a Host session. False where the controller's own D+ pull-up holds that line
+        // high without a cable (the ZT702S: through the USB-C socket's protection diodes onto VBUS, its
+        // GitHub #12): there only SOFs and Remote hold it, and an unplugged computer ends it UnpluggedMs later.
+        bool externalHolds = true;
         // PC9 debounced at least once (BatteryMonitor::externalKnown). Until then `external` is no
         // observation: no edge, no retry ended. The first known level only seeds the edge detector
         // (an attempt keeps its window); high while off with nothing owed, the first retry is due
@@ -87,7 +91,7 @@ public:
             }
             break;
         case State::Host: // Held by PC9, the host or Remote; off UnpluggedMs after the last pass with any.
-            if (in.host || external_ || in.remote) heldAt_ = now;
+            if (in.host || (external_ && in.externalHolds) || in.remote) heldAt_ = now;
             else if (uint32_t(now - heldAt_) >= UnpluggedMs) { switchOff(now); retrying_ = false; failures_ = 0; }
             break;
         }

@@ -175,6 +175,11 @@ Seven things that OpenOSC does not have (yet):
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
   A mode change (`SYST:MODE` or the MODE key) keeps the serial session: the port does not reconnect as on the ZT703S,
   `*IDN?` names the new profile, and a reply under way is sent to the end.
+  **USB controller** (Settings > Files & USB) starts in **Auto** here, not Enabled as on the ZT703S. With the controller
+  on and no cable, its D+ pull-up leaks through the USB-C socket's protection diodes onto VBUS (about 2.2 V measured).
+  That reads as USB power, keeps the battery at "charged" and stops USB-C chargers from switching on (GitHub #12). Auto
+  switches the controller off a few seconds after no computer answers. A meter that already saved its settings keeps
+  its choice: set it to Auto by hand if a USB-C charger does not charge.
 - **Not possible with one channel:** CH2, X-Y, Math, and decoders that need a clock line. A digital pin makes the
   generator's signal, so there is no sine and no AWG, and with those no frequency response.
 - **Wireless Module:** OpenOSC's ESP32-C3 and ESP32-S3 add-ons are supported in the firmware, with the diode tones, see below.

@@ -33,6 +33,9 @@ void ApplicationController::serviceUsbAuto(uint32_t now) {
     in.onBus = usb_->onBus();
     in.host = usb_->hostPresent();
     in.remote = remote_;
+#if OPENOSC_BOARD == 702
+    in.externalHolds = false; // PE3 follows the D+ pull-up while the controller is on (usb::AutoPolicy).
+#endif
     usb_->enable(usbAuto_.poll(in), now);
 }
 // Remote needs the link itself: a Host with a forbidden profile or an attach still waiting is off the bus.

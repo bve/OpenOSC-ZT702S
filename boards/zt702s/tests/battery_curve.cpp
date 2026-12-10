@@ -96,11 +96,14 @@ int main(int, char **argv) {
             if (round) { CHECK(worst <= 5); CHECK(abs(int(d->gauge.curve().fullSeconds()) - int(end*k)) < end*k*.1); }
             kept = d->gauge.curve().store(); have = true; delete d;
         }
-        // The line falls after all: believed again.
+        // The line falls (USB controller Auto off) and rises again (its D+ pull-up while it probes): still doubted,
+        // no 100 % (#12). Relearn battery ends the doubt.
         Device d; CHECK(d.gauge.curve().load(kept)); CHECK(d.gauge.curve().sourceDoubted());
-        for (int i = 0; i < 100; ++i) d.poll(3900, true, true, 2);
-        for (int i = 0; i < 100; ++i) d.poll(3900, false, true, 2);
-        CHECK(!d.gauge.curve().sourceDoubted());
+        for (int i = 0; i < 100; ++i) d.poll(3620, false, true, 2);
+        const int before = d.gauge.state().percent;
+        for (int i = 0; i < 100; ++i) { d.poll(3620, true, true, 2); CHECK(d.gauge.state().percent <= before + 1); }
+        CHECK(d.gauge.curve().sourceDoubted());
+        d.gauge.curve().forget(); CHECK(!d.gauge.curve().sourceDoubted());
     }
     { // A sound device left on the cable, full: the cell sags to the charger's restart (150 mV) and is topped up. 100 %, no doubt.
         Device d; d.cable(4135, false, 600);
