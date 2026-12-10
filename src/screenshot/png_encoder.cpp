@@ -57,7 +57,7 @@ void PngEncoder::prepareRow() {
     }
 }
 
-bool PngEncoder::service(uint8_t *out, size_t capacity, size_t &bytes) {
+bool PngEncoder::service(uint8_t *out, size_t capacity, size_t &bytes, bool flushChunk) {
     using namespace png;
     bytes=0;
     if (complete_) return true;
@@ -89,7 +89,7 @@ bool PngEncoder::service(uint8_t *out, size_t capacity, size_t &bytes) {
         if (result!=Z_OK && result!=Z_STREAM_END) return false;
         ended_=result==Z_STREAM_END;
     }
-    if (!ended_ && io.avail_out) return true;
+    if (!ended_ && io.avail_out && !flushChunk) return true;
     const size_t payload=capacity-prefix_-ChunkOverhead-io.avail_out;
     if (payload) sealChunk(out+prefix_,IDAT,payload);
     bytes=prefix_+(payload ? ChunkOverhead+payload : 0);
