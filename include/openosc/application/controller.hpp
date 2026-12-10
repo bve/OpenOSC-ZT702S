@@ -116,6 +116,8 @@ private:
     void serviceRecovery(uint32_t now);
 #if OPENOSC_BOARD == 702
     bool offerUpdate();
+    void dropUpdate(); // The offered update declined: the next Recovery would install it unasked.
+    bool updateOffered_ = false;
 #endif
     bool recoveryPending_=false;
     char recoveryInstall_[FirmwareUpload::NameBytes]{}; // The image the coming Recovery installs and starts ("": its menu).

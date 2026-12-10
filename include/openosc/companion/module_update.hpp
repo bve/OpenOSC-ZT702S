@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <cstring>
 
 // The module's own update, from a file on the instrument or online. ModuleUpdate request {Query} asks for
 // the state ({Query, model (2 bytes)} also gives the instrument's model, for the online links), {Install}
@@ -25,4 +26,26 @@ enum class State : uint8_t { Unknown, Checking, None, Available, Staging, Failed
 enum Request : uint8_t { Query, Install, CheckOnline, FetchFirmware, SetChannel };
 enum class Channel : uint8_t { Release, Dev, Custom }; // The online links: presets for the model, or the user's own.
 inline constexpr uint8_t OnlineFlag = 0x80;
+
+// Whether version a is newer than b, as the online update decides: x.y.z first, then a dev build of x.y.z
+// after its release, then the dev build's date and number ("0.23.20-702s-dev.20261210.7"). Each is read up to
+// VersionBytes characters; what it cannot read counts as 0.
+inline void versionKey(const char *v, uint32_t (&key)[6]) {
+    for (auto &k : key) k = 0;
+    const char *end = v + strnlen(v, VersionBytes);
+    const auto digits = [&](uint32_t &k) { bool any = false; for (; v < end && *v >= '0' && *v <= '9'; ++v) { k = k * 10 + uint32_t(*v - '0'); any = true; } return any; };
+    for (unsigned i = 0; i < 3 && digits(key[i]) && v < end && *v == '.'; ++i) ++v;
+    for (; v + 5 <= end && std::strncmp(v, "-dev.", 5); ++v) {}
+    if (v + 5 > end) return;
+    key[3] = 1;
+    v += 5;
+    if (digits(key[4]) && v < end && *v == '.') { ++v; digits(key[5]); }
+}
+inline bool newer(const char *a, const char *b) {
+    uint32_t x[6], y[6];
+    versionKey(a, x);
+    versionKey(b, y);
+    for (unsigned i = 0; i < 6; ++i) if (x[i] != y[i]) return x[i] > y[i];
+    return false;
+}
 }

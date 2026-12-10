@@ -23,7 +23,7 @@ using web::field;
 using web::number;
 
 namespace {
-constexpr size_t OnlinePanelBytes = 2048;
+constexpr size_t OnlinePanelBytes = 3072;
 
 // A link as an HTML attribute value.
 bool escaped(char *&out, const char *end, const char *text) {
@@ -38,7 +38,8 @@ bool escaped(char *&out, const char *end, const char *text) {
     return true;
 }
 
-// The online update: channel, the two links in use, the actions and a status line the script refreshes.
+// The online update: the channel (the links in use, editable for links of your own), a manual check and the
+// two updates, instrument first. Each button keeps the channel. A script follows the module's state.
 bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     const auto links = online::load();
     const uint16_t model = update.model();
@@ -48,14 +49,14 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     const auto channel = links.channel;
     const char *end = out + capacity;
     int n = std::snprintf(out, capacity,
-        "<form class=\"row\" method=\"post\" action=\"/online/settings\"><div><h3>Online update</h3><p class=\"hint\">"
-        "The instrument's firmware and this module's application from the release or dev build, or from links of "
-        "your own. The instrument offers to install its file once it has arrived. %s</p></div>"
-        "<label>Channel <select name=\"channel\"><option value=\"0\"%s>Release</option><option value=\"1\"%s>Dev build</option>"
-        "<option value=\"2\"%s>Own links</option></select></label><label>Instrument file <input name=\"firmware\" value=\"",
+        "<h2 class=\"online\">Online update</h2><form class=\"panel\" method=\"post\" action=\"/online/settings\">"
+        "<div class=\"row\"><div><h3>Channel</h3><p class=\"hint\">Release or dev build, or file links of your own. %s</p></div>"
+        "<div class=\"fields\"><label>Channel <select name=\"channel\" onchange=\"document.querySelector('#online-links').hidden=this.value!=2\">"
+        "<option value=\"0\"%s>Release</option><option value=\"1\"%s>Dev build</option><option value=\"2\"%s>Own links</option>"
+        "</select></label></div></div><div class=\"row\" id=\"online-links\"%s><div class=\"fields\"><label>Instrument file <input name=\"firmware\" value=\"",
         model ? "" : "The instrument has not reported its model yet: the release and dev links need it.",
         channel == online::Channel::Release ? " selected" : "", channel == online::Channel::Dev ? " selected" : "",
-        channel == online::Channel::Custom ? " selected" : "");
+        channel == online::Channel::Custom ? " selected" : "", channel == online::Channel::Custom ? "" : " hidden");
     if (n <= 0 || size_t(n) >= capacity) return false;
     char *at = out + n;
     if (!escaped(at, end, firmware)) return false;
@@ -64,12 +65,18 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     at += n;
     if (!escaped(at, end, module)) return false;
     n = std::snprintf(at, end - at,
-        "\"></label><button name=\"action\" value=\"0\">Save</button><button name=\"action\" value=\"2\">Check module</button>"
-        "<button name=\"action\" value=\"3\">Update instrument</button><button name=\"action\" value=\"1\">Install module</button>"
-        "</form><p class=\"hint\" id=\"online-status\"></p><script>(async()=>{const s=document.querySelector('#online-status');"
-        "const names=['','Checking','No update','Available','Installing module','Failed','Loading instrument file','Checking online'];"
+        "\"></label></div></div>"
+        "<div class=\"row\"><div><h3>Online version</h3><p class=\"hint\" id=\"online-status\">Not checked yet.</p></div>"
+        "<button name=\"action\" value=\"2\">Check for updates</button></div>"
+        "<div class=\"row\"><div><h3>Instrument</h3><p class=\"hint\">Loads its firmware into /openosc/UPDATE; the instrument then "
+        "offers to install it. Update the instrument first, then the module.</p></div>"
+        "<button name=\"action\" value=\"3\" class=\"quiet\">Update instrument</button></div>"
+        "<div class=\"row\"><div><h3>Wireless Module</h3><p class=\"hint\">Installs the version found online; the module restarts "
+        "(about 2 minutes).</p></div><button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update module</button></div>"
+        "</form><script>(async()=>{const s=document.querySelector('#online-status'),m=document.querySelector('#online-module');"
+        "const names=['','Checking','Up to date','Available','Installing module','Failed','Loading instrument file','Checking online'];"
         "for(;;){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(',');"
-        "s.textContent=names[+t[0]]?names[+t[0]]+(t[0]==4||t[0]==6?' '+t[1]+' %%':'')+(t[3]?' '+t[3]:''):'';}catch(e){}"
+        "if(names[+t[0]]&&(t[0]!=2||t[3]))s.textContent=names[+t[0]]+(t[0]==4||t[0]==6?' '+t[1]+' %%':'')+(t[3]?(t[0]==2?' (online: '+t[3]+')':': '+t[3]):'');m.disabled=t[0]!=3;}catch(e){}"
         "await new Promise(r=>setTimeout(r,2000));}})();</script>");
     return n > 0 && n < end - at;
 }

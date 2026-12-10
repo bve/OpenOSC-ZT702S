@@ -441,12 +441,12 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
         moduleOffered_ = false; // Asked for: offered again.
         if (update.state == State::Failed || !update.online) {
             view_.notify(Tooltip::Critical, tr(TextId::MsgUpdateCheckFailed), now);
-        } else if (std::strcmp(update.version, OPENOSC_VERSION)) { // The release's files carry one version.
+        } else if (companion::module_update::newer(update.version, OPENOSC_VERSION)) { // The release's files carry one version.
             i18n::format<TextId::MsgUpdateFirmwareNotice>(moduleNotice_, sizeof moduleNotice_, update.version);
             confirmOperation(ui::Confirmation(tr(TextId::MsgUpdateFirmwareTitle), tr(TextId::MsgUpdateFirmwareLoad), moduleNotice_),
                              &ApplicationController::loadOnlineFirmware);
         } else if (update.state == State::None) {
-            i18n::format<TextId::MsgUpdateCurrent>(text, sizeof text, update.version);
+            i18n::format<TextId::MsgUpdateCurrent>(text, sizeof text, OPENOSC_VERSION); // Online may be older.
             view_.notify(Tooltip::Done, text, now);
         }
     }
@@ -480,7 +480,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
                // Online, the instrument's firmware of that version goes first. shortcut: own links must carry one
                // version too (else the module installs from its web page), until the reply names the firmware's own.
-               !(update.online && std::strcmp(update.version, OPENOSC_VERSION)) &&
+               !(update.online && companion::module_update::newer(update.version, OPENOSC_VERSION)) &&
                shutdown_ == Shutdown::None && !recoveryPending_) {
         moduleOffered_ = true;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);

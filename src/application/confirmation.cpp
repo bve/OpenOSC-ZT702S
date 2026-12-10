@@ -13,6 +13,9 @@ void ApplicationController::confirmOperation(const ui::Confirmation &question,Co
     confirmationZero_=panel_==Panel::Zero;
     confirmationSettings_=state_.settingsOpen;
     cancelAuto(Board::milliseconds()); confirmation_=question; confirmationHandler_=handler;
+#if OPENOSC_BOARD == 702
+    updateOffered_ = false;
+#endif
     state_.settingsOpen = false;
     openPanel(Panel::Confirmation, confirmation_); // On Cancel.
 }
@@ -20,7 +23,13 @@ void ApplicationController::confirmationKeys(uint32_t keys, uint32_t now) {
     if (!keys) return;
     using Outcome = ui::PropertyNavigator::Outcome;
     const auto outcome = (keys & Keypad::Mode) ? Outcome::Back : navigator_.keys(keys, confirmation_);
-    if (outcome == Outcome::Back || (outcome == Outcome::Activate && navigator_.row() == 0)) { leaveConfirmation(now); return; }
+    if (outcome == Outcome::Back || (outcome == Outcome::Activate && navigator_.row() == 0)) {
+#if OPENOSC_BOARD == 702
+        if (updateOffered_) { updateOffered_ = false; dropUpdate(); }
+#endif
+        leaveConfirmation(now);
+        return;
+    }
     if (outcome == Outcome::Activate && confirmationHandler_) { (this->*confirmationHandler_)(now); return; }
     view_.properties(confirmation_, navigator_);
 }

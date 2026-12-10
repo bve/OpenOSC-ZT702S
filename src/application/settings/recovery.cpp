@@ -2,6 +2,7 @@
 #if OPENOSC_BOARD == 702
 #include "openosc/companion/file_storage.hpp"
 #include "openosc/platform/recovery_request.hpp"
+#include "openosc/storage/layout.hpp"
 #include <cstdio>
 #endif
 
@@ -24,7 +25,13 @@ bool ApplicationController::offerUpdate() {
     recoveryInstall_[0] = 0;
     confirmAction_ = ShutdownAction::Recovery;
     confirmOperation(ui::Confirmation("INSTALL UPDATE?", "Install", notice), &ApplicationController::requestShutdown);
+    updateOffered_ = true;
     return true;
+}
+void ApplicationController::dropUpdate() {
+    char name[FF_MAX_LFN + 1], path[FF_MAX_LFN + 20];
+    if (RecoveryRequest::update(name, sizeof name) && size_t(std::snprintf(path, sizeof path, "%s/%s", storage::Layout::Update, name)) < sizeof path)
+        f_unlink(path);
 }
 #endif
 void ApplicationController::serviceRecovery(uint32_t now) {

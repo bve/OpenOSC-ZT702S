@@ -1396,7 +1396,7 @@
         "update_channel_custom": "Own links",
         "update_needs_module": "Needs the wireless module",
         "msg_update_checking": "Checking online...",
-        "msg_update_current": {"full": "Up to date: {version}", "note": "{version} is the firmware version found online"},
+        "msg_update_current": {"full": "Up to date: {version}", "note": "{version} is the instrument's own firmware version"},
         "msg_update_check_failed": "Update check failed",
         "msg_update_firmware_title": "INSTRUMENT UPDATE?",
         "msg_update_firmware_load": "Load",

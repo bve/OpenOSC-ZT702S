@@ -99,7 +99,9 @@ bool stage(Source &source, const esp_partition_t *slot, size_t offset, size_t re
 }
 
 bool usable(const Header &h) { return h.magic == module_update::Magic && h.chip == ChipId && h.packed; }
-bool newer(const Header &h) { return strncmp(h.version, esp_app_get_description()->version, module_update::VersionBytes); }
+// A file on the instrument is offered when it differs (it may go back); online, only a newer version.
+bool other(const Header &h) { return strncmp(h.version, esp_app_get_description()->version, module_update::VersionBytes); }
+bool newer(const Header &h) { return module_update::newer(h.version, esp_app_get_description()->version); }
 }
 
 bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
@@ -180,7 +182,7 @@ void ModuleUpdate::check() {
     if (!read) { state_ = State::Unknown; return; } // Busy: asked again later.
     // A file for another chip or version only: one for this application is not offered.
     const bool fits = usable(header) && size == sizeof header + header.packed;
-    if (fits && newer(header)) {
+    if (fits && other(header)) {
         header_ = header;
         online_ = false;
         state_ = State::Available;

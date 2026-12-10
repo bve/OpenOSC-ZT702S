@@ -75,6 +75,7 @@ button:disabled{opacity:.5;cursor:wait}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .upload{padding:0 .9rem .8rem}
 .update-target{margin:0 .1rem .65rem}
+h2.online{margin-top:1.1rem}
 progress{width:100%;height:.5rem;accent-color:var(--accent)}
 #upload-status:not(:empty){margin-top:.4rem;color:var(--muted);font-size:.9rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .mode{display:grid;gap:.6rem;padding:.8rem .9rem;margin-top:.9rem;border-left:3px solid var(--accent)}
