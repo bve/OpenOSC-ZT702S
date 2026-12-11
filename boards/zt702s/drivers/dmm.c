@@ -83,7 +83,8 @@ void dmm_decode(const uint8_t *f, dmm_reading_t *r) {
     if (f[9] & 0x02) {
         number(f + 5, r->second, sizeof r->second, 0);
         size_t s = strlen(r->second);
-        append_str(r->second, sizeof r->second, &s, "Hz");
+        /* As on the ZT706S (upstream decoder.cpp): byte 9 bit 0x01 puts the k before Hz. */
+        append_str(r->second, sizeof r->second, &s, f[9] & 0x01 ? "KHz" : "Hz");
     }
     r->flags = (f[10] & 0x40 ? DMM_AC : 0) | (f[10] & 0x20 ? DMM_DC : 0) | (f[10] & 0x08 ? DMM_AUTO : 0)
              | (f[9] & 0x80 ? DMM_MANUAL : 0) | (f[10] & 0x10 ? DMM_HOLD : 0) | (f[9] & 0x40 ? DMM_REL : 0)
