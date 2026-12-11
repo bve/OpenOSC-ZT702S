@@ -28,7 +28,7 @@ jobs:
   follow:
     if: github.repository == 'bve/OpenOSC-ZT702S'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
         with:
@@ -121,7 +121,14 @@ jobs:
           pio run -e zt702s_firmware
           mkdir out
           cp build/zt702s/702S-OPENOSC.ZTK "out/OpenOSC-Firmware-ZT702S-$TAG.ZTK"
-          (cd out && sha256sum *.ZTK > SHA256SUMS && cat SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
+          # The fixed names the online update loads from the latest release, the Wireless Module with the same version.
+          cp build/zt702s/702S-OPENOSC.ZTK out/OpenOSC-ZT702S.ZTK
+          OPENOSC_ESP_VERSION="${TAG#v}-702s" python scripts/build_firmware.py --esp32-only --panel
+          for CHIP in C3 S3; do
+            python src/esp32/pack_module.py "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP.bin" \
+              -o "out/OpenOSC-Wireless-ESP32-$CHIP.OSM"
+          done
+          (cd out && sha256sum *.ZTK *.OSM > SHA256SUMS && cat SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: steps.find.outputs.new == 'true'

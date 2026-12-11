@@ -491,10 +491,13 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     } else if (moduleUpdating_ && now - moduleStartedAt_ >= 3000 && // Until the install reply: still Available.
                (update.state == State::None || update.state == State::Failed || update.state == State::Available)) {
         moduleUpdating_ = false;
-        moduleOffered_ = update.state == State::None; // Offered again after a failure.
-        if (update.state == State::None) i18n::format<TextId::MsgModuleUpdateDone>(text, sizeof text, moduleVersion_);
+        // Done only when the module runs that version: a Recovery that cannot install it starts the old one again.
+        const bool installed = update.state == State::None &&
+            (!*update.running || !std::strncmp(update.running, moduleVersion_, sizeof moduleVersion_));
+        moduleOffered_ = installed; // Offered again after a failure.
+        if (installed) i18n::format<TextId::MsgModuleUpdateDone>(text, sizeof text, moduleVersion_);
         else i18n::copy(text, sizeof text, TextId::MsgModuleUpdateFailed);
-        view_.notify(update.state == State::None ? Tooltip::Done : Tooltip::Critical, text, now);
+        view_.notify(installed ? Tooltip::Done : Tooltip::Critical, text, now);
     } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
                // Online, the instrument's firmware of that version goes first. shortcut: own links must carry one
                // version too (else the module installs from its web page), until the reply names the firmware's own.

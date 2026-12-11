@@ -276,8 +276,14 @@ void RecoveryRequest::post(const char *install) {
     static constexpr char Target[] = "/firmware/ZOYI-702S-FW-V90.ZTK";
     char name[FF_MAX_LFN + 1], from[FF_MAX_LFN + 20];
     if (!update(name, sizeof name)) return;
-    if (install && self_install::prepare(name)) return;
+    const auto prepared = install ? self_install::prepare(name) : self_install::Prepared::Unchecked;
+    if (prepared == self_install::Prepared::Ready) return;
     std::snprintf(from, sizeof from, "%s/%s", storage::Layout::Update, name);
+    if (prepared == self_install::Prepared::Broken) { // Damaged or cut short: not for the bootloader, whose F2 would install it.
+        f_unlink(from);
+        f_unlink(Target); // An earlier one there would be installed instead.
+        return;
+    }
     f_mkdir("/firmware");
     f_unlink(Target);
     f_rename(from, Target);

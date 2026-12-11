@@ -63,31 +63,33 @@ bool decrypt(FIL &in, uint32_t bytes, uint32_t crc) {
 }
 } // namespace
 
-bool prepare(const char *name) {
+Prepared prepare(const char *name) {
     ready = false;
     char path[FF_MAX_LFN + 20];
     FIL in;
     if (size_t(std::snprintf(path, sizeof path, "%s/%s", storage::Layout::Update, name)) >= sizeof path ||
-        f_open(&in, path, FA_READ) != FR_OK) return false;
+        f_open(&in, path, FA_READ) != FR_OK) return Prepared::Unchecked;
     uint8_t head[16], check[12];
     UINT count = 0, tail = 0;
     const FSIZE_t size = f_size(&in);
     bool ok = f_read(&in, head, sizeof head, &count) == FR_OK && count == sizeof head && !std::memcmp(head + 8, Key, 8) &&
               f_lseek(&in, size - 512) == FR_OK && f_read(&in, check, sizeof check, &tail) == FR_OK && tail == sizeof check;
     const uint32_t bytes = word(head);
-    // An older build has no CRC block: the bootloader's way.
+    // An older build has no CRC block: the bootloader's way. One cut short within part 1 is no update at all.
+    if (ok && word(check) != CheckMagic && size >= 16 + FSIZE_t(bytes)) { f_close(&in); return Prepared::Unchecked; }
     ok = ok && word(check) == CheckMagic && word(check + 8) == bytes && bytes && bytes % Chunk == 0 && bytes <= Limit - Base &&
          size >= 16 + bytes + 512;
     Scratch::enter(Scratch::Owner::Update);
     ok = ok && decrypt(in, bytes, word(check + 4));
     f_close(&in);
-    if (!ok) return false;
+    if (!ok) return Prepared::Broken;
     plan.bytes = bytes;
     plan.crc = word(check + 4);
     // Their data stays where it is (no TRIM), and nothing is written before run(): the loader too finds the tail so.
     f_unlink(Plain);
     f_unlink(path);
-    return ready = true;
+    ready = true;
+    return Prepared::Ready;
 }
 bool prepared() { return ready; }
 
@@ -136,14 +138,18 @@ BANK2 int wait() {
     }
     return -2;
 }
+BANK2 int erase(uint32_t address) {
+    FL(0x10) |= 2; FL(0x14) = address; FL(0x10) |= 0x40;
+    const int r = wait();
+    FL(0x10) &= ~2u;
+    return r;
+}
 // One 2 KiB page of part 1, from its data: erased, programmed and compared.
 BANK2 int write(uint32_t offset, volatile uint8_t *data) {
     const uint32_t address = Base + offset;
     if (address < Base || address + Page > Limit) return -3;
     read(offset, data, Page);
-    FL(0x10) |= 2; FL(0x14) = address; FL(0x10) |= 0x40;
-    int r = wait();
-    FL(0x10) &= ~2u;
+    int r = erase(address);
     FL(0x10) |= 1;
     for (uint32_t i = 0; i < Page && !r; i++) {
         if (data[i] == 0xFF) continue;
@@ -182,8 +188,15 @@ BANK2 int write(uint32_t offset, volatile uint8_t *data) {
     if (crc == plan.crc) { // Else the application as it is.
         FL(0x04) = 0x45670123; FL(0x04) = 0xCDEF89AB;
         FL(0x0C) = 0x34;
-        // The vector table's page last: cut short, the bootloader finds no application to start.
+        // The vector table's page erased first and written last: cut short, the bootloader finds no application
+        // to start, where the old table would run into the new code.
+        r = erase(Base);
         for (uint32_t offset = Page; offset < plan.bytes && !r; offset += Page) r = write(offset, page);
+        // The whole of it as written, page 0's data first: a page misread from the SPI flash was written as read.
+        if (!r) {
+            read(0, page, Page);
+            if (crc32(crc32(0, page, Page), (const volatile uint8_t *)(Base + Page), plan.bytes - Page) != plan.crc) r = -5;
+        }
         if (!r) r = write(0, page);
         FL(0x10) |= 0x80; // Locked again.
     }
