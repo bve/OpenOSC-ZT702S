@@ -44,7 +44,7 @@ public:
     // power-on does not start at 100 % again. Relearn battery (forget) ends it.
     bool sourceDoubted() const { return doubted_; }
     void doubtSource(bool doubted) { doubted_ = doubted; }
-    void forget() { for (auto &s : s_.seconds) s = 0; s_.whole = 0; s_.elapsed = 0; doubted_ = false; }
+    void forget() { for (auto &s : s_.seconds) s = 0; s_.whole = 0; s_.elapsed = 0; top_ = 0; doubted_ = false; }
 
     // On the cable, and as it comes off. full: the charger had finished.
     void charged(int32_t mv, bool full) {

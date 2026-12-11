@@ -1,5 +1,6 @@
 #if OPENOSC_BOARD == 702
 #include "openosc/platform/scratch.hpp"
+#include "openosc/settings/json_workspace.hpp"
 #endif
 #include "openosc/screenshot/writer.hpp"
 #include "openosc/screenshot/pixels.hpp"
@@ -84,13 +85,16 @@ void ScreenshotWriter::service() {
     if (!open_) return;
     size_t chunk=0;
 #if OPENOSC_BOARD == 702
+    if (!JsonWorkspace::idle()) return;
     Scratch::enter(Scratch::Owner::Screenshot);
     uint8_t *const buffer_=Scratch::memory();
     constexpr size_t BufferBytes=4096;
+    constexpr bool FlushChunk=true;
 #else
     constexpr size_t BufferBytes=sizeof buffer_;
+    constexpr bool FlushChunk=false;
 #endif
-    if (!image_.service(buffer_,BufferBytes,chunk)) { fail(tr(TextId::MsgPngEncodingFailed)); return; }
+    if (!image_.service(buffer_,BufferBytes,chunk,FlushChunk)) { fail(tr(TextId::MsgPngEncodingFailed)); return; }
     if (chunk>bytesLeft_) { fail(tr(TextId::CsvNotEnoughFreeSpace)); return; }
     if (chunk) {
         UINT written=0;

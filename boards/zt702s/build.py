@@ -15,8 +15,9 @@ DRV, START = HERE / 'drivers', HERE / 'startup'
 sys.path[:0] = [str(OSC / 'scripts'), str(HERE)]
 import bin_to_ztk as ztk, cmsis_dsp, i18n, pack_fonts
 
-GCC, GXX, OBJCOPY, SIZE, NM = (shutil.which(f'arm-none-eabi-{t}', path=os.environ.get('ARM_GCC_BIN')) for t in ('gcc', 'g++', 'objcopy', 'size', 'nm'))
-if not GCC: sys.exit('arm-none-eabi-gcc is neither on the PATH nor in ARM_GCC_BIN')
+ARM_GCC_BIN = os.environ.get('ARM_GCC_BIN') or None
+GCC, GXX, OBJCOPY, SIZE, NM = (shutil.which(f'arm-none-eabi-{t}', path=ARM_GCC_BIN) for t in ('gcc', 'g++', 'objcopy', 'size', 'nm'))
+if not all((GCC, GXX, OBJCOPY, SIZE, NM)): sys.exit('arm-none-eabi toolchain is neither on the PATH nor in ARM_GCC_BIN')
 BUILD = OSC / 'build' / 'zt702s'
 OBJ = BUILD / 'obj'
 GEN = BUILD / 'i18n'
@@ -104,12 +105,13 @@ def english_catalog():
     (GEN / 'locales/en.json').write_text(json.dumps(en, ensure_ascii=False), encoding='utf8')
     (GEN / 'locales/languages.json').write_text(json.dumps({'schema': 1, 'languages': [{'code': 'en', 'complete': True}]}))
     i18n.LOCALES, i18n.HEADER, i18n.CATALOG, i18n.ROOT = GEN / 'locales', GEN / 'include/openosc/i18n/text_id.hpp', GEN / 'catalog.cpp', GEN
-    old = {p: p.read_bytes() for p in (i18n.HEADER, i18n.CATALOG) if p.exists()}
+    old = {p: (p.read_bytes(), p.stat()) for p in (i18n.HEADER, i18n.CATALOG) if p.exists()}
     argv, sys.argv = sys.argv, ['i18n.py', 'generate']
-    i18n.main()
+    rc = i18n.main()
     sys.argv = argv
-    for p, data in old.items():                 # unchanged output keeps its time: no rebuild
-        if p.read_bytes() == data: p.write_bytes(data)
+    if rc: sys.exit('i18n catalog generation failed')
+    for p, (data, st) in old.items():           # unchanged output keeps its time: no rebuild
+        if p.read_bytes() == data: os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
 
 
 def newest_header():
@@ -130,7 +132,7 @@ def hot_code():
     rows = []
     for l in (HERE / 'hot_code.txt').read_text().splitlines():
         share, size, _, _, name = l.split(None, 4)
-        if size != '0': rows.append((float(share) / int(size), int(size), re.sub(r'\.(constprop|isra|lto_priv|part|cold).*', '', name)))
+        if size != '0': rows.append((float(share) / int(size), int(size), re.sub(r'\.(constprop|isra|lto_priv|part|cold).*', '', name)))
     used, seen, out = 0, set(), ['*(.text.memset .text.memcpy)']
     for _, size, name in sorted(rows, reverse=True):
         if name in seen or used + size > HOT_BYTES: continue
@@ -272,7 +274,8 @@ def main():
     tail = b''.join(struct.pack('<IIHH', BLOCK_MAGIC, crc, i, count) + rest[i * BLOCK_DATA:(i + 1) * BLOCK_DATA].ljust(BLOCK_DATA, b'\xff') for i in range(count))
     # Last, part 1's own CRC (src/self_install.cpp: OpenOSC installs part 1 itself, without the bootloader's F2).
     check = struct.pack('<III', P1_MAGIC, zlib.crc32(image), len(image)).ljust(512, b'\xff')
-    out.write_bytes(packed + bytes(-len(packed) % 512) + tail + check)
+    ztk_bytes = packed + bytes(-len(packed) % 512) + tail + check
+    out.write_bytes(ztk_bytes)
     print(f'part 1: {used} of {MAX1} bytes, reset {reset:#010x}, stack {sp:#010x}')
     print(f'part 2: {len(part2)} of {END2 - BASE2} bytes')
     if sym['_trigger_end'] > ZERO_WAIT_END: sys.exit('the trigger path lies past the zero-wait flash: its event would read the DMA cursor late')
@@ -280,7 +283,7 @@ def main():
     print(f'part 3: {len(part3)} of {END3 - BASE3} bytes, crc of both {crc:08x}; .hot ends at {sym["_hot_end"]:#x}, '
           + (f'{over} bytes past the zero-wait 128 KiB (what link.ld names last runs with wait states)' if over > 0 else 'within the zero-wait 128 KiB'))
     print(f'RAM: {sym["end"] - 0x20000000} of {0x37F00} bytes before heap and stack')
-    print(f'{out}  sha256 {hashlib.sha256(packed).hexdigest()[:16]}')
+    print(f'{out}  sha256 {hashlib.sha256(ztk_bytes).hexdigest()[:16]}')
     report_free({'part 1': MAX1 - used, 'part 2': END2 - BASE2 - len(part2), 'part 3': END3 - BASE3 - len(part3)})
     report_profile(sym)
 

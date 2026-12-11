@@ -83,7 +83,9 @@ int lcd_text(int col, int row, const char *s, uint16_t fg, uint16_t bg) {
 }
 
 void lcd_text_xy(int x, int y, const char *s, int scale, uint16_t fg, uint16_t bg) {
+    if (scale <= 0 || y < 0 || y + FONT_H * scale > LCD_H) return;
     for (; *s && x + FONT_W * scale <= LCD_W; s++, x += FONT_W * scale) {
+        if (x < 0) continue;
         unsigned ch = (uint8_t)*s;
         if (ch < FONT_FIRST || ch > FONT_LAST) ch = '?';
         const uint8_t *g = font8x16[ch - FONT_FIRST];

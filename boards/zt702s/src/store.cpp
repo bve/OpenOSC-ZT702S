@@ -51,6 +51,7 @@ bool FrameStore::beginLinear(const FrameView &source, uint32_t) {
     const uint16_t *banks[] = {AcquisitionArena::rollSnapshot(), nullptr, nullptr, nullptr};
     latest_ = FrameView(metadata, banks, AcquisitionArena::RollWindow / 2);
     hasFrame_ = mailbox_.publish(latest_); consumed_ = inspected_ = false;
+    if (!hasFrame_) mailbox_.cancel();
     status_ = hasFrame_ ? DataStatus::Ok : DataStatus::InvalidArgument;
     return true;
 }

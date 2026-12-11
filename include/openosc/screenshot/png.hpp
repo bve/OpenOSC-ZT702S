@@ -40,8 +40,9 @@ private:
 class PngEncoder {
 public:
     bool start(scope::AcquisitionArena &arena, const uint16_t *pixels);
-    // May return zero bytes while building the next IDAT chunk.
-    bool service(uint8_t *out, size_t capacity, size_t &bytes);
+    // May return zero bytes while building the next IDAT chunk. When flushChunk is true,
+    // no partial chunk is left in `out` across calls (required when `out` is shared Scratch).
+    bool service(uint8_t *out, size_t capacity, size_t &bytes, bool flushChunk = false);
     void cancel() { stream_.end(); }
     bool complete() const { return complete_; }
     unsigned rows() const { return row_; }

@@ -224,7 +224,7 @@ void BatteryMonitor::logLine(uint32_t now, bool external, bool charging, uint32_
         unsigned(b.bars), unsigned(external), unsigned(!charging), unsigned(b.external), unsigned(b.full), unsigned(b.low),
         unsigned(c.lowest), unsigned(c.whole & 1), (unsigned long)(c.settle / 1000), gauge_.curve().learnedPercent(),
         unsigned(gauge_.curve().sourceDoubted()));
-    if (n <= 0) return;
+    if (n <= 0 || size_t(n) >= sizeof line) return;
     static constexpr char Head[] = "s,raw_mv,shown_mv,percent,bars,PE3,PC11,external,full,low,lowest_mv,whole,settle_s,learned,pe3_doubted\r\n";
     char path[40];
     std::snprintf(path, sizeof path, "%s/BATTERY.CSV", storage::Layout::Logs);

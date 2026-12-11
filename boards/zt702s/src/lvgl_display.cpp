@@ -27,7 +27,8 @@ bool LvglDisplay::showBootSplash(bool) {
     lcd_fill(0, 0, LCD_W, LCD_H, C_BLACK);
     lcd_text_xy(76, 84, "OpenOSC", 3, C_CYAN, C_BLACK);
     static constexpr char Line[] = "ZT-702S / XE-702S  " OPENOSC_VERSION; // Both names of the device; 8 px a character.
-    lcd_text_xy((LCD_W - 8 * int(sizeof Line - 1)) / 2, 140, Line, 1, C_GRAY, C_BLACK);
+    const int lineX = (LCD_W - 8 * int(sizeof Line - 1)) / 2;
+    lcd_text_xy(lineX > 0 ? lineX : 0, 140, Line, 1, C_GRAY, C_BLACK);
     PowerControl::backlight(true);
     return true;
 }
@@ -62,7 +63,9 @@ void *LvglDisplay::borrowSpare() {
     lines(display, sizeof strip - SpareBytes);
     return strip + (sizeof strip - SpareBytes) / sizeof *strip;
 }
-void LvglDisplay::returnSpare() { lines(lv_display_get_default(), sizeof strip); }
+void LvglDisplay::returnSpare() {
+    if (auto *display = lv_display_get_default()) lines(display, sizeof strip);
+}
 void LvglDisplay::render() { if (on_ && !held_) lv_timer_handler(); }
 void LvglDisplay::hold(bool held) { held_ = held; }
 void LvglDisplay::enabled(bool enabled) {
