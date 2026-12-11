@@ -96,7 +96,12 @@ jobs:
           FILE="out/OpenOSC-Firmware-ZT702S-v$VER.ZTK"
           SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
           FULL=$(git rev-parse HEAD)
-          CHANGES=$(git log --first-parent --format='%s' "$BASE..HEAD" | sed 's/|/\\|/g' \
+          # A merged pull request shows as its number, title and author, so each build names what went into it.
+          CHANGES=$(git log --first-parent --format='%s' "$BASE..HEAD" | while IFS= read -r s; do
+              n=$(echo "$s" | sed -nE 's/^Merge pull request #([0-9]+).*/\1/p')
+              [ -n "$n" ] && s=$(gh pr view "$n" --json title,author --jq "\"#$n \" + .title + \" (by \" + .author.login + \")\"" || echo "$s")
+              echo "$s"
+            done | sed 's/|/\\|/g' \
             | awk 'NR > 1 { printf "<br>" } { printf "%s", $0 }')
           export ROW="| \`$VER\` | [\`${FULL:0:8}\`](https://github.com/$GITHUB_REPOSITORY/commit/$FULL) | $CHANGES | Built automatically, not yet tried on a device | \`$SHA\` |"
           gh release view dev-702s --json body --jq .body > body.md
