@@ -95,8 +95,10 @@ void board_init(void) {
     /* Output levels of the stock start-up code. */
     GPIO_CLR(GPIOB) = 1u << 11;
     gpio_mode(GPIOB, 11, CFG_OUT_PP);
-    GPIO_CLR(GPIOC) = (1u << 4) | (1u << 6) | (1u << 8) | (1u << 9);
-    GPIO_SCR(GPIOC) = (1u << 5) | (1u << 7);
+    /* PC9 supplies the multimeter chip, which needs 2 to 3 s before its first reading. The stock firmware switches it
+       on only at the end of the display's set-up, about 0.4 s later: on here at once. */
+    GPIO_CLR(GPIOC) = (1u << 4) | (1u << 6) | (1u << 8);
+    GPIO_SCR(GPIOC) = (1u << 5) | (1u << 7) | (1u << 9);
     for (unsigned p = 4; p <= 9; p++) gpio_mode(GPIOC, p, CFG_OUT_PP);
     GPIO_CLR(GPIOA) = (1u << 3) | (1u << 6);
     gpio_mode(GPIOA, 3, CFG_OUT_PP);
