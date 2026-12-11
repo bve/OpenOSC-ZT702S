@@ -321,7 +321,9 @@ The version, in Settings > Device > About and in the reply to `*IDN?`, is then `
 `dev-702s` (documentation alone does not count): it builds, adds
 `OpenOSC-Firmware-ZT702S-v<version>-702s-dev.<YYYYMMDD>.<n>.ZTK` to the pre-release `dev-702s` with a line in its notes
 (the commits, the SHA-256, "not yet tried on a device") and moves the tag. "Run workflow" starts it at once; with "dry
-run" it builds and shows the line without publishing. After trying a build on a device, say so in its line. Earlier dev
+run" it builds and shows the line without publishing. Each build also replaces the files with fixed names that the
+online update loads: `OpenOSC-ZT702S.ZTK`, the module's `OpenOSC-Wireless-ESP32-C3.OSM` and `-S3.OSM` of the same version,
+and their `-Recovery.bin`. The `-702s` releases carry them as well. After trying a build on a device, say so in its line. Earlier dev
 builds stay there. The release `v<version>-702s` stays as it is: the next OpenOSC
 release brings the dev builds' changes into its own `-702s` release.
 
