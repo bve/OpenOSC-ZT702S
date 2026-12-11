@@ -61,6 +61,8 @@ SECTIONS
     *(.text._ZN7openosc11calibration* .text._ZNK7openosc11calibration*)
     *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore*)
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
+    /* The link's wire polling, inlined into the controller in most builds: ahead of .part2's companion pattern. */
+    *(.text._ZN7openosc9companion4Link8pollWire*)
     /* Ahead of .part2, whose ui pattern would take it first. */
     *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
     /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */

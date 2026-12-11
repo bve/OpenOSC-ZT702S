@@ -16,7 +16,9 @@ uint32_t crc32_update(uint32_t crc, const uint8_t *p, uint32_t n); // startup/lo
 namespace openosc::self_install {
 namespace {
 constexpr uint8_t Key[8] = {'Z', 'X', '7', '9', 'A', 'E', 'D', 'K'};
-constexpr uint32_t Base = 0x08001000, Limit = 0x08080000; // Bank 1 above the first 4 KiB, which stay the bootloader's.
+// Bank 1 above the first 4 KiB, which stay the bootloader's, and bank 2's first 4 KiB: the 512 KiB the bootloader and
+// build.py allow for part 1 (part 2 starts at 0x08081000).
+constexpr uint32_t Base = 0x08001000, Limit = 0x08081000, Bank2 = 0x08080000;
 constexpr uint32_t Page = 2048, Chunk = 4096;
 constexpr char Plain[] = "/openosc/UPDATE/PART1.BIN";
 struct Run { uint32_t address, bytes; };
@@ -96,7 +98,7 @@ bool prepared() { return ready; }
 // From here on nothing may run from bank 1, which is erased: these functions lie in part 2 (link.ld, .selfinstall)
 // and call nothing else; the compiler must not make library calls of their loops either (checked in osc.map).
 #define BANK2 __attribute__((section(".selfinstall"), noinline))
-#define FL(o) REG32(0x40022000u + (o)) // Bank 1: UNLOCK 0x04, STS 0x0C, CTRL 0x10, ADDR 0x14 (as loader.c bank 2).
+#define FL(o) REG32(0x40022000u + (o)) // Bank 1: UNLOCK 0x04, STS 0x0C, CTRL 0x10, ADDR 0x14; bank 2 the same at +0x40 (loader.c).
 #define SPI2_STS REG32(0x40003808)
 #define SPI2_DT REG32(0x4000380C)
 namespace {
@@ -129,19 +131,21 @@ BANK2 uint32_t crc32(uint32_t crc, const volatile uint8_t *p, uint32_t n) {
     }
     return ~crc;
 }
-BANK2 int wait() {
+BANK2 uint32_t bank(uint32_t address) { return address >= Bank2 ? 0x40 : 0; } // Its registers' offset.
+BANK2 int wait(uint32_t b) {
     for (uint32_t n = 0; n < 8000000; n++) {
-        const uint32_t s = FL(0x0C);
+        const uint32_t s = FL(0x0C + b);
         if (s & 1) continue;
-        FL(0x0C) = 0x34;
+        FL(0x0C + b) = 0x34;
         return s & 0x14 ? -1 : 0;
     }
     return -2;
 }
 BANK2 int erase(uint32_t address) {
-    FL(0x10) |= 2; FL(0x14) = address; FL(0x10) |= 0x40;
-    const int r = wait();
-    FL(0x10) &= ~2u;
+    const uint32_t b = bank(address);
+    FL(0x10 + b) |= 2; FL(0x14 + b) = address; FL(0x10 + b) |= 0x40;
+    const int r = wait(b);
+    FL(0x10 + b) &= ~2u;
     return r;
 }
 // One 2 KiB page of part 1, from its data: erased, programmed and compared.
@@ -149,14 +153,15 @@ BANK2 int write(uint32_t offset, volatile uint8_t *data) {
     const uint32_t address = Base + offset;
     if (address < Base || address + Page > Limit) return -3;
     read(offset, data, Page);
+    const uint32_t b = bank(address);
     int r = erase(address);
-    FL(0x10) |= 1;
+    FL(0x10 + b) |= 1;
     for (uint32_t i = 0; i < Page && !r; i++) {
         if (data[i] == 0xFF) continue;
         *(volatile uint8_t *)(address + i) = data[i];
-        r = wait();
+        r = wait(b);
     }
-    FL(0x10) &= ~1u;
+    FL(0x10 + b) &= ~1u;
     for (uint32_t i = 0; i < Page && !r; i++) if (*(volatile uint8_t *)(address + i) != data[i]) r = -4;
     WDT_CMD = 0xAAAA;
     return r;
@@ -187,7 +192,8 @@ BANK2 int write(uint32_t offset, volatile uint8_t *data) {
     int r = 0;
     if (crc == plan.crc) { // Else the application as it is.
         FL(0x04) = 0x45670123; FL(0x04) = 0xCDEF89AB;
-        FL(0x0C) = 0x34;
+        FL(0x44) = 0x45670123; FL(0x44) = 0xCDEF89AB; // Bank 2 for part 1's last 4 KiB.
+        FL(0x0C) = 0x34; FL(0x4C) = 0x34;
         // The vector table's page erased first and written last: cut short, the bootloader finds no application
         // to start, where the old table would run into the new code.
         r = erase(Base);
@@ -198,7 +204,7 @@ BANK2 int write(uint32_t offset, volatile uint8_t *data) {
             if (crc32(crc32(0, page, Page), (const volatile uint8_t *)(Base + Page), plan.bytes - Page) != plan.crc) r = -5;
         }
         if (!r) r = write(0, page);
-        FL(0x10) |= 0x80; // Locked again.
+        FL(0x10) |= 0x80; FL(0x50) |= 0x80; // Locked again.
     }
     if (!r) start(); // The new part 1: its loader installs parts 2 and 3.
     REG32(0xE000ED0C) = (REG32(0xE000ED0C) & 0x700) | 0x05FA0004; // Part 1 broken: off; F1 and the power key, its USB disk.
