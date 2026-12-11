@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: OpenOSC itself (not specific to the ZT-702S)
+    url: https://github.com/bve/OpenOSC/issues/new/choose
+    about: Screens, menus, measurements, decoders, SCPI, the Wireless Module's firmware and web page. Issues here are for the ZT-702S's own hardware and port only.
   - name: Questions and help
     url: https://github.com/bve/OpenOSC/discussions
     about: Ask questions about installation and usage here.

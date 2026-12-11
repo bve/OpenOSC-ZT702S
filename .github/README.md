@@ -9,6 +9,14 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
 [Everything it can do](../boards/zt702s/README.md#what-it-has-and-what-it-has-not) · [Hardware](../boards/zt702s/HARDWARE.md) ·
 [Issues](https://github.com/bve/OpenOSC-ZT702S/issues)
 
+> [!IMPORTANT]
+> **Issues here only for what is specific to the ZT-702S / XE-702S:** its hardware and drivers, its multimeter chip,
+> the Wireless Module's wiring on this device, and this port's own changes. Bugs and wishes about **OpenOSC itself** -
+> screens, menus, measurements, decoders, SCPI, and the Wireless Module's firmware and web page - belong in
+> **[bve/OpenOSC](https://github.com/bve/OpenOSC/issues)**. This port takes over OpenOSC as it is with every release, so a
+> fix there reaches the ZT-702S too, and changes made here that help OpenOSC go back to it as pull requests. Not sure?
+> Check whether a ZT703S/ZT706S does the same, or open it here and it will be moved.
+
 | | |
 | --- | --- |
 | ![Scope: the generator's 1 kHz square](../boards/zt702s/images/scope.png) | ![Multimeter](../boards/zt702s/images/multimeter.png) |
