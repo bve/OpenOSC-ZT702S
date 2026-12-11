@@ -22,7 +22,7 @@ bool ApplicationController::offerUpdate() {
     static char notice[FF_MAX_LFN + 120];
     char name[FF_MAX_LFN + 1];
     if (!RecoveryRequest::update(name, sizeof name)) return false;
-    const bool unasked = webLoadAt_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
+    const bool unasked = webLoadAt_ && !webOwnLink_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
     webLoadAt_ = 0; // Before the battery check: else a later offer would still count as asked on the web page.
     if (updateBatteryLow()) return true;
     // The device installs it and restarts; an older build's file (no CRC block) goes the bootloader's way.
@@ -45,7 +45,7 @@ bool ApplicationController::offerUpdate() {
     static char notice[sizeof companion::uploadedName + 64];
     const char *name = companion::uploadedName;
     if (!*name || !RecoveryRequest::installSupported() || !fs_.mounted() || upload_.staged(name)) return false;
-    const bool unasked = webLoadAt_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
+    const bool unasked = webLoadAt_ && !webOwnLink_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
     webLoadAt_ = 0; // Before the battery check: else a later offer would still count as asked on the web page.
     if (updateBatteryLow()) return true;
     std::snprintf(notice, sizeof notice, "%s. Recovery installs it and restarts. Do not switch off.", name);

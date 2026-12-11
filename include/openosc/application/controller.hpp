@@ -671,6 +671,7 @@ private:
     uint32_t onlineAskedAt_ = 0, onlineStartedAt_ = 0;
     // Last seen loading the device's file for the module's web page: what arrives just after installs unasked.
     uint32_t webLoadAt_ = 0;
+    bool webOwnLink_ = false; // That file came from own links: the device asks all the same.
     bool onlineAsked_ = false; // The device's own check found the module's online update: offered here, not after the web page's.
     uint8_t updateShown_ = 0xFF; // What the Update page showed: redrawn when the module's answer changes it.
     ui::SettingsProperties::UpdateResult updateResult_ = ui::SettingsProperties::UpdateResult::None;

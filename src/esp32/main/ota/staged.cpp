@@ -6,6 +6,7 @@
 #include "miniz.h"
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <memory>
 
 namespace openosc::companion::ota {
@@ -57,6 +58,7 @@ bool inflate(const esp_partition_t *slot, const Staged &s, uint8_t *in) {
 }
 
 bool installStaged() {
+    if (*static_cast<const volatile char *>(StagedMarker) != 'O') return false; // Keeps the marker in this image.
     const auto *slot = companion();
     if (!slot || slot->erase_size != Block) return false;
     const size_t record = slot->size - Block;
@@ -69,5 +71,23 @@ bool installStaged() {
     // Done or unusable: Recovery's web page remains the way back.
     esp_partition_erase_range(slot, record, Block);
     return installed;
+}
+
+bool recoveryStages() {
+    const auto *partition = recovery();
+    constexpr size_t Marker = sizeof StagedMarker - 1;
+    Buffer<char> chunk(static_cast<char *>(std::malloc(Block + Marker)));
+    if (!partition || !chunk) return false;
+    // Each block after the last bytes of the one before, so that a marker across two blocks is found too.
+    for (size_t at = 0, kept = 0; at < partition->size; at += Block) {
+        const size_t take = std::min(Block, size_t(partition->size - at));
+        if (esp_partition_read(partition, at, chunk.get() + kept, take) != ESP_OK) return false;
+        const size_t length = kept + take;
+        if (std::search(chunk.get(), chunk.get() + length, StagedMarker, StagedMarker + Marker) != chunk.get() + length) return true;
+        kept = std::min(Marker, length);
+        std::memmove(chunk.get(), chunk.get() + length - kept, kept);
+        Watchdog::feed();
+    }
+    return false;
 }
 }

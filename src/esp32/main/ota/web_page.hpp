@@ -1,5 +1,6 @@
 #pragma once
 #include "boot.hpp"
+#include "staged.hpp"
 #include "esp_http_server.h"
 #include "esp_ota_ops.h"
 #include <cstdio>
@@ -111,9 +112,11 @@ inline esp_err_t updateControls(httpd_req_t *req, bool canUpdateRecovery) {
     const auto version = [](const esp_partition_t *partition, esp_app_desc_t &desc) {
         return partition && esp_ota_get_partition_description(partition, &desc) == ESP_OK ? desc.version : "none";
     };
-    char installed[128];
-    std::snprintf(installed, sizeof installed, "<p class=\"hint\">Installed: application %s, Recovery %s</p>",
-                  version(companion(), app), version(recovery(), rec));
+    char installed[256];
+    std::snprintf(installed, sizeof installed, "<p class=\"hint\">Installed: application %s, Recovery %s%s</p>",
+                  version(companion(), app), version(recovery(), rec),
+                  recoveryStages() ? "" : ". Module updates from the device or online need a newer Recovery: install the "
+                                          "release's ...-Recovery.bin under Module Recovery below.");
     // The panel closes after the progress and status line at the start of UpdateScript.
     if (httpd_resp_sendstr_chunk(req, "<div class=\"panel\">") != ESP_OK || httpd_resp_sendstr_chunk(req, installed) != ESP_OK ||
         httpd_resp_sendstr_chunk(req, AppForm) != ESP_OK ||

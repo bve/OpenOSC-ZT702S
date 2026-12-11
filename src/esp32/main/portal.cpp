@@ -75,7 +75,7 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
         "<tr><td>Installed</td><td id=\"v-mod\">-</td></tr><tr><td>Online</td><td id=\"o-mod\">-</td></tr></table>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
         "<div class=\"row\"><p class=\"hint\">The device goes first: it downloads its update, installs it "
-        "and restarts. Then the module (about 2 minutes).</p></div>"
+        "and restarts (from own links only once confirmed on the device). Then the module (about 2 minutes).</p></div>"
         // Each button posts without leaving the page. The table: what is installed, and online only what is newer.
         "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status');"
         "const cell=(id,text,isNew)=>{const c=q(id);c.textContent=text;c.className=isNew?'new':'';};"
@@ -397,6 +397,9 @@ esp_err_t Portal::onlineSettings(httpd_req_t *req) {
         (!field(form.get(), "firmware", links.firmware, sizeof links.firmware) ||
          !field(form.get(), "module", links.module, sizeof links.module)))
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Links too long");
+    for (const char *link : {links.firmware, links.module})
+        if (links.channel == online::Channel::Custom && *link && std::strncmp(link, "https://", 8))
+            return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Links must start with https://");
     if (!online::save(links)) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Not saved");
     if (action && !update_.request(module_update::Request(action))) {
         httpd_resp_set_status(req, "409 Conflict");

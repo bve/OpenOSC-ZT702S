@@ -264,6 +264,7 @@ void ModuleUpdate::checkOnline() {
 }
 
 void ModuleUpdate::install() {
+    if (!ota::recoveryStages()) { state_ = State::Failed; return; } // Its web page says to install the newer Recovery.
     const auto *slot = ota::companion();
     esp_partition_pos_t position{slot ? slot->address : 0, slot ? slot->size : 0};
     esp_image_metadata_t running{};

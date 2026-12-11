@@ -428,6 +428,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     // Loaded for the web page: followed here, and installed without a second question (the click there was it).
     if (onlineJob_ == OnlineJob::Idle && update.state == State::Fetching) {
         webLoadAt_ = now | 1;
+        webOwnLink_ = update.channel == companion::module_update::Channel::Custom;
         if (now - moduleNoticeAt_ >= 1000) {
             moduleNoticeAt_ = now;
             i18n::format<TextId::MsgUpdateLoading>(text, sizeof text, i18n::Integer(update.percent));

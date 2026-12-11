@@ -80,8 +80,10 @@ jobs:
           for CHIP in C3 S3; do
             python src/esp32/pack_module.py "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP.bin" \
               -o "out/OpenOSC-Wireless-ESP32-$CHIP.OSM"
+            # Its Recovery, installed once by hand on the module's page: one from before cannot install the .OSM.
+            cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP-Recovery.bin" "out/OpenOSC-Wireless-ESP32-$CHIP-Recovery.bin"
           done
-          (cd out && sha256sum *.ZTK *.OSM) | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd out && sha256sum *.ZTK *.OSM *.bin) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish
         if: steps.find.outputs.build == 'true'
@@ -107,7 +109,7 @@ jobs:
           git tag -f dev-702s HEAD
           git push -f origin refs/tags/dev-702s
           gh release upload dev-702s "$FILE"
-          gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM
+          gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM out/OpenOSC-Wireless-ESP32-*-Recovery.bin
           gh release edit dev-702s --notes-file notes.md
           echo "Published $VER." | tee -a "$GITHUB_STEP_SUMMARY"
 

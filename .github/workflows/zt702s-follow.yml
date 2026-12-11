@@ -127,8 +127,10 @@ jobs:
           for CHIP in C3 S3; do
             python src/esp32/pack_module.py "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP.bin" \
               -o "out/OpenOSC-Wireless-ESP32-$CHIP.OSM"
+            # Its Recovery, installed once by hand on the module's page: one from before cannot install the .OSM.
+            cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP-Recovery.bin" "out/OpenOSC-Wireless-ESP32-$CHIP-Recovery.bin"
           done
-          (cd out && sha256sum *.ZTK *.OSM > SHA256SUMS && cat SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
+          (cd out && sha256sum *.ZTK *.OSM *.bin > SHA256SUMS && cat SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v7
         if: steps.find.outputs.new == 'true'

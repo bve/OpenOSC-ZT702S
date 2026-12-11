@@ -28,7 +28,7 @@ bool preset(Channel channel, uint16_t model, const char *file, char (&url)[UrlBy
 bool chosen(const Links &links, const char *own, uint16_t model, const char *file, char (&url)[UrlBytes]) {
     if (links.channel != Channel::Custom) return preset(links.channel, model, file, url);
     std::snprintf(url, sizeof url, "%s", own);
-    return !std::strncmp(url, "https://", 8) || !std::strncmp(url, "http://", 7);
+    return !std::strncmp(url, "https://", 8); // Not plain http: what the device installs must not be changed on the way.
 }
 }
 
