@@ -63,8 +63,9 @@ SECTIONS
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
     /* The link's wire polling, inlined into the controller in most builds: ahead of .part2's companion pattern. */
     *(.text._ZN7openosc9companion4Link8pollWire*)
-    /* The Wireless Module menu's drawing, its keyboard inlined: out of .part1, which GitHub's toolchain fills. */
-    *(.text._ZN7openosc12_GLOBAL__N_1L4showERNS_15ApplicationViewERNS0_13CompanionRows*)
+    /* The Wireless Module menu, its drawing with the keyboard inlined: out of .part1, which GitHub's toolchain fills
+       (GCC 12 names the drawing _GLOBAL__N_14show, GCC 15 _GLOBAL__N_1L4show). */
+    *(.text._ZN7openosc12_GLOBAL__N_1*showERNS_15ApplicationViewERNS0_13CompanionRows*)
     /* Ahead of .part2, whose ui pattern would take it first. */
     *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
     /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */
@@ -83,6 +84,8 @@ SECTIONS
     */fonts/*.o(.text* .rodata*)
     *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding*)
     *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)
+    /* The Wireless Module menu's rows (its drawing is in .part3). */
+    *(.text._ZN7openosc12_GLOBAL__N_113CompanionRows* .text._ZNK7openosc12_GLOBAL__N_113CompanionRows*)
     /* Writes part 1 (src/self_install.cpp): runs while bank 1 is erased. */
     *(.selfinstall)
     . = ALIGN(4);
