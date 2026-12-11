@@ -74,7 +74,7 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
         "<tr><th colspan=\"2\">Wireless Module<button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update</button></th></tr>"
         "<tr><td>Installed</td><td id=\"v-mod\">-</td></tr><tr><td>Online</td><td id=\"o-mod\">-</td></tr></table>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
-        "<div class=\"row\"><p class=\"hint\">The device goes first: it loads its file, then asks on its screen to install it "
+        "<div class=\"row\"><p class=\"hint\">The device goes first: it loads its file, installs it "
         "and restarts. Then the module (about 2 minutes).</p></div>"
         // Each button posts without leaving the page. The table: what is installed, and online only what is newer.
         "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status');"

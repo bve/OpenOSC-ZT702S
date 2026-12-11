@@ -26,7 +26,7 @@ bool ApplicationController::offerUpdate() {
     const bool unasked = webLoadAt_ && Board::milliseconds() - webLoadAt_ < 10000 && panel_ != Panel::Confirmation;
     webLoadAt_ = 0;
     // The device installs it and restarts; an older build's file (no CRC block) goes the bootloader's way.
-    std::snprintf(notice, sizeof notice, "%s. It installs and the device restarts (else press F2 on the bootloader's screen). Do not switch off.", name);
+    std::snprintf(notice, sizeof notice, "%s. It installs and the device restarts. Do not switch off. Should the bootloader's screen stay, press F2.", name);
     std::snprintf(recoveryInstall_, sizeof recoveryInstall_, "%s", name); // Set: post() installs the newest .ZTK.
     confirmAction_ = ShutdownAction::Recovery;
     if (unasked) { requestShutdown(Board::milliseconds()); return true; } // Asked on the module's web page.
