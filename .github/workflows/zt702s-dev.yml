@@ -54,7 +54,10 @@ jobs:
             echo "build=false" >> "$GITHUB_OUTPUT"; echo "move=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           DATE=$(date -u +%Y%m%d)
-          N=$(gh release view dev-702s --json assets --jq "[.assets[].name | select(contains(\"-dev.$DATE.\"))] | length")
+          # The notes' table keeps every build (the files only the newest five): the next number follows the highest.
+          N=$(gh release view dev-702s --json body,assets --jq '.body, .assets[].name' | grep -oE "dev\.$DATE\.[0-9]+" \
+            | cut -d. -f3 | sort -n | tail -1)
+          N=${N:-0}
           echo "dev=dev.$DATE.$((N + 1))" >> "$GITHUB_OUTPUT"
           echo "build=true" >> "$GITHUB_OUTPUT"; echo "move=true" >> "$GITHUB_OUTPUT"
 
@@ -111,9 +114,9 @@ jobs:
             { echo "Dry run, nothing published. The notes would get:"; echo; echo "$ROW"; } | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          gh release upload dev-702s "$FILE" # First: a number given twice stops here, before the tag moves.
           git tag -f dev-702s HEAD
           git push -f origin refs/tags/dev-702s
-          gh release upload dev-702s "$FILE"
           gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM out/OpenOSC-Wireless-ESP32-*-Recovery.bin
           gh release edit dev-702s --notes-file notes.md
           # Only the newest five numbered builds stay as files; the table keeps every one with its SHA-256.
