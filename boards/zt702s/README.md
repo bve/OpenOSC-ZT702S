@@ -48,9 +48,11 @@ update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On i
 | ![Settings > Device > Update: channel and versions](images/update-settings.png) | ![INSTALL UPDATE? after the download or upload](images/update-install.png) |
 | ![WIRELESS MODULE UPDATE? after the device's update](images/update-module.png) | ![The module's web page: Update](images/update-web.png) |
 
-- **Online:** Settings > Device > **Update** > **Check for updates**. When a newer version is found, choose **Download**:
+- **Online:** Settings > Device > **Update** > **Check for updates**. When another version is found, choose **Download**:
   the meter loads it, asks **INSTALL UPDATE?** and installs it. After the restart it offers the Wireless Module's update
-  of the same version (about 2 minutes, the module restarts). **Update channel** picks where it looks:
+  of the same version (about 2 minutes, the module restarts). The page always shows the version online; an older one
+  (after a change of channel, or to go back) is offered too, and the meter says it is older first. Changing the channel
+  checks it at once. **Update channel** picks where it looks:
   - **Release**: the latest `-702s` release. GitHub counts only a release marked Latest, not a pre-release: until a
     `-702s` release with the update files is the latest, use Dev build.
   - **Dev build**: the newest build of [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s).

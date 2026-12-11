@@ -111,6 +111,9 @@ jobs:
           gh release upload dev-702s "$FILE"
           gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM out/OpenOSC-Wireless-ESP32-*-Recovery.bin
           gh release edit dev-702s --notes-file notes.md
+          # Only the newest five numbered builds stay as files; the table keeps every one with its SHA-256.
+          gh release view dev-702s --json assets --jq '.assets[].name' | grep '^OpenOSC-Firmware-ZT702S-v.*-dev\..*\.ZTK$' \
+            | sort -t. -k4,4n -k5,5n | head -n -5 | while read -r old; do gh release delete-asset dev-702s "$old" -y; done
           echo "Published $VER." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Move the tag
