@@ -60,8 +60,6 @@ SECTIONS
     *(.text._ZN7openosc12SettingPaths* .text._ZN7openosc8MenuRows*)
     *(.text._ZN7openosc11calibration* .text._ZNK7openosc11calibration*)
     *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore*)
-    *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
-    *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
     /* Ahead of .part2, whose ui pattern would take it first. */
     *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
@@ -75,6 +73,9 @@ SECTIONS
     _part2_start = .;
     /* A logged reading's recorder: out of .part3, which the controller fills. */
     *(.text._ZN7openosc18DmmSessionRecorder* .text._ZNK7openosc18DmmSessionRecorder*)
+    /* Screenshots, CSV and the file list: out of .part3 too. */
+    *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
+    *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)
     */fonts/*.o(.text* .rodata*)
     *(.text._ZN7openosc2ui* .text._ZNK7openosc2ui* .text._ZN7openosc8decoding* .text._ZNK7openosc8decoding*)
     *(.text._ZN7openosc9companion* .text._ZNK7openosc9companion*)

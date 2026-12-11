@@ -53,12 +53,12 @@ private:
         b = uint8_t(((b & 0xCC) >> 2) | ((b & 0x33) << 2));
         return uint8_t(((b & 0xAA) >> 1) | ((b & 0x55) << 1));
     }
-    static uint64_t load(const uint8_t *b) {
+    [[gnu::noinline]] static uint64_t load(const uint8_t *b) {
         uint64_t v = 0;
         for (unsigned i = 0; i < 8; ++i) v = (v << 8) | reverse(b[i]);
         return v;
     }
-    static uint64_t permute(uint64_t value, unsigned width, const uint8_t *positions, unsigned count) {
+    [[gnu::noinline]] static uint64_t permute(uint64_t value, unsigned width, const uint8_t *positions, unsigned count) {
         uint64_t out = 0;
         for (unsigned i = 0; i < count; ++i) out = (out << 1) | ((value >> (width - positions[i])) & 1);
         return out;
