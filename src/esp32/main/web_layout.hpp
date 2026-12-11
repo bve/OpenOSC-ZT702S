@@ -80,6 +80,7 @@ button:disabled{opacity:.5;cursor:wait}
 .versions th{font-weight:650;padding-top:.5rem}.versions tr:first-child th{padding-top:0}
 .versions td:first-child{color:var(--muted);padding-left:.8rem}.versions td{font-variant-numeric:tabular-nums}
 .versions .new{color:var(--accent);font-weight:650}
+.versions td+td{white-space:normal;overflow-wrap:anywhere}
 .versions th button{float:right;margin-left:1rem;padding:.2rem .8rem;font-size:.8rem}
 .row>.hint:only-child{grid-column:1 / -1}
 .panel>.hint:first-child{padding:.7rem .9rem 0}

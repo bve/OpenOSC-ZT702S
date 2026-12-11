@@ -43,6 +43,11 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 **Update over Wi-Fi** (with the [Wireless Module](#wireless-module)), no cable or computer needed. The meter installs the
 update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On its battery under 20 % no update starts.
 
+| | |
+| --- | --- |
+| ![Settings > Device > Update: channel and versions](images/update-settings.png) | ![INSTALL UPDATE? after the download or upload](images/update-install.png) |
+| ![WIRELESS MODULE UPDATE? after the device's update](images/update-module.png) | ![The module's web page: Update](images/update-web.png) |
+
 - **Online:** Settings > Device > **Update** > **Check for updates**. When a newer version is found, choose **Download**:
   the meter loads it, asks **INSTALL UPDATE?** and installs it. After the restart it offers the Wireless Module's update
   of the same version (about 2 minutes, the module restarts). **Update channel** picks where it looks:
