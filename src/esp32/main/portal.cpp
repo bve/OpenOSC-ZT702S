@@ -74,13 +74,13 @@ bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
         "<tr><th colspan=\"2\">Wireless Module<button name=\"action\" value=\"1\" class=\"quiet\" id=\"online-module\" disabled>Update</button></th></tr>"
         "<tr><td>Installed</td><td id=\"v-mod\">-</td></tr><tr><td>Online</td><td id=\"o-mod\">-</td></tr></table>"
         "<button name=\"action\" value=\"2\">Check for updates</button></div>"
-        "<div class=\"row\"><p class=\"hint\">The device goes first: it loads its file, installs it "
+        "<div class=\"row\"><p class=\"hint\">The device goes first: it downloads its update, installs it "
         "and restarts. Then the module (about 2 minutes).</p></div>"
         // Each button posts without leaving the page. The table: what is installed, and online only what is newer.
         "</form><script>(()=>{const q=x=>document.querySelector(x),f=q('#online-form'),s=q('#online-status');"
         "const cell=(id,text,isNew)=>{const c=q(id);c.textContent=text;c.className=isNew?'new':'';};"
         "async function poll(){try{const t=(await (await fetch('/online',{cache:'no-store'})).text()).split(','),st=+t[0],p=t[1],on=t[3]=='1',v=t[4],dn=t[7]=='1',mn=st==3&&on;"
-        "s.textContent=st==1||st==7?'Checking...':st==4?'Installing the module '+p+' %%':st==6?'Loading the device file '+p+' %%':st==5?'Check failed.'"
+        "s.textContent=st==1||st==7?'Checking...':st==4?'Updating the module '+p+' %%':st==6?'Downloading the device update '+p+' %%':st==5?'Check failed.'"
         ":!on?'Not checked yet.':dn||mn?'Update available.':'Up to date.';"
         "q('#n-dev').textContent=+t[2]?'Device ZT-'+t[2]+'S':'Device';cell('#v-dev',t[6]||'not reported');cell('#v-mod',t[5]);"
         "cell('#o-dev',!on?'-':dn?v+' (new)':'Up to date',dn);cell('#o-mod',!on?'-':mn?v+' (new)':'Up to date',mn);"
@@ -402,7 +402,7 @@ esp_err_t Portal::onlineSettings(httpd_req_t *req) {
         httpd_resp_set_status(req, "409 Conflict");
         return httpd_resp_sendstr(req, "Another update step is under way, or no module update was found.");
     }
-    return web::accepted(req, action ? "Started. The status line on the update panel follows it." : "Saved.", "firmware");
+    return web::accepted(req, action ? "Started. The status line on the update panel follows it." : "Saved.", "update");
 }
 
 esp_err_t Portal::onlineStatus(httpd_req_t *req) {
