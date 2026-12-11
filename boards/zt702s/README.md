@@ -152,13 +152,6 @@ Seven things that OpenOSC does not have (yet):
   programs that open the serial port (the OpenOSC Panel, terminals, Python) see no difference. The OpenOSC Panel's frame
   rate stays about the same: it fetches 2 KB a frame, and OpenOSC holds each record until the Panel has read it.
   Code: `drivers/usbcdc.c`.
-- **A keyboard for the Wi-Fi password.** Wireless Module > Find Wi-Fi networks > a network opens a keyboard of three rows
-  and a row of actions, instead of stepping one row through all 95 characters. The arrows move the frame, MENU types the
-  key, F1 shifts, F2 switches to the symbols, F3 deletes, F4 goes back; Connect joins. The field shows the last character
-  typed and hides the others. Proposed to OpenOSC. Code: `src/ui/editors/text_keyboard.cpp`, `ApplicationView::keyboard`.
-
-  ![The Wi-Fi password keyboard](images/keyboard.png)
-
 
 ## What it has and what it has not
 
@@ -191,8 +184,8 @@ Seven things that OpenOSC does not have (yet):
     [0.1.17](https://github.com/fletto2/zoyi_gui/releases) on.
   - [OpenOSC Panel](https://github.com/Fyfar/openosc-panel), in the browser over Web Serial (Chrome or Edge), from its
     release [0.40.0](https://github.com/Fyfar/openosc-panel/releases) on: [open it](https://fyfar.github.io/openosc-panel/).
-  What the ZT-702S does not have stays visible in the panel, greyed out with the reason in its tooltip (one layout for
-  every model).
+  What the ZT-702S does not have stays visible in both, greyed out with the reason in its tooltip (one layout for
+  every model; zoyi_gui from its release 0.1.19 on).
 - **USB:** a serial port with OpenOSC's SCPI commands, or the drive with the recorded files.
   A mode change (`SYST:MODE` or the MODE key) keeps the serial session: the port does not reconnect as on the ZT703S,
   `*IDN?` names the new profile, and a reply under way is sent to the end.

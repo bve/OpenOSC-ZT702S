@@ -167,15 +167,17 @@ void Link::launch(Command command, const uint8_t *data, unsigned size, uint32_t 
     retry_.start(kind, speedIndex(uart_.baud()), now,
                  command == Command::Hello ? HelloTimeoutMs : command == Command::Link ? LinkTimeoutMs : TimeoutMs, ceiling_);
     // The caller already has a bus window. Start DMA before the next capture or display flush.
-    sentAt_ = now;
-    transferActive_ = transmit(true);
+    transferActive_ = transmit(true, now);
 }
-// Nothing sent for SpeedRevertMs (a stalled loop): the module went back to Baud by itself (protocol.hpp),
-// so the next frame goes there and Link asks for the same ceiling again; nothing counts as missed.
-void Link::revertAfterSilence(uint32_t now) {
-    if (uart_.baud() == Baud || uint32_t(now - sentAt_) < SpeedRevertMs + Retry::RevertMarginMs) return;
-    uart_.speed(Baud);
-    if (pending_ != Command::Link) speed_ = Speed::Untried;
+// Allow the last transaction and the module's silence timeout to elapse before negotiating again.
+bool Link::revertAfterSilence(uint32_t now) {
+    // A long request already waiting to verify its reply has its own fallback and deadline.
+    if ((pending_ != Command{} && retry_.verifying()) || !peerMayBeFast_ ||
+        uint32_t(now - sentAt_) < SpeedRevertMs + Retry::RevertMarginMs || !uart_.speed(Baud))
+        return false;
+    peerMayBeFast_ = false;
+    speed_ = Speed::Untried;
+    return true;
 }
 const char *Link::notice() const { return notice_ == TextId::Count ? nullptr : tr(notice_); }
 void Link::finish(InstrumentUsb &usb, State next, TextId notice) {
@@ -183,6 +185,7 @@ void Link::finish(InstrumentUsb &usb, State next, TextId notice) {
     speed_ = Speed::Untried;
     ceiling_ = PreferredSpeed;
     best_ = 0;
+    peerMayBeFast_ = false;
     releaseFileStorage();
     fileReply_ = {};
     if (session_ && !reject_) usb.releaseCompanionSerial();
@@ -411,7 +414,7 @@ void Link::serviceStream(uint32_t now, InstrumentUsb &usb, scpi::Engine &engine)
 
 // One transaction: the request (unless only its reply is still owed) and the FetchReply grant after
 // it, the reply sampled right after them. EnterSwd alone: the module hands the lines over at once.
-bool Link::transmit(bool withRequest) {
+bool Link::transmit(bool withRequest, uint32_t now) {
     if (!uart_.begin()) return false;
     const bool grant = pending_ != Command::EnterSwd;
     uint8_t *area = uart_.area(Uart::capacity());
@@ -427,13 +430,17 @@ bool Link::transmit(bool withRequest) {
     // The encoded bytes go to the end of the scratch, where send() expects them.
     std::memmove(uart_.area(bytes), area, bytes);
     ++statistics_.transactions;
-    return uart_.send(bytes, grant);
+    if (!uart_.send(bytes, grant)) return false;
+    sentAt_ = now;
+    peerMayBeFast_ |= uart_.baud() != Baud || (pending_ == Command::Link && ceiling_);
+    return true;
 }
 
 void Link::serviceTransfer(uint32_t now, InstrumentUsb &usb) {
+    Frame reply;
+    auto result = Uart::Result::Idle;
     if (transferActive_) {
-        Frame reply;
-        const auto result = uart_.poll(reply);
+        result = uart_.poll(reply);
         if (result == Uart::Result::Busy) return;
         transferActive_ = false;
         if (result == Uart::Result::Fault || result == Uart::Result::PinConflict) {
@@ -442,7 +449,6 @@ void Link::serviceTransfer(uint32_t now, InstrumentUsb &usb) {
                 finish(usb, State::Unavailable, TextId::MsgCompanionDmaError);
                 return;
             }
-            missed(now); // Keep the sequence and payload until the receiver acknowledges them.
         }
         if (result == Uart::Result::Interrupted) ++statistics_.interrupted; // The same transaction again.
         if (result == Uart::Result::Done) {
@@ -451,25 +457,34 @@ void Link::serviceTransfer(uint32_t now, InstrumentUsb &usb) {
                 deadline_ = now + 5000;
                 return;
             }
-            if (reply.size == 1 && reply.sequence == sequence_ && reply.command == Command::FetchReply &&
-                reply.data[0] == uint8_t(Result::Invalid)) {
-                notHeld(now);
-                return;
-            }
             if (reply.size && reply.sequence == sequence_ && reply.command == pending_) {
-                if (pending_ != Command::Link && retry_.alternate()) settleSpeed();
+                if (pending_ != Command::Link && !revertAfterSilence(now) && retry_.alternate()) settleSpeed();
                 accept(reply, now, usb);
                 return;
             }
-            ++statistics_.missed;
-            missed(now);
         }
+    }
+    if (revertAfterSilence(now)) {
+        if (pending_ == Command::Link) {
+            // A cached Link acknowledgement will not switch the module again. Use a new sequence.
+            pending_ = {};
+            return;
+        }
+        retry_.revert(now);
+    } else if (result == Uart::Result::Done) {
+        if (reply.size == 1 && reply.sequence == sequence_ && reply.command == Command::FetchReply &&
+            reply.data[0] == uint8_t(Result::Invalid)) {
+            notHeld(now);
+            return;
+        }
+        ++statistics_.missed;
+        missed(now);
+    } else if (result == Uart::Result::Fault) {
+        missed(now); // Keep the sequence and payload until the receiver acknowledges them.
     }
     if (retry_.expired(now)) { expire(now, usb); return; }
     if (!retry_.due(now)) return;
-    revertAfterSilence(now);
-    sentAt_ = now;
-    transferActive_ = transmit(retry_.full());
+    transferActive_ = transmit(retry_.full(), now);
 }
 // The reply came at Baud: Link one step lower, or at the same speed again when it ends a verification
 // (the module lagged; its "not held" answers were stale).
@@ -485,6 +500,7 @@ void Link::settleSpeed() {
 // speed is asked for at Baud once the module has returned there, its output kept meanwhile.
 void Link::notHeld(uint32_t now) {
     ++statistics_.notHeld;
+    speedStableSince_ = now;
     switch (retry_.notHeld(now)) {
     case Retry::Refusal::Park: park(); return;
     case Retry::Refusal::Verify: ++statistics_.verified; break;
@@ -495,7 +511,8 @@ void Link::notHeld(uint32_t now) {
 // Link from the speed the module answered at, one step below it (or below the one in doubt).
 void Link::park() {
     const unsigned at = speedIndex(uart_.baud());
-    ceiling_ = uint8_t(at ? at - 1 : retry_.alternate() ? retry_.alternate() - 1 : 0);
+    const unsigned failedAt = at ? at : retry_.alternate();
+    if (failedAt) ceiling_ = uint8_t(failedAt - 1);
     speed_ = ceiling_ || at ? Speed::Untried : Speed::Refused;
     parked_ = true;
     parkedAt_ = 0;
@@ -506,7 +523,7 @@ void Link::park() {
 
 void Link::missed(uint32_t now) {
     const bool doubted = retry_.alternate();
-    missedAt_ = now;
+    speedStableSince_ = now;
     retry_.missed(now);
     if (!doubted && retry_.alternate()) ++statistics_.fallbacks;
     if (retry_.full()) ++statistics_.resent;
@@ -626,8 +643,9 @@ void Link::pollWire(uint32_t now, bool busWindow, InstrumentUsb &usb, scpi::Engi
             const uint8_t request[] = {LinkVersion, ceiling_};
             launch(Command::Link, request, sizeof request, now);
         }
-    } else if (ceiling_ < best_ && speed_ != Speed::Untried && uint32_t(now - missedAt_) >= SpeedBackMs) {
-        ++ceiling_; // The load that cost a speed has passed: the next Link asks for one more.
+    } else if (ceiling_ < best_ && uint32_t(now - speedStableSince_) >= SpeedBackMs) {
+        ++ceiling_;
+        speedStableSince_ = now; // A refused promotion also waits before another attempt.
         speed_ = Speed::Untried;
     } else if (queuedCommand_) {
         launch(queued_.command, queued_.data, queued_.size, now); queuedCommand_ = false;
