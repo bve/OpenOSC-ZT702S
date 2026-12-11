@@ -33,7 +33,8 @@ enum class SettingsAction : uint8_t {
     EquivalentTime, // Settings > Device > Performance > Equivalent time, where the board folds records: Off or Auto.
     BatteryLog, // ZT702S, Settings > Device > Power > Battery log: on until the next start (BatteryMonitor::logging).
     UpdateChannel, UpdateCheck, // Settings > Device > Update: the online links (release, dev or own) and their check;
-    UpdateDevice, UpdateModule, UpdateOnline // the versions installed and found online.
+    UpdateDevice, UpdateModule, UpdateOnline, // the versions installed and found online;
+    UpdateDeviceLink, UpdateModuleLink // the own links, typed on the keyboard.
 };
 struct SettingsEntry {
     TextId name;
