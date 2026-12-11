@@ -63,6 +63,8 @@ SECTIONS
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
     /* The link's wire polling, inlined into the controller in most builds: ahead of .part2's companion pattern. */
     *(.text._ZN7openosc9companion4Link8pollWire*)
+    /* The Wireless Module menu's drawing, its keyboard inlined: out of .part1, which GitHub's toolchain fills. */
+    *(.text._ZN7openosc12_GLOBAL__N_1L4showERNS_15ApplicationViewERNS0_13CompanionRows*)
     /* Ahead of .part2, whose ui pattern would take it first. */
     *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
     /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */
