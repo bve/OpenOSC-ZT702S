@@ -21,8 +21,11 @@ public:
     // A wake takes the stroke of every key held, except that REL/Power still counts towards its
     // hold (power off from a dark screen); its short release gives nothing.
     void wake(uint32_t keys,uint32_t now) { reset(keys,now); gestures_.holdOnly(Keypad::Relative,now); }
+    // REL's tap window (PowerHold::commitMs of the hold setting), from the foreground; reset() keeps it.
+    void powerCommit(uint32_t ms) { commit_.store(ms,std::memory_order_relaxed); }
     void sample(uint32_t keys,uint32_t now) {
         if (keys_.exchange(keys,std::memory_order_relaxed)!=keys) activity_.store(true,std::memory_order_release);
+        gestures_.powerCommit(commit_.load(std::memory_order_relaxed));
         const auto events=gestures_.poll(keys,now);
         uint32_t held=0;
         const bool holding=gestures_.holding(Keypad::Relative,now,held);
@@ -53,7 +56,7 @@ public:
 private:
     KeyGestures gestures_;
     TimedKeyEvents queue_[Capacity];
-    std::atomic<uint32_t> written_{0},read_{0},keys_{0},dropped_{0},holdMs_{0};
+    std::atomic<uint32_t> written_{0},read_{0},keys_{0},dropped_{0},holdMs_{0},commit_{KeyGestures::PowerCommitMs};
     std::atomic<bool> activity_{false},holding_{false};
 };
 } // namespace openosc

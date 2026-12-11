@@ -121,15 +121,15 @@ bool PreferencesJson::parse(const char *input, size_t bytes, Preferences &output
         if (!root["hold_ms"].is<unsigned>()) return false;
         const unsigned ms = root["hold_ms"].as<unsigned>();
         unsigned index = 0;
-        while (index < 3 && Preferences::HoldTimes[index] != ms) ++index;
-        if (index == 3) return false;
+        while (index < Preferences::HoldTimeCount && Preferences::HoldTimes[index] != ms) ++index;
+        if (index == Preferences::HoldTimeCount) return false;
         candidate.holdTime = index;
     }
     if (indicators.containsKey("battery")) {
         const char *name = indicators["battery"].is<const char *>() ? indicators["battery"].as<const char *>() : "";
         unsigned index = 0;
         while (index < 3 && std::strcmp(name, batteryDisplays[index])) ++index;
-        if (index == 3) return false;
+        if (index == Preferences::HoldTimeCount) return false;
         candidate.batteryDisplay = index;
     }
     { // power: the battery display trim (GitHub #107); absent in older files: none.

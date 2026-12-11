@@ -31,6 +31,7 @@ void InputService::wake() {
     input.wake(sampled(Board::milliseconds()),Board::milliseconds());
 }
 bool InputService::powerHold(uint32_t &elapsed) { return input.powerHold(elapsed); }
+void InputService::powerCommit(uint32_t ms) { input.powerCommit(ms); }
 bool InputService::inject(uint32_t key, uint32_t ms) {
     CriticalSection guard;
     if (injecting()) return false;

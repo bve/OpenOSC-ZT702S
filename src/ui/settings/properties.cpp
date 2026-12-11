@@ -94,7 +94,7 @@ unsigned SettingsProperties::options(unsigned row) const {
     case Action::PanDirection: case Action::MenuLeftKey: case Action::KeepScopeZoom: case Action::InvertScaleKeys: case Action::GeneratorReference:
     case Action::AutoOffset: return 2;
     case Action::MenuContrast: return MenuContrastCount;
-    case Action::HoldTime: return 3;
+    case Action::HoldTime: return Preferences::HoldTimeCount;
     case Action::BatteryDisplay: return 3;
     case Action::RunProfile: return RunModeCount;
     case Action::BufferSize: return scope::RecordBudget::StepCount;
@@ -163,7 +163,7 @@ void SettingsProperties::optionName(unsigned row, unsigned index, char *output, 
     case Action::ClockIndicator: case Action::SwapChannels: case Action::MeterRememberFunction:
     case Action::KeepScopeZoom: case Action::InvertScaleKeys: case Action::GeneratorReference: case Action::TooltipUsage: case Action::TooltipUnavailable: case Action::TooltipProgress:
     case Action::TooltipDone: case Action::TooltipAdvisory: text(index ? TextId::On : TextId::Off); break;
-    case Action::HoldTime: { static constexpr const char *holds[] = {"1 s", "1.5 s", "2 s"}; std::snprintf(output, capacity, "%s", holds[index % 3]); break; }
+    case Action::HoldTime: { static constexpr const char *holds[] = {"0.5 s", "0.75 s", "1 s", "1.5 s", "2 s"}; static_assert(sizeof holds / sizeof *holds == Preferences::HoldTimeCount); std::snprintf(output, capacity, "%s", holds[index % Preferences::HoldTimeCount]); break; }
     case Action::RunProfile: {
         const auto &mode = RunModes[index % RunModeCount];
         i18n::format<TextId::RunProfileOption>(output, capacity, i18n::Integer(long(mode.coreHz / 1000000UL)),

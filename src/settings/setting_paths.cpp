@@ -98,7 +98,7 @@ constexpr Setting Settings[] = {
     {"power.wake", Kind::Name, 0, "\"off\"", nullptr, [](P &t, const P &f) { t.idle.wake = f.idle.wake; },
      [](P &v, unsigned i) { return indexed(v.idle.wake, i, IdleSettings::WakeCount); }},
     {"hold_ms", Kind::Number, 0, nullptr, nullptr, [](P &t, const P &f) { t.holdTime = f.holdTime; },
-     [](P &v, unsigned i) { return indexed(v.holdTime, i, 3); }},
+     [](P &v, unsigned i) { return indexed(v.holdTime, i, Preferences::HoldTimeCount); }},
     {"generator.startup_output", Kind::Name, 0, nullptr, nullptr, [](P &t, const P &f) { t.generatorStartup = f.generatorStartup; },
      [](P &v, unsigned i) { return indexed(v.generatorStartup, i, 2); }},
     {"generator.reference_output", Kind::Bool, 0, "true", nullptr, [](P &t, const P &f) { t.generatorReference = f.generatorReference; }, nullptr},

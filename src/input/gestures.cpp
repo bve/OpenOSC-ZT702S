@@ -44,7 +44,7 @@ KeyEvents KeyGestures::poll(uint32_t keys, uint32_t now) {
                 if (b.armed && !b.emitted) {
                     const uint32_t held = b.changedAt - b.pressedAt; // To the raw release edge.
                     if (held >= holdMs) events.longPress |= bit;
-                    else if (!b.shortless && !(bit == Keypad::Relative && held >= PowerCommitMs)) events.shortPress |= bit;
+                    else if (!b.shortless && !(bit == Keypad::Relative && held >= powerCommitMs_)) events.shortPress |= bit;
                 }
                 b.armed = true; b.shortless = false;
             }

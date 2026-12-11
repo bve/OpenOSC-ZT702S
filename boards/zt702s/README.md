@@ -57,7 +57,7 @@ factory settings or the calibration; `startup/loader.c` checks every address it 
 | **MODE, hold 2 s** | **Generator** | the same |
 | AUTO | Auto setup; hold: zoom and pan | Auto range |
 | HOLD | Run/stop; hold: screenshot to the drive | Hold |
-| REL, hold | Power off | Power off |
+| REL, hold | Power off (hold time: Settings > Power > Power-off hold, 0.5–2 s) | the same |
 
 In menus, up and down choose a row, right and left raise and lower its value, F4 goes back. OpenOSC's other devices use
 left for back by default; it is the setting Settings > Display > Left key in menus (**Step** here, or Back).

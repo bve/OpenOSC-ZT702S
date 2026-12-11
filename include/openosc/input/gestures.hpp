@@ -29,6 +29,8 @@ public:
     // shows, and a release from then on cancels it with no REL (as the factory's poll); a release
     // before it is REL. AUTO/RANGE keeps its short press below LongHoldMs.
     static constexpr uint32_t PowerCommitMs = 500;
+    // That window for the hold setting (PowerHold::commitMs); PowerCommitMs until set.
+    void powerCommit(uint32_t ms) { powerCommitMs_ = ms; }
     static constexpr uint32_t RepeatDelayMs = 400, RepeatPeriodMs = 80;
     // The factory's KEY5 intervals: the long flag at the first 500 ms interval, slot2 at the fourth
     // (2 s) and every fourth after it (PressKeys only; the generic short/long above are unchanged).
@@ -47,5 +49,6 @@ private:
     } buttons_[13];
     static unsigned index(uint32_t bit) { unsigned i = 0; while (i < 31 && !(bit & (1U << i))) ++i; return i; }
     bool initialized_ = false;
+    uint32_t powerCommitMs_ = PowerCommitMs;
 };
 }

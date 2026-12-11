@@ -226,10 +226,12 @@ constexpr uint32_t IdlePassUs = 300; // A pass without drawing, decoding or file
         }
         { // The REL/Power hold, from the input sampler's own timing; the long press covers headless.
             uint32_t held = 0;
+            const uint32_t off = prefs_.holdMs(), commit = PowerHold::commitMs(off);
+            InputService::powerCommit(commit); // Every pass: follows the setting however it changed (menu, SCPI, restore).
             const bool down = InputService::powerHold(held), holding = shutdown_ == Shutdown::None && down;
             if (!down) powerFired_ = false; // Up (debounced): the long press's end is no new hold.
-            else if (holding && held >= prefs_.holdMs() && !recoveryPending_) powerOff(now);
-            const int power = PowerHold::percent(holding, held, prefs_.holdMs());
+            else if (holding && held >= off && !recoveryPending_) powerOff(now);
+            const int power = PowerHold::percent(holding, held, off, commit);
             const int automatic = scopeAutoCountdown(now, power >= 0); // Every pass: its input state must not depend on the drawing.
             if (uiReady_) {
                 if (power >= 0) view_.powerHold(power, tr(TextId::MsgHoldToPowerOff));

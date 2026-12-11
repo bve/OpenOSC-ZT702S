@@ -34,9 +34,12 @@ struct Preferences {
     // Bytes beside batteryOffsetMv, with bode after them: the space four 32-bit words took (sizeof checked below).
     uint8_t panReverse = 0;                   // Left/Right pan: 0 moves the view, 1 the waveform.
     uint8_t clockIndicator = 0;               // Scope top bar L/M/H run profile glyph: 0 off (older files), 1 on.
-    uint8_t holdTime = 2;                     // REL power-off hold: HoldTimes index.
-    static constexpr uint32_t HoldTimes[] = {1000, 1500, 2000};
-    uint32_t holdMs() const { return HoldTimes[holdTime < 3 ? holdTime : 2]; }
+    // REL power-off hold: HoldTimes index. Stored as its value (settings.json hold_ms), so the order may change.
+    // The shorter holds also shorten REL's tap window (PowerHold::commitMs).
+    static constexpr uint32_t HoldTimes[] = {500, 750, 1000, 1500, 2000};
+    static constexpr uint8_t HoldTimeCount = sizeof HoldTimes / sizeof *HoldTimes;
+    uint8_t holdTime = HoldTimeCount - 1; // 2 s, as the factory.
+    uint32_t holdMs() const { return HoldTimes[holdTime < HoldTimeCount ? holdTime : HoldTimeCount - 1]; }
     // Settings > Files & USB > USB controller: 1 enabled (USB data where the clock allows it, 200 MHz),
     // 0 disabled (the OTG controller stays off; Recovery's USB disk is not affected), 2 Auto (GitHub
     // #170: on while a computer is there, usb::AutoPolicy). Older files: enabled.
@@ -98,7 +101,7 @@ struct Preferences {
         return brightness >= 10 && brightness <= 100 && mode < InstrumentModeCount && timebaseNs >= 10 &&
                timebaseNs <= 20000000000ULL && scope::VoltageRanges::contains(millivolts[0]) &&
                scope::VoltageRanges::contains(millivolts[1]) && meterFunction < MeterFunctionCount &&
-               theme <= ThemeMode::Builtin && showFps <= 2 && Tooltips::valid(tooltipsHidden) && batteryDisplay < 3 && power::BatteryGauge::trimValid(batteryGainPermille, batteryOffsetMv) && panReverse < 2 && clockIndicator <= 1 && swapChannels <= 1 && unsigned(menuContrast) < MenuContrastCount && language < i18n::LanguageCount && holdTime < 3 && usbController < UsbControllerCount && bode.valid() &&
+               theme <= ThemeMode::Builtin && showFps <= 2 && Tooltips::valid(tooltipsHidden) && batteryDisplay < 3 && power::BatteryGauge::trimValid(batteryGainPermille, batteryOffsetMv) && panReverse < 2 && clockIndicator <= 1 && swapChannels <= 1 && unsigned(menuContrast) < MenuContrastCount && language < i18n::LanguageCount && holdTime < HoldTimeCount && usbController < UsbControllerCount && bode.valid() &&
                generatorShape < generator::ShapeCount && generator::ArbitraryLimits::rate(generatorArbitraryRate) &&
                generatorMillihertz >= generator::Capabilities::MinimumMillihertz &&
                generatorMillihertz <= generator::Capabilities::maximumMillihertz(generator::Shape(generatorShape),generator::Level(generatorLevel)) &&
