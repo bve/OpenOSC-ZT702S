@@ -54,7 +54,7 @@ void lcd_init(void) {
     cmd(0x29); delay_ms(2);
     cmd(0x36); dat(0xB0);           /* landscape */
     lcd_fill(0, 0, LCD_W, LCD_H, C_BLACK);
-    GPIO_SCR(GPIOC) = 1u << 9;      /* stock: PC9 high at the end of the init */
+    GPIO_SCR(GPIOC) = 1u << 9;      /* stock: PC9 high at the end of the init; board_init already set it */
     lcd_ready = 1;
 }
 
