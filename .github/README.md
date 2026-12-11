@@ -62,7 +62,7 @@ module update themselves, without a computer or the bootloader's F2:
 
 **Update channel** (on the same page): **Dev build** loads the newest [dev build](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s);
 **Release** the latest `-702s` release, from the first release that has the update files; **Own links** two `https://`
-links, and the device always asks first. Changing the channel shows its version at once; an older one (going back) is
+links, set on the module's page or typed on the device, and the device always asks first. Changing the channel shows its version at once; an older one (going back) is
 marked and asked about first. On battery under 20 % no update starts. A module set up with an older image
 needs its Recovery updated once; its web page says so. Details, and updating from a file:
 [Update over Wi-Fi](../boards/zt702s/README.md#install).

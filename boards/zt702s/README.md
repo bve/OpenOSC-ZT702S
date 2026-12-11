@@ -56,8 +56,9 @@ update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On i
   - **Release**: the latest `-702s` release. GitHub counts only a release marked Latest, not a pre-release: until a
     `-702s` release with the update files is the latest, use Dev build.
   - **Dev build**: the newest build of [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s).
-  - **Own links**: two `https://` links set on the module's page, for the meter's `.ZTK` and the module's `.OSM`. The meter
-    always asks before it installs a file from them.
+  - **Own links**: two `https://` links, for the meter's `.ZTK` and the module's `.OSM`: set on the module's page, or on
+    the meter under **Device link** and **Module link** (page 2), where MENU opens the keyboard with the link to change.
+    The meter always asks before it installs a file from them.
 
   The module's web page does the same under **Update** with one click, the meter first and then the module; from
   Release and Dev build the meter installs without asking again.
