@@ -117,7 +117,7 @@ bool ApplicationController::meterFunctionChosen(bool accepted, MeterFunctionPopu
 // was reselected; otherwise it is shown when the DMM settles on another function.
 void ApplicationController::serviceMeterFunctionPopup(uint32_t now) {
     if (!meterFunctionPopup_.armed()) return;
-    const bool lead = Tooltips::shown(prefs_.tooltipsHidden, Tooltip::Advisory); // The lead notice (GitHub #446).
+    const bool lead = prefs_.leadNotice != 2 && Tooltips::shown(prefs_.tooltipsHidden, Tooltip::Advisory); // The lead notice (GitHub #446).
     if (!meterRangeContext() || !(prefs_.meterAdjustmentPopups || lead) || !data_.meterEnabled() ||
         shutdown_ != Shutdown::None || recoveryPending_ ||
         data_.dmmRestarts() != meterPopupRestarts_ || data_.dmmReselects() != meterPopupReselects_) {
@@ -130,7 +130,9 @@ void ApplicationController::serviceMeterFunctionPopup(uint32_t now) {
                                      data_.meter().latest().sequence, now)) return;
     // The red lead has to move where the new function measures through another jack. The DMM cannot tell
     // where the leads are: Result::currentInput is set in A as in mA (it makes F4 the mA key), not by a lead.
-    if (lead && view_.leadNotice(meterFunctionPopup_.origin().function, mode.function, now)) return;
+    const auto from = meterFunctionPopup_.origin().function;
+    const bool jackMoved = dmm::Terminals::live(from) != dmm::Terminals::live(mode.function);
+    if (lead && (prefs_.leadNotice == 0 || jackMoved) && view_.leadNotice(from, mode.function, now)) return;
     if (!prefs_.meterAdjustmentPopups) return;
     char value[48];
     std::snprintf(value, sizeof value, "%s%s", tr(MeterFunctions[unsigned(mode.function)].name), mode.vfc ? " VFC" : "");

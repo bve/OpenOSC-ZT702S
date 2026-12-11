@@ -144,6 +144,9 @@
         "settings_dmm_continuity": "DMM : continuité",
         "continuity_beep": "Bip",
         "continuity_beep_flash": "Bip + Flash",
+        "settings_dmm_lead_notice": "DMM : avis des cordons",
+        "lead_notice_every": "Chaque changement",
+        "lead_notice_jack": "Changement de borne",
         "settings_auto_key": "Touche AUTO",
         "settings_auto_offset": {
             "full": "Décalage vertical AUTO",

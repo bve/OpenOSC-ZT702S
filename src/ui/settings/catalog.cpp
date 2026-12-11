@@ -39,6 +39,7 @@ constexpr SettingsEntry display[] = {
     {TextId::SettingsReadingDigitsSize, Action::MeterReadingSize},
     {TextId::SettingsDmmRememberFunction, Action::MeterRememberFunction},
     {TextId::SettingsDmmContinuity, Action::MeterContinuityFlash}, // The body flashes on a closed circuit, beside the beeper.
+    {TextId::SettingsDmmLeadNotice, Action::MeterLeadNotice},
     {TextId::Back, Action::Back},
 };
 // AUTO and the F2/F4 holds on the Scope waveform screen (ScopeKeys, issue #96).

@@ -37,10 +37,34 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
   network, file access in the browser and diode tones. [Wiring and notes](../boards/zt702s/README.md#wireless-module).
 - **Online update (with the Wireless Module):** Settings > Device > Update checks for a new release or dev build,
   downloads it and installs it without a computer or the bootloader's F2, then updates the module too; also from the
-  module's web page. [How it works](../boards/zt702s/README.md#install).
+  module's web page. [How it works](#online-update).
 
 Not possible with this hardware: a second channel (and with it X-Y and Math), sine or arbitrary waveforms, and frequency
 response. The firmware is in English only.
+
+## Online update
+
+With the [Wireless Module](../boards/zt702s/README.md#wireless-module) on a Wi-Fi with internet, the device and the
+module update themselves, without a computer or the bootloader's F2:
+
+1. Settings > Device > **Update** > **Check for updates**. The page shows the installed and the online versions.
+2. A newer version is found: **Download**. The device loads it and asks **INSTALL UPDATE?**: **Install**. It installs
+   itself and restarts in about a minute.
+3. After the restart it offers **WIRELESS MODULE UPDATE?**: **Install**. The module updates in about 2 minutes and
+   comes back on the same Wi-Fi.
+4. The same from the browser: the module's web page, section **Update**: **Check for updates**, then **Update**.
+
+| Settings > Device > Update | Install after the download |
+| --- | --- |
+| ![Settings > Device > Update](../boards/zt702s/images/update-settings.png) | ![INSTALL UPDATE?](../boards/zt702s/images/update-install.png) |
+| **Module update after the restart** | **The module's web page** |
+| ![WIRELESS MODULE UPDATE?](../boards/zt702s/images/update-module.png) | ![Update on the module's web page](../boards/zt702s/images/update-web.png) |
+
+**Update channel** (on the same page): **Dev build** loads the newest [dev build](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s);
+**Release** the latest `-702s` release, from the first release that has the update files; **Own links** two `https://`
+links, and the device always asks first. On battery under 20 % no update starts. A module set up with an older image
+needs its Recovery updated once; its web page says so. Details, and updating from a file:
+[Update over Wi-Fi](../boards/zt702s/README.md#install).
 
 ## PC programs
 

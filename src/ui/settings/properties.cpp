@@ -11,6 +11,10 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+
+#ifndef OPENOSC_VERSION
+#define OPENOSC_VERSION "-" // Host builds (UI tests) have no version.
+#endif
 #include <initializer_list>
 
 namespace openosc::ui {
@@ -78,7 +82,7 @@ PropertyKind SettingsProperties::kind(unsigned row) const {
     case Action::BacklightTimeout: case Action::BacklightIdleLevel: case Action::PowerOffTimeout: case Action::MeasurementWake:
     case Action::GeneratorStartup: case Action::UsbController: case Action::Interleave: case Action::EquivalentTime:
     case Action::AutoKey: case Action::AutoOffset: case Action::ResetHold: case Action::ShortcutHold: case Action::MeterReadingSize: case Action::Language:
-    case Action::MeterContinuityFlash:
+    case Action::MeterContinuityFlash: case Action::MeterLeadNotice:
         return PropertyKind::Choice;
     case Action::BatteryRunTime: case Action::TooltipCritical: case Action::UpdateDevice: case Action::UpdateModule: case Action::UpdateOnline: return PropertyKind::Info; // Always on: nothing to choose.
     default: return tooltipRow(entry.action) ? PropertyKind::Choice : PropertyKind::Action;
@@ -92,6 +96,7 @@ unsigned SettingsProperties::options(unsigned row) const {
     case Action::ShowFps: return 3;
     case Action::ClockIndicator: case Action::SwapChannels: case Action::MeterReadingSize:
     case Action::MeterRememberFunction: case Action::MeterContinuityFlash: return 2;
+    case Action::MeterLeadNotice: return 3;
     case Action::AdjustmentPopups: return AdjustmentScreenCount;
     case Action::PanDirection: case Action::MenuLeftKey: case Action::KeepScopeZoom: case Action::InvertScaleKeys: case Action::GeneratorReference:
     case Action::AutoOffset: return 2;
@@ -123,6 +128,7 @@ unsigned SettingsProperties::option(unsigned row) const {
     case Action::MeterReadingSize: return prefs_.meter.largeReading;
     case Action::MeterRememberFunction: return prefs_.meterRememberFunction;
     case Action::MeterContinuityFlash: return prefs_.continuityFlash;
+    case Action::MeterLeadNotice: return prefs_.leadNotice;
     case Action::KeepScopeZoom: return prefs_.scope.keys.keepZoom;
     case Action::InvertScaleKeys: return prefs_.scope.keys.invertScale;
     case Action::AutoOffset: return prefs_.scope.keys.keepOffset;
@@ -160,6 +166,7 @@ void SettingsProperties::optionName(unsigned row, unsigned index, char *output, 
     case Action::PanDirection: text(index ? TextId::PanMoveWaveform : TextId::PanMoveView); break;
     case Action::MeterReadingSize: text(index ? TextId::ReadingLarge : TextId::ReadingNormal); break;
     case Action::MeterContinuityFlash: text(index ? TextId::ContinuityBeepFlash : TextId::ContinuityBeep); break;
+    case Action::MeterLeadNotice: { static constexpr TextId names[] = {TextId::LeadNoticeEvery, TextId::LeadNoticeJack, TextId::Off}; text(names[index % 3]); break; }
     case Action::MenuLeftKey: text(index ? TextId::LeftKeyStep : TextId::Back); break;
     case Action::AutoOffset: text(index ? TextId::AutoOffsetKeepZero : TextId::Auto); break;
     case Action::MenuContrast: text(MenuContrastNames[index % MenuContrastCount]); break;
@@ -340,6 +347,7 @@ bool SettingsProperties::choose(unsigned row, unsigned index) {
     case Action::MeterReadingSize: prefs_.meter.largeReading = index != 0; break;
     case Action::MeterRememberFunction: prefs_.meterRememberFunction = index != 0; break;
     case Action::MeterContinuityFlash: prefs_.continuityFlash = index != 0; break;
+    case Action::MeterLeadNotice: prefs_.leadNotice = index % 3; break;
     case Action::KeepScopeZoom: prefs_.scope.keys.keepZoom = index != 0; break;
     case Action::InvertScaleKeys: prefs_.scope.keys.invertScale = index != 0; break;
     case Action::AutoOffset: prefs_.scope.keys.keepOffset = index != 0; break;
