@@ -82,7 +82,7 @@ public:
         fonts::ExternalFonts::suspend(); // The font pack is read past FatFs: not after the volume goes.
 #if OPENOSC_BOARD == 702
         if (a_.shutdownSequence_.action() == ShutdownAction::Recovery) { // An update: installed by OpenOSC, else the bootloader.
-            if (a_.recoveryInstall_[0]) notice("Preparing the update. Do not switch off.");
+            if (a_.recoveryInstall_[0]) notice("Installing the update. Do not switch off.");
             RecoveryRequest::post(a_.recoveryInstall_[0] ? a_.recoveryInstall_ : nullptr);
         }
 #endif
