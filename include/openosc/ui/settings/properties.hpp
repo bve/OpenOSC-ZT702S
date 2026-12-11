@@ -27,6 +27,12 @@ public:
     void battery(uint32_t fullSeconds, unsigned learnedPercent, bool logging) { // ZT702S.
         batterySeconds_ = fullSeconds; batteryLearned_ = learnedPercent; batteryLog_ = logging;
     }
+    // The online update (Settings > Device > Update): the last check's result, the version it found
+    // and the module's own.
+    enum class UpdateResult : uint8_t { None, Checking, Current, Available, Failed };
+    void update(bool linked, unsigned channel, UpdateResult result, const char *online, const char *module) {
+        updateLinked_ = linked; updateChannel_ = uint8_t(channel); updateResult_ = result; updateOnline_ = online; updateModule_ = module;
+    }
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
@@ -42,6 +48,9 @@ public:
     int32_t number(unsigned row) const override;
     void setNumber(unsigned row, int32_t value) override;
     bool range(unsigned row, int32_t &minimum, int32_t &maximum) const override;
+    bool smallValue(unsigned row) const override {
+        return action(row) == SettingsAction::UpdateDevice || action(row) == SettingsAction::UpdateModule || action(row) == SettingsAction::UpdateOnline;
+    }
 private:
     SettingsAction action(unsigned row) const { return menu_.entry(row).action; }
     const SettingsMenu &menu_;
@@ -52,6 +61,10 @@ private:
     uint32_t batterySeconds_ = 0;
     unsigned batteryLearned_ = 0;
     bool batteryLog_ = false;
+    bool updateLinked_ = false;
+    uint8_t updateChannel_ = 0;
+    UpdateResult updateResult_ = UpdateResult::None;
+    const char *updateOnline_ = "", *updateModule_ = "";
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui

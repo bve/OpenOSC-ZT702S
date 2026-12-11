@@ -9,7 +9,7 @@ namespace openosc {
 // Each enters it before use; an owner that finds another one was there since has lost what it kept.
 class Scratch {
 public:
-    enum class Owner : uint8_t { None, Json, Spectrum, Glow, Screenshot, Capture };
+    enum class Owner : uint8_t { None, Json, Spectrum, Glow, Screenshot, Capture, Update };
     static constexpr size_t Bytes = 26624;
     static bool enter(Owner owner) { // True when the owner's bytes are still there.
         const bool kept = owner_ == owner;

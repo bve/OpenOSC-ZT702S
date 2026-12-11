@@ -9,6 +9,7 @@
 #include "openosc/platform/mcu_temperature.hpp"
 #include "openosc/platform/power.hpp"
 #include "openosc/platform/recovery_request.hpp"
+#include "openosc/platform/self_install.hpp"
 #include "openosc/platform/soft_off.hpp"
 #include "openosc/platform/system_reset.hpp"
 #include "openosc/platform/watchdog.hpp"
@@ -269,17 +270,30 @@ bool RecoveryRequest::update(char *name, unsigned size) {
     return newest.fname[0] && size_t(std::snprintf(name, size, "%s", newest.fname)) < size;
 }
 // Before the volume goes: the newest .ZTK in /openosc/UPDATE (copied there over USB or the Wireless Module's file
-// access) moves into the bootloader's folder, which installs it once its disk is left with F2.
-void RecoveryRequest::post(const char *) {
+// access). Its install confirmed (`install` set), OpenOSC writes it itself (self_install); else it moves into the
+// bootloader's folder, which installs it once its disk is left with F2.
+void RecoveryRequest::post(const char *install) {
     static constexpr char Target[] = "/firmware/ZOYI-702S-FW-V90.ZTK";
     char name[FF_MAX_LFN + 1], from[FF_MAX_LFN + 20];
     if (!update(name, sizeof name)) return;
+    const auto prepared = install ? self_install::prepare(name) : self_install::Prepared::Unchecked;
+    if (prepared == self_install::Prepared::Ready) return;
     std::snprintf(from, sizeof from, "%s/%s", storage::Layout::Update, name);
+    if (prepared == self_install::Prepared::Broken) { // Damaged or cut short: not for the bootloader, whose F2 would install it.
+        f_unlink(from);
+        f_unlink(Target); // An earlier one there would be installed instead.
+        return;
+    }
     f_mkdir("/firmware");
     f_unlink(Target);
     f_rename(from, Target);
 }
 [[noreturn]] void RecoveryRequest::restart(const char *) {
+    if (self_install::prepared()) { // The USB device detached while its code is still there.
+        usbcdc_detach();
+        delay_ms(600);
+        self_install::run();
+    }
     to_bootloader();
     while (true) feed();
 }

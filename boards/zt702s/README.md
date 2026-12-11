@@ -40,17 +40,31 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 4. Eject the drive and leave the mode with **F2**. The factory bootloader installs the first part, then the new firmware
    installs the rest out of the same file and starts. Do not switch off meanwhile.
 
-**Update over Wi-Fi** (with the [Wireless Module](#wireless-module)), no cable or computer needed:
+**Update over Wi-Fi** (with the [Wireless Module](#wireless-module)), no cable or computer needed. The meter installs the
+update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On its battery under 20 % no update starts.
 
-1. In the module's web admin, open the files and upload the `.ZTK` into `UPDATE`. Any name ending in `.ZTK` will do.
-2. Once the upload is complete, the meter asks **INSTALL UPDATE?** with the file's name. Choose **Install**. Later, Settings >
-   Files and USB > **Recovery / USB files** asks the same while a `.ZTK` waits in `UPDATE` (`SYST:REC` installs without
-   asking). The firmware moves the newest `.ZTK` from `UPDATE` into `firmware` as `ZOYI-702S-FW-V90.ZTK` and opens the
-   bootloader's drive.
-3. The bootloader's own screen only says `Press F2 to EXIT`: press **F2**, and it installs the file as in step 4 above.
+- **Online:** Settings > Device > **Update** > **Check for updates**. When a newer version is found, choose **Download**:
+  the meter loads it, asks **INSTALL UPDATE?** and installs it. After the restart it offers the Wireless Module's update
+  of the same version (about 2 minutes, the module restarts). **Update channel** picks where it looks:
+  - **Release**: the latest `-702s` release. GitHub counts only a release marked Latest, not a pre-release: until a
+    `-702s` release with the update files is the latest, use Dev build.
+  - **Dev build**: the newest build of [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s).
+  - **Own links**: two `https://` links set on the module's page, for the meter's `.ZTK` and the module's `.OSM`. The meter
+    always asks before it installs a file from them.
 
-If this device was ever installed under a number above 90, the bootloader ignores the file named V90: install over USB
-under that number instead.
+  The module's web page does the same under **Update** with one click, the meter first and then the module; from
+  Release and Dev build the meter installs without asking again.
+- **From a file:** upload the `.ZTK` into `UPDATE` in the module's web admin (any name ending in `.ZTK`), or under
+  **Update** > **Device file from this computer**. Once the upload is complete, the meter asks **INSTALL UPDATE?** with the
+  file's name. Later, Settings > Files and USB > **Recovery / USB files** asks the same while a `.ZTK` waits in `UPDATE`.
+  The meter checks the file before it writes anything: a damaged one is deleted and the meter stays as it is. A `.ZTK` of
+  an older build has no such check and goes the bootloader's way, as does `SYST:REC`: it moves into `firmware` as
+  `ZOYI-702S-FW-V90.ZTK`, the bootloader's drive opens, and its screen only says `Press F2 to EXIT`: press **F2**, and it
+  installs the file as in step 4 above. If this device was ever installed under a number above 90, the bootloader
+  ignores the file named V90: install over USB under that number instead.
+- **The Wireless Module, once:** a module set up with an older image has a Recovery that cannot install the module's
+  update; its page says so next to the installed versions. Install the release's `OpenOSC-Wireless-ESP32-C3-Recovery.bin`
+  (or `-S3-`) under **Module Recovery** on that page once. The application keeps running.
 
 **Back to the stock firmware:** the same steps with the stock file, renamed to `ZOYI-702S-FW-V90.ZTK` as well. This was done from an early test build, not yet from the
 current version; the factory bootloader does it in both cases. Nothing here writes the factory bootloader, the
@@ -307,7 +321,9 @@ The version, in Settings > Device > About and in the reply to `*IDN?`, is then `
 `dev-702s` (documentation alone does not count): it builds, adds
 `OpenOSC-Firmware-ZT702S-v<version>-702s-dev.<YYYYMMDD>.<n>.ZTK` to the pre-release `dev-702s` with a line in its notes
 (the commits, the SHA-256, "not yet tried on a device") and moves the tag. "Run workflow" starts it at once; with "dry
-run" it builds and shows the line without publishing. After trying a build on a device, say so in its line. Earlier dev
+run" it builds and shows the line without publishing. Each build also replaces the files with fixed names that the
+online update loads: `OpenOSC-ZT702S.ZTK`, the module's `OpenOSC-Wireless-ESP32-C3.OSM` and `-S3.OSM` of the same version,
+and their `-Recovery.bin`. The `-702s` releases carry them as well. After trying a build on a device, say so in its line. Earlier dev
 builds stay there. The release `v<version>-702s` stays as it is: the next OpenOSC
 release brings the dev builds' changes into its own `-702s` release.
 

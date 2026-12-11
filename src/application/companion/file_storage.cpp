@@ -166,10 +166,17 @@ FileStorage::Status FileStorage::finishUpload() {
     upload_ = false;
     const auto result = f_rename(Stage, path_[0]);
     if (result == FR_OK) staged_ = false;
-#if OPENOSC_BOARD == 702
     const size_t n = std::strlen(path_[0]), u = std::strlen(storage::Layout::Update);
+#if OPENOSC_BOARD == 702
     if (result == FR_OK && !std::strncmp(path_[0], storage::Layout::Update, u) && path_[0][u] == '/' && n > 4 &&
         !strcasecmp(path_[0] + n - 4, ".ZTK")) uploadedUpdate = true;
+#else
+    if (result == FR_OK && !std::strncmp(path_[0], storage::Layout::Update, u) && path_[0][u] == '/' && n > 4 &&
+        !strcasecmp(path_[0] + n - 4, ".OSC")) {
+        const bool fits = n - u - 1 < sizeof uploadedName; // Recovery takes names that fit its request.
+        std::memcpy(uploadedName, fits ? path_[0] + u + 1 : "", fits ? n - u : 1);
+        uploadedUpdate = true;
+    }
 #endif
     return status(result);
 }

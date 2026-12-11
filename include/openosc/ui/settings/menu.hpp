@@ -4,7 +4,7 @@
 #include <cstdint>
 
 namespace openosc::ui {
-enum class SettingsPage : uint8_t { Root, Display, Appearance, Files, Device, About, Storage, Memory, Performance, Power, Calibration, Gain, Interleave, ScopeKeys, Tooltips, Count };
+enum class SettingsPage : uint8_t { Root, Display, Appearance, Files, Device, About, Storage, Memory, Performance, Power, Calibration, Gain, Interleave, ScopeKeys, Tooltips, Update, Count };
 enum class SettingsAction : uint8_t {
     None, Close, Back, Brightness, ReloadPreferences, ReloadTheme, BuiltinTheme, About, Storage, Recovery, UsbRemote,
     RunProfile, Restart, BacklightTimeout, BacklightIdleLevel, PowerOffTimeout, RestoreSettings, Images, ClearImages,
@@ -30,7 +30,9 @@ enum class SettingsAction : uint8_t {
     MeasureInterleave, // Scope calibration > Interleave offset > Start measurement (ZT706S, GitHub #405).
     MeterContinuityFlash, // Settings > Display > DMM continuity: Beep, or Beep + Flash (Preferences::continuityFlash).
     EquivalentTime, // Settings > Device > Performance > Equivalent time, where the board folds records: Off or Auto.
-    BatteryLog // ZT702S, Settings > Device > Power > Battery log: on until the next start (BatteryMonitor::logging).
+    BatteryLog, // ZT702S, Settings > Device > Power > Battery log: on until the next start (BatteryMonitor::logging).
+    UpdateChannel, UpdateCheck, // Settings > Device > Update: the online links (release, dev or own) and their check;
+    UpdateDevice, UpdateModule, UpdateOnline // the versions installed and found online.
 };
 struct SettingsEntry {
     TextId name;

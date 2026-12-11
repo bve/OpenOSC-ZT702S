@@ -83,6 +83,7 @@ constexpr SettingsEntry device[] = {
     {TextId::SettingsMemory, Action::None, Page::Memory}, // GitHub #458: static RAM, Flash and the GUI heap.
     {TextId::SettingsPerformance, Action::None, Page::Performance},
     {TextId::SettingsPower, Action::None, Page::Power},
+    {TextId::SettingsUpdate, Action::None, Page::Update}, // Online, through the wireless module.
     {TextId::SettingsRestoreSettings, Action::RestoreSettings},
     {TextId::SettingsScopeCalibration, Action::None,Page::Calibration},
     {TextId::Back, Action::Back},
@@ -128,6 +129,14 @@ constexpr SettingsEntry power[] = {
     {TextId::SettingsBatteryForget, Action::BatteryForget},
     {TextId::SettingsBatteryLog, Action::BatteryLog},
 #endif
+    {TextId::Back, Action::Back},
+};
+constexpr SettingsEntry update[] = {
+    {TextId::SettingsUpdateChannel, Action::UpdateChannel},
+    {TextId::SettingsUpdateDevice, Action::UpdateDevice},
+    {TextId::SettingsUpdateModule, Action::UpdateModule},
+    {TextId::SettingsUpdateOnline, Action::UpdateOnline},
+    {TextId::SettingsUpdateCheck, Action::UpdateCheck},
     {TextId::Back, Action::Back},
 };
 constexpr SettingsEntry calibration[] = {
@@ -206,6 +215,7 @@ constexpr SettingsPageDefinition pages[] = {
     page(TextId::PageInterleaveOffset, Page::Calibration,interleave),
     page(TextId::PageScopeShortcuts, Page::Display, scopeKeys),
     page(TextId::PageTooltips, Page::Display, tooltips),
+    page(TextId::PageUpdate, Page::Device, update),
 };
 static_assert(sizeof pages / sizeof *pages == unsigned(Page::Count));
 }

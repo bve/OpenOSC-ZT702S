@@ -61,6 +61,17 @@ void test_cancel_and_user_start_drop_the_planned_start() {
     recovery = {}; // Link::start()
     TEST_ASSERT_FALSE(recovery.retryDue(now + LinkRecovery::RetryMaxMs));
 }
+
+void test_an_expired_file_transfer_restarts_the_link() {
+    LinkRecovery recovery;
+    uint32_t now = 1000;
+    TEST_ASSERT_TRUE(recovery.expired(Command::FileExchange, now += 100));
+    TEST_ASSERT_TRUE(recovery.restarting());
+    // Ending unavailable after it plans a later start, not a link that stays down.
+    while (recovery.expired(Command::FileExchange, now += 100)) {}
+    recovery.unavailable(now);
+    TEST_ASSERT_TRUE(recovery.retryDue(now + LinkRecovery::RetryFirstMs));
+}
 }
 
 int main() {
@@ -69,5 +80,6 @@ int main() {
     RUN_TEST(test_later_starts_back_off_up_to_the_limit);
     RUN_TEST(test_a_stable_link_starts_over);
     RUN_TEST(test_cancel_and_user_start_drop_the_planned_start);
+    RUN_TEST(test_an_expired_file_transfer_restarts_the_link);
     return UNITY_END();
 }
