@@ -295,7 +295,11 @@ void RecoveryRequest::post(const char *install) {
         self_install::run();
     }
     to_bootloader();
-    while (true) feed();
+    // Back only when the RAM option (EOPB0) is 96 KiB: the hand-over words would lie outside the RAM. Its message stays
+    // a while, then the device goes off as on the power key; looping here would keep the power on with the keys dead.
+    delay_ms(3000);
+    shut_down(" no USB disk with 96K RAM: switching off");
+    while (true) {}
 }
 bool RecoveryRequest::installSupported() { return false; }
 } // namespace openosc
