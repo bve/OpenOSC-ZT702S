@@ -85,8 +85,8 @@ marked `VPT 85BB-02A` with two `S4` Schottky diodes (SS14), a 4.7 µH inductor (
 unmarked SOIC-8; presumably the analog front end's supplies, which this document does not yet describe. Along the edge by the
 USB-C socket: the TP4056, SOT-23 MOSFETs marked `A2SHB` and `A5SHB` (SI2302 N-channel and SI2305 P-channel, if they follow the
 common markings; presumably the power path and the hold switch on PC14), a second `4R7` inductor, `A6` diodes, and `6V8C`
-transient suppressors here and at the multimeter's inputs. An SOIC-8 marked about `T122U3T` beside the S D G V pads is not
-identified.
+transient suppressors here and at the multimeter's inputs. An SOIC-8 beside the S D G V pads is not identified: a round
+logo, then about `T122U3T` / `2309TC` / `YP94V` (the first letter is not legible); see [Photos of a ZT-702S](#photos-of-a-zt-702s).
 
 ## Keys
 
@@ -269,6 +269,36 @@ connector and the board revision V4.14 (bottom right), and the S D G V pads (bot
 | --- | --- |
 | ![The display side](images/board/keypad-side.jpg) | ![The MCU under the display](images/board/mcu.jpg) |
 | *Display side: the 13 key contacts below the display, eight in two rows and five in the circle.* | *Under the display: the MCU (LQFP100, marking not legible), its 8.000 MHz crystal, the storage chip (SOIC-8, left), the L-shaped shield, unlabelled test points, and the S D G V pads seen from this side (four holes).* |
+
+## Photos of a ZT-702S
+
+A ZT-702S, opened: the unit whose chips the *(photo)* notes above were read from. Same board and parts as the XE-702S above.
+The photos are cropped, and the location data the camera wrote into them is removed; nothing on them was measured.
+
+![The ZT-702S's board in the case](images/board/zt702s-overview.jpg)
+
+*Component side in the case: the BNC input under its shield (left), the 18650 cell (middle), the multimeter's sockets and
+fuses (right). The S D G V pads are above the cell, left of the transformer.*
+
+![The display connector, the S D G V pads and the supply parts](images/board/zt702s-header-supply.jpg)
+
+*The display connector (contacts 1 and 40 marked), the S D G V pads, the transformer `VPT 85BB-02A` with its `S4` diodes,
+and the unidentified SOIC-8 (about `T122U3T`, right of the pads). The `0 1 2` footprints are beside the BNC shield's top corner.*
+
+![USB-C, the generator's lugs and the charger](images/board/zt702s-usb-charger.jpg)
+
+*Along the bottom edge: the USB-C socket, the generator's two lugs, the TP4056 (`4056`), the MOSFETs `A5SHB` and `A2SHB`, the
+`4R7` inductor and a `6V8C` suppressor. The `0 1 2` footprints are at the top, two of them fitted.*
+
+![The multimeter chip and its parts](images/board/zt702s-multimeter.jpg)
+
+*The multimeter: the DM1109EN (LQFP64), its 4.000 MHz crystal, the ICL8069 reference (TO-92, front), the `T24C02A` EEPROM
+(left) and the `Y1`/`Y2` transistors of the relay's H-bridge (right).*
+
+| | |
+| --- | --- |
+| ![The relay](images/board/zt702s-relay.jpg) | ![The MCU and the storage chip](images/board/zt702s-mcu-flash.jpg) |
+| *The relay `HFD4/2.4-LS` by `VCRH`, between the multimeter chip and the sockets COM and V; a `6V8C` suppressor on the right.* | *Under the display: the MCU (LQFP100, marking not legible), two crystals, the Puya `PY25Q128HA` storage chip (front), the L-shaped shield and the four S D G V holes.* |
 
 ## Open questions
 
