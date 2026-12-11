@@ -48,7 +48,7 @@ update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On i
 | ![Settings > Device > Update: channel and versions](images/update-settings.png) | ![INSTALL UPDATE? after the download or upload](images/update-install.png) |
 | ![WIRELESS MODULE UPDATE? after the device's update](images/update-module.png) | ![The module's web page: Update](images/update-web.png) |
 
-- **Online:** Settings > Device > **Update** > **Check for updates**. When another version is found, choose **Download**:
+- **Online (experimental, tried on one device; keep the install from a file at hand):** Settings > Device > **Update** > **Check for updates**. When another version is found, choose **Download**:
   the meter loads it, asks **INSTALL UPDATE?** and installs it. After the restart it offers the Wireless Module's update
   of the same version (about 2 minutes, the module restarts). The page always shows the version online; an older one
   (after a change of channel, or to go back) is offered too, and the meter says it is older first. Changing the channel
@@ -57,7 +57,7 @@ update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On i
     `-702s` release with the update files is the latest, use Dev build.
   - **Dev build**: the newest build of [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s).
   - **Own links**: two `https://` links, for the meter's `.ZTK` and the module's `.OSM`: set on the module's page, or on
-    the meter under **Device link** and **Module link** (page 2), where MENU opens the keyboard with the link to change.
+    the meter under **Device link** and **Module link** (page 2, shown with this channel only), where MENU opens the keyboard with the link to change.
     The meter always asks before it installs a file from them.
 
   The module's web page does the same under **Update** with one click, the meter first and then the module; from

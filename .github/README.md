@@ -35,7 +35,7 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
 - **USB:** a serial port with OpenOSC's SCPI commands, and the drive with recorded files and screenshots.
 - **Wireless Module (optional):** an ESP32-C3 or ESP32-S3 SuperMini on four pads adds Wi-Fi, Bluetooth LE, SCPI over the
   network, file access in the browser and diode tones. [Wiring and notes](../boards/zt702s/README.md#wireless-module).
-- **Online update (with the Wireless Module):** Settings > Device > Update checks for a new release or dev build,
+- **Online update (experimental, with the Wireless Module):** Settings > Device > Update checks for a new release or dev build,
   downloads it and installs it without a computer or the bootloader's F2, then updates the module too; also from the
   module's web page. [How it works](#online-update).
 
@@ -43,6 +43,11 @@ Not possible with this hardware: a second channel (and with it X-Y and Math), si
 response. The firmware is in English only.
 
 ## Online update
+
+> [!WARNING]
+> **Experimental.** The online update is new and tried on one device only; parts of it, the web page's buttons and own
+> links above all, can still fail. Keep a USB cable and the [install from a file](../boards/zt702s/README.md#install)
+> at hand, and report what goes wrong in the [issues](https://github.com/bve/OpenOSC-ZT702S/issues).
 
 With the [Wireless Module](../boards/zt702s/README.md#wireless-module) on a Wi-Fi with internet, the device and the
 module update themselves, without a computer or the bootloader's F2:
@@ -62,7 +67,7 @@ module update themselves, without a computer or the bootloader's F2:
 
 **Update channel** (on the same page): **Dev build** loads the newest [dev build](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s);
 **Release** the latest `-702s` release, from the first release that has the update files; **Own links** two `https://`
-links, set on the module's page or typed on the device, and the device always asks first. Changing the channel shows its version at once; an older one (going back) is
+links, set on the module's page or typed on the device (their rows show with this channel only), and the device always asks first. Changing the channel shows its version at once; an older one (going back) is
 marked and asked about first. On battery under 20 % no update starts. A module set up with an older image
 needs its Recovery updated once; its web page says so. Details, and updating from a file:
 [Update over Wi-Fi](../boards/zt702s/README.md#install).
