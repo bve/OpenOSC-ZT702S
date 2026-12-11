@@ -172,6 +172,9 @@
         "settings_dmm_continuity": {"full": "DMM: continuity", "note": "Settings > Display choice: what the DMM does on a closed circuit in the continuity function (continuity_beep or continuity_beep_flash)"},
         "continuity_beep": "Beep",
         "continuity_beep_flash": "Beep + Flash",
+        "settings_dmm_lead_notice": {"full": "DMM: lead notice", "note": "Settings > Display choice: when the DMM shows where the red lead goes after an F1-F4 function change (lead_notice_every, lead_notice_jack or off)"},
+        "lead_notice_every": "Every change",
+        "lead_notice_jack": "Jack change",
         "settings_auto_key": "AUTO key",
         "settings_auto_offset": {
             "full": "AUTO vertical offset",

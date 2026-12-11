@@ -158,6 +158,9 @@
         "settings_dmm_continuity": "DMM: продзвонка",
         "continuity_beep": "Звук",
         "continuity_beep_flash": "Звук + спалах",
+        "settings_dmm_lead_notice": "DMM: підказка щупів",
+        "lead_notice_every": "Кожна зміна",
+        "lead_notice_jack": "Зміна гнізда",
         "settings_auto_key": "Клавіша AUTO",
         "settings_auto_offset": {
             "full": "Вертикальне зміщення AUTO",

@@ -200,6 +200,9 @@
         "settings_dmm_continuity": "DMM: continuidad",
         "continuity_beep": "Pitido",
         "continuity_beep_flash": "Pitido + destello",
+        "settings_dmm_lead_notice": "DMM: aviso de puntas",
+        "lead_notice_every": "Cada cambio",
+        "lead_notice_jack": "Cambio de borne",
         "settings_auto_key": "Tecla AUTO",
         "settings_auto_offset": {
             "full": "Desplazamiento vertical AUTO",

@@ -324,6 +324,8 @@ void test_companion_retention_round_trip() {
     TEST_ASSERT_EQUAL_UINT(0, decoded.companionWifiMode());
     TEST_ASSERT_FALSE(decoded.companionInstalled()); // Absent: none fitted.
     TEST_ASSERT_EQUAL_UINT(41, decoded.brightness);
+}
+
 // Settings > Display > DMM continuity, right after DMM: remember function: Beep (the meter's own beeper,
 // the default) or Beep + Flash. Beep leaves multimeter.continuity_flash out (older builds never see it);
 // a non-boolean value refuses the file.
@@ -360,6 +362,39 @@ void test_dmm_continuity_flash_setting_round_trip() {
     }
     const char numeric[] = R"({"schema":1,"multimeter":{"continuity_flash":1}})";
     TEST_ASSERT_FALSE(PreferencesJson::parse(numeric, sizeof numeric - 1, decoded));
+}
+
+// ZT702S #27: Settings > Display > DMM lead notice, right after DMM continuity: Every change (the default,
+// left out of the file), Jack change or Off; a value past Off refuses the file.
+void test_dmm_lead_notice_setting_round_trip() {
+    using Page = ui::SettingsPage;
+    using Action = ui::SettingsAction;
+    ui::SettingsMenu settings;
+    settings.open(Page::Display, Action::MeterLeadNotice);
+    const auto row = settings.selected();
+    TEST_ASSERT_EQUAL(int(Action::MeterLeadNotice), int(settings.entry(row).action));
+    TEST_ASSERT_EQUAL(int(Action::MeterContinuityFlash), int(settings.entry(row - 1).action));
+
+    Preferences initial, decoded;
+    TEST_ASSERT_EQUAL_UINT(0, initial.leadNotice);
+    ui::SettingsProperties rows(settings, initial, initial.scope.runMode);
+    TEST_ASSERT_EQUAL(int(ui::PropertyKind::Choice), int(rows.kind(row)));
+    TEST_ASSERT_EQUAL_UINT(3, rows.options(row));
+    const char *names[] = {"Every change", "Jack change", "Off"};
+    char name[24];
+    static char json[PreferencesJson::MaxBytes + 1];
+    for (unsigned option : {2u, 1u, 0u}) {
+        TEST_ASSERT_TRUE(rows.choose(row, option));
+        rows.value(row, name, sizeof name);
+        TEST_ASSERT_EQUAL_STRING(names[option], name);
+        const size_t bytes = PreferencesJson::encode(rows.preferences(), json, sizeof json);
+        TEST_ASSERT_GREATER_THAN_UINT(0, bytes);
+        TEST_ASSERT_EQUAL(option != 0, std::strstr(json, "\"lead_notice\"") != nullptr);
+        TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
+        TEST_ASSERT_EQUAL_UINT(option, decoded.leadNotice);
+    }
+    const char past[] = R"({"schema":1,"multimeter":{"lead_notice":3}})";
+    TEST_ASSERT_FALSE(PreferencesJson::parse(past, sizeof past - 1, decoded));
 }
 
 // GitHub #395, #418: Settings > Display > Adjustment pop-ups, right after Swap CH1/CH2: Off, DMM, Scope or
@@ -765,6 +800,7 @@ int main() {
     RUN_TEST(test_dmm_function_memory_setting_round_trip);
     RUN_TEST(test_companion_retention_round_trip);
     RUN_TEST(test_dmm_continuity_flash_setting_round_trip);
+    RUN_TEST(test_dmm_lead_notice_setting_round_trip);
     RUN_TEST(test_adjustment_popups_setting_round_trip);
     RUN_TEST(test_scope_keep_zoom_setting_round_trip);
     RUN_TEST(test_scope_invert_scale_keys_setting_round_trip);

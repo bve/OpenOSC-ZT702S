@@ -29,6 +29,7 @@ enum class SettingsAction : uint8_t {
     AdjustmentPopups, // Settings > Display > Adjustment pop-ups (GitHub #395, #418): Off, DMM, Scope or Both.
     MeasureInterleave, // Scope calibration > Interleave offset > Start measurement (ZT706S, GitHub #405).
     MeterContinuityFlash, // Settings > Display > DMM continuity: Beep, or Beep + Flash (Preferences::continuityFlash).
+    MeterLeadNotice, // Settings > Display > DMM lead notice: every change, jack change or Off (Preferences::leadNotice).
     EquivalentTime, // Settings > Device > Performance > Equivalent time, where the board folds records: Off or Auto.
     BatteryLog, // ZT702S, Settings > Device > Power > Battery log: on until the next start (BatteryMonitor::logging).
     UpdateChannel, UpdateCheck, // Settings > Device > Update: the online links (release, dev or own) and their check;

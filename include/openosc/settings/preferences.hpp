@@ -53,6 +53,9 @@ struct Preferences {
     // Shape and duty in 16 bits each: the word they free holds the ZT703S AWG sample rate, S/s
     // (generator::Settings::arbitrarySamplesPerSecond), so the size stays.
     uint16_t generatorShape = OPENOSC_BOARD == 702, generatorDutyPermille = 500;
+    // Settings > Display > DMM: lead notice (GitHub ZT702S #27): 0 after every F1-F4 function change,
+    // 1 only when the red lead has to move to another jack, 2 never. In the padding before generatorArbitraryRate.
+    uint8_t leadNotice = 0;
     uint32_t generatorArbitraryRate = 1024000;
     // Settings > Display > Left key in menus. Uses the padding before generatorMillihertz. The ZT702S steps values by
     // default: its LEFT is the only key that lowers a value in place.
@@ -113,7 +116,7 @@ struct Preferences {
                generatorDutyPermille <= generator::Capabilities::MaximumDutyPermille &&
                generatorAmplitudeMillivolts <= generator::Capabilities::amplitudeLimitMillivolts(generator::Shape(generatorShape), generatorMillihertz) &&
                (!generator::Capabilities::AmplitudeStepMillivolts || !(generatorAmplitudeMillivolts % (generator::Capabilities::AmplitudeStepMillivolts ? generator::Capabilities::AmplitudeStepMillivolts : 1))) &&
-               generatorLevel<4 && generatorSquareDrive<2 && generatorStartup<2 && generatorLastOutput<2 && companionWifiMode()<3 && continuityFlash<2 && generatorArrangement.valid() && generatorMinimumCode<=generatorMaximumCode &&
+               generatorLevel<4 && generatorSquareDrive<2 && generatorStartup<2 && generatorLastOutput<2 && companionWifiMode()<3 && continuityFlash<2 && leadNotice<3 && generatorArrangement.valid() && generatorMinimumCode<=generatorMaximumCode &&
                generatorMaximumCode<=4095 && scope.valid() && meter.valid() && idle.valid() &&
                scope::SamplePlan::calculate(timebaseNs,
                     scope::RecordBudget::perChannel(scope.recordPoints,scope::RecordBudget::channels(scope.enabled[0],scope.enabled[1])),
