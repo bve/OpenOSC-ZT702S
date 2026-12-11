@@ -498,7 +498,7 @@ void ApplicationController::serviceModuleUpdate(uint32_t now) {
     } else if (update.state == State::Available && (!moduleOffered_ || std::strcmp(update.version, moduleVersion_)) && !moduleUpdating_ && panel_ != Panel::Confirmation &&
                // Online, the instrument's firmware of that version goes first. shortcut: own links must carry one
                // version too (else the module installs from its web page), until the reply names the firmware's own.
-               !(update.online && companion::module_update::newer(update.version, OPENOSC_VERSION)) && (!update.online || onlineAsked_) &&
+               !(update.online && companion::module_update::newer(update.version, OPENOSC_VERSION)) && (!update.online || onlineAsked_ || update.asked) &&
                shutdown_ == Shutdown::None && !recoveryPending_) {
         moduleOffered_ = true; onlineAsked_ = false;
         std::snprintf(moduleVersion_, sizeof moduleVersion_, "%s", update.version);

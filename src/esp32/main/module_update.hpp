@@ -16,7 +16,7 @@ public:
     // The UART loop's ModuleUpdate request: false refuses it.
     bool handle(const Frame &request, Frame &reply, uint32_t now);
     // The same requests from the web page; false when another is under way or nothing was found.
-    bool request(module_update::Request request);
+    bool request(module_update::Request request, bool device = false);
     State state() const { return state_.load(); }
     uint8_t percent() const { return percent_.load(); }
     const char *version() const { return header_.version; } // Zero padded to VersionBytes.
@@ -39,6 +39,7 @@ private:
     Job job_ = Job::CheckFile;
     module_update::Header header_{};
     bool online_ = false; // header_ came from the online link.
+    uint8_t rechecks_ = 0;
     uint32_t checkedAt_ = 0;
     bool checked_ = false;
     char device_[module_update::VersionBytes + 1]{};

@@ -276,6 +276,8 @@ void Link::accept(const Frame &frame, uint32_t now, InstrumentUsb &usb) {
             update_.channel = module_update::Channel(frame.data[3]);
             std::memcpy(update_.version, text, std::min<size_t>(length, module_update::VersionBytes));
             if (running) std::memcpy(update_.running, text + length + 1, std::min<size_t>(running, module_update::VersionBytes));
+            const size_t runningLength = strnlen(text + length + 1, running);
+            update_.asked = runningLength + 1 < running && (text[length + runningLength + 2] & module_update::AskedFlag);
         }
         ++revision_;
         return;

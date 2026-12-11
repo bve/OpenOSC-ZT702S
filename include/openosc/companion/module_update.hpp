@@ -6,8 +6,8 @@
 // the state ({Query, model (2 bytes), firmware version} also gives the device's model, for the online links, and version), {Install}
 // installs what was found, {CheckOnline} looks for the module file online, {FetchFirmware} loads the
 // instrument's firmware file online into /openosc/UPDATE, {SetChannel, channel} picks the online links
-// (Channel). The reply is {result, state, percent, channel, version, 0, the running version}; OnlineFlag in the state byte
-// marks a version found online.
+// (Channel). The reply is {result, state, percent, channel, version, 0, the running version, 0, flags}; OnlineFlag in
+// the state byte marks a version found online, AskedFlag in flags one the device's own check found (not the web page's).
 // A module without it answers Failed.
 namespace openosc::companion::module_update {
 inline constexpr char File[] = "/openosc/UPDATE/WIRELESS.OSM";
@@ -25,7 +25,7 @@ static_assert(sizeof(Header) == 64);
 enum class State : uint8_t { Unknown, Checking, None, Available, Staging, Failed, Fetching, CheckingOnline };
 enum Request : uint8_t { Query, Install, CheckOnline, FetchFirmware, SetChannel };
 enum class Channel : uint8_t { Release, Dev, Custom }; // The online links: presets for the model, or the user's own.
-inline constexpr uint8_t OnlineFlag = 0x80;
+inline constexpr uint8_t OnlineFlag = 0x80, AskedFlag = 1;
 
 // Whether version a is newer than b, as the online update decides: x.y.z first, then a dev build of x.y.z
 // after its release, then the dev build's date and number ("0.23.20-702s-dev.20261210.7"). Each is read up to

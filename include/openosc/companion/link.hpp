@@ -30,6 +30,7 @@ public:
         module_update::State state = module_update::State::Unknown;
         uint8_t percent = 0;
         bool online = false; // Found online, not in /openosc/UPDATE.
+        bool asked = false;  // Found by the device's own check, before a restart too.
         module_update::Channel channel = module_update::Channel::Release;
         char version[module_update::VersionBytes + 1]{};
         char running[module_update::VersionBytes + 1]{}; // The module's own.

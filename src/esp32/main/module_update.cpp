@@ -10,6 +10,7 @@
 #include "esp_image_format.h"
 #include "esp_ota_ops.h"
 #include "esp_rom_crc.h"
+#include "nvs.h"
 #include <algorithm>
 #include <cstring>
 #include <memory>
@@ -20,6 +21,30 @@ namespace {
 using files::Operation;
 using files::Status;
 using module_update::Header;
+// Whether the last online check was the device's own (not the web page's): the device offers what it found, also
+// after its restart, which switches this module off: kept in the NVS.
+int8_t deviceAsked = -1; // -1: not read yet.
+bool asked() {
+    if (deviceAsked < 0) {
+        uint8_t value = 0;
+        nvs_handle_t nvs;
+        if (nvs_open("update", NVS_READONLY, &nvs) == ESP_OK) {
+            nvs_get_u8(nvs, "asked", &value);
+            nvs_close(nvs);
+        }
+        deviceAsked = value != 0;
+    }
+    return deviceAsked;
+}
+void ask(bool value) {
+    if (asked() == value) return;
+    deviceAsked = value;
+    nvs_handle_t nvs;
+    if (nvs_open("update", NVS_READWRITE, &nvs) != ESP_OK) return;
+    nvs_set_u8(nvs, "asked", value);
+    nvs_commit(nvs);
+    nvs_close(nvs);
+}
 using module_update::Request;
 
 // One file of the instrument, read in order over the link, in a session of its own.
@@ -114,8 +139,13 @@ bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
             device_[request.size - 3] = 0;
         }
         const auto state = state_.load();
-        if ((state == State::Unknown || state == State::None || state == State::Failed) &&
-            (!checked_ || now - checkedAt_ >= 10000)) { // A file can arrive at any time.
+        const bool due = !checked_ || now - checkedAt_ >= 10000;
+        if ((state == State::Unknown || state == State::Failed) && due && rechecks_ < 6 && model_.load() && asked()) {
+            ++rechecks_; // Started again with the device: its check again, a few times while Wi-Fi comes up.
+            checked_ = true;
+            checkedAt_ = now;
+            start(State::CheckingOnline, Job::CheckOnline);
+        } else if ((state == State::Unknown || state == State::None || state == State::Failed) && due) { // A file can arrive at any time.
             checked_ = true;
             checkedAt_ = now;
             start(State::Checking, Job::CheckFile);
@@ -125,7 +155,7 @@ bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
         if (request.size != 2 || request.data[1] > uint8_t(online::Channel::Custom)) return false;
         links.channel = online::Channel(request.data[1]);
         if (!online::save(links)) return false;
-    } else if (request.size != 1 || !this->request(Request(request.data[0]))) {
+    } else if (request.size != 1 || !this->request(Request(request.data[0]), true)) {
         return false;
     }
     reply.data[1] = uint8_t(state_.load()) | (online_ ? module_update::OnlineFlag : 0);
@@ -137,15 +167,26 @@ bool ModuleUpdate::handle(const Frame &request, Frame &reply, uint32_t now) {
     const char *running = esp_app_get_description()->version;
     const auto runningLength = strnlen(running, module_update::VersionBytes);
     std::memcpy(reply.data + 5 + length, running, runningLength);
-    reply.size = 5 + length + runningLength;
+    reply.data[5 + length + runningLength] = 0;
+    reply.data[6 + length + runningLength] = asked() ? module_update::AskedFlag : 0;
+    reply.size = 7 + length + runningLength;
     return true;
 }
 
-bool ModuleUpdate::request(Request request) {
+bool ModuleUpdate::request(Request request, bool device) {
     switch (request) {
-    case Request::Install: return state_.load() == State::Available && start(State::Staging, Job::Install);
-    case Request::CheckOnline: return start(State::CheckingOnline, Job::CheckOnline);
-    case Request::FetchFirmware: return start(State::Fetching, Job::Fetch);
+    case Request::Install:
+        if (state_.load() != State::Available || !start(State::Staging, Job::Install)) return false;
+        ask(false);
+        return true;
+    case Request::CheckOnline:
+        if (busy_.load()) return false;
+        ask(device); // Before the check, whose end may clear it.
+        return start(State::CheckingOnline, Job::CheckOnline);
+    case Request::FetchFirmware: // From the web page: its module button installs the module, not the device.
+        if (!start(State::Fetching, Job::Fetch)) return false;
+        if (!device) ask(false);
+        return true;
     default: return false;
     }
 }
@@ -219,6 +260,7 @@ void ModuleUpdate::checkOnline() {
     header_ = header; // Its version also tells the instrument whether its own firmware is current.
     online_ = true;
     state_ = newer(header) ? State::Available : State::None;
+    if (state_ == State::None) ask(false); // Nothing to offer after a restart.
 }
 
 void ModuleUpdate::install() {
