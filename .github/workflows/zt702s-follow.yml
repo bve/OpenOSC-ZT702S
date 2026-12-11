@@ -65,9 +65,21 @@ jobs:
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
           BEFORE=$(git rev-parse HEAD)
           if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
-            { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; git diff --name-only --diff-filter=U | sed 's/^/- /'; } \
-              | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 1
+            # The i18n tables are generated from locales/: when they are all that conflicts, generate them again.
+            OTHERS=$(git diff --name-only --diff-filter=U \
+              | grep -vxF -e include/openosc/i18n/text_id.hpp -e src/i18n/catalog.cpp || true)
+            if [ -z "$OTHERS" ]; then
+              git checkout --ours -- include/openosc/i18n/text_id.hpp src/i18n/catalog.cpp
+              python3 scripts/i18n.py generate && python3 scripts/i18n.py check \
+                || { echo "The i18n tables of OpenOSC $TAG do not generate." | tee -a "$GITHUB_STEP_SUMMARY" conflicts.md; exit 1; }
+              git add include/openosc/i18n/text_id.hpp src/i18n/catalog.cpp
+              git commit -q --no-edit
+              echo "The i18n tables conflicted only: generated again from locales/." | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; echo "$OTHERS" | sed 's/^/- /'; } \
+                | tee -a "$GITHUB_STEP_SUMMARY" conflicts.md
+              exit 1
+            fi
           fi
           # The run's token may not push workflow files: keep ours, and name OpenOSC's changes to them for a hand merge.
           if [ "$(git rev-parse HEAD)" != "$BEFORE" ] && ! git diff --quiet "$BEFORE" HEAD -- .github/workflows; then
@@ -201,3 +213,17 @@ jobs:
               echo "$ours: pre-release $want_pre, as OpenOSC $tag." | tee -a "$GITHUB_STEP_SUMMARY"
             fi
           done < ours.txt
+
+      # A stop (merge conflict, failed build) opens an issue, once per release, so it is seen without watching the runs.
+      - name: Report a stop
+        if: failure() && inputs.dry_run != true && steps.find.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          TITLE="OpenOSC $TAG: not taken over by itself"
+          OPEN=$(gh issue list -R bve/OpenOSC-ZT702S --state open --search "\"$TITLE\" in:title" --json number --jq 'length')
+          [ "$OPEN" = "0" ] || exit 0
+          { if [ -s conflicts.md ]; then cat conflicts.md; else echo "The run stopped before publishing anything."; fi
+            echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > stop.md
+          gh issue create -R bve/OpenOSC-ZT702S --title "$TITLE" --body-file stop.md
