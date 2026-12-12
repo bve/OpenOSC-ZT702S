@@ -228,6 +228,39 @@ station, and Bluetooth LE worked. The four pads beside the battery holder are ma
 On an ESP32-S3 SuperMini (OpenOSC 0.23.19 and later) the link is on **GPIO13** (to S) and **GPIO12** (to D) instead; the
 rest is the same. This firmware talks to both alike, but an S3 on a ZT-702S has not been tried yet.
 
+### ESP32-C5 (2.4 and 5 GHz)
+
+An ESP32-C5 board or module sees and joins 5 GHz networks too. Its module images come from the ESP32-C5 target of the
+[Wireless Module](https://github.com/bve/OpenOSC/tree/main/src/esp32#esp32-c5) (build them as described there). The link
+uses the ESP32-C3's pins: **GPIO4** to S and **GPIO3** to D.
+
+![ESP32-C5 wiring on the ZT-702S: a board with a 5 V input, and a bare module with a low-dropout regulator](images/esp32c5-wiring.svg)
+
+| ESP32-C5 | ZT-702S pad | MCU pin | |
+| --- | --- | --- | --- |
+| GPIO4 | **S** | PA14 (SWCLK) | Instrument to module, and the wake pulse |
+| GPIO3 | **D** | PA13 (SWDIO) | Module to instrument |
+| GND | **G** | | |
+| a board's 5 V input, or a low-dropout 3.3 V regulator for a bare module | **V** | | about 4.15 V with the meter on |
+
+- **A board with a 5 V input** (such as the ESP32-C5-DevKitC-1, which brings out all its free GPIOs): V to its 5 V pin,
+  through its own regulator, as for the C3 SuperMini. Check that the board exposes GPIO3 and GPIO4: the XIAO ESP32-C5's
+  edge pins, for one, don't.
+- **A bare module** (WROOM-1 style, for example an ESPC5-32 taken off its carrier): V through a low-dropout regulator to
+  3V3, a pull-up of 10 to 12 kΩ with 1 µF to ground on EN, and 220 to 470 µF next to the module's 3V3 pin. Flash it over
+  USB first (GPIO13 and GPIO14 are USB D− and D+).
+- **Not an AMS1117.** Tried: from V it gives only about 2.8 to 3.0 V. The ESP32-C5 needs 3.0 to 3.6 V and draws about
+  300 mA peaks when its radio starts, so it reset in a loop, never answered the meter ("No reply") and the meter's screen
+  flickered, worse with a higher Wi-Fi TX power and a lower cell. Use an AP2112K-3.3 or ME6211C33 (SOT-23-5, pin 1 VIN, 2
+  GND, 3 EN tied to VIN, 5 VOUT). Never connect V straight to 3V3: a full cell's 4.2 V is above the ESP32-C5's 3.6 V.
+- **Keep GPIO10 free.** It is the ESP32-C5's Recovery pin: held low at power-up, the module starts ESP Recovery (its
+  hotspot for updates) and not the link, and the meter says "No reply". A wire from S landed on GPIO10 by mistake did
+  exactly that; GPIO28 is a strapping pin, leave it free too.
+
+Tried by one user on a ZOYI ZT-702S with an ESPC5-32 module (ESP32-C5HF4, 4 MiB in-package flash), first behind an
+AMS1117 (see above), with the module images of an ESP32-C5 port of OpenOSC 0.23.10 and this port 0.23.10-702s: the
+module's access point, 5 GHz networks in its scan, the link and the wake from the meter.
+
 Tried on a second XE-702S with an ESP32-C3 SuperMini, V to its 5V pin:
 - **V is switched.** With the cell in and the meter off, the module gets no power: its red LED is dark. So it does not drain
   the cell while the meter is off. The 4.15 V above is with the meter on, or on USB without a cell, which the meter also
