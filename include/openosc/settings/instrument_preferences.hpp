@@ -35,9 +35,6 @@ struct ScopePreferences {
     uint32_t longerRecord = 1;
     // InterleaveMode: Off/On/Auto. Defaults: ZT706S Auto (its factory rule), ZT703S Off (Auto: MKR's rule).
     uint32_t interleave = board::Current::Features.adcInterleave ? 2 : 0;
-    // EquivalentTimeMode: Off/Auto, where the board folds records (Capabilities::equivalentTimeNs). Off by
-    // default: it is for repetitive signals, and shows a signal that is not as a mixture of its records.
-    uint32_t equivalentTime = 0;
     // A service choice (FactoryRecordPolicy: 0 auto, 1 long, 2 compact, 3 mkr) for reading the factory record
     // at the NEXT start (DataAccess::initialize); Reload settings never re-reads the record. Only on
     // outside evidence about an ambiguous record (docs/ZERO_CALIBRATION.md); files without it: auto.
@@ -53,6 +50,10 @@ struct ScopePreferences {
     // The video trigger's event (bits 0-2) and standard (bit 3), packed into the tail padding so that
     // Preferences does not grow.
     uint8_t triggerVideo = 0;
+    // EquivalentTimeMode: Off/Auto, where the board folds records (Capabilities::equivalentTimeNs). Off by
+    // default: it is for repetitive signals, and shows a signal that is not as a mixture of its records.
+    // A byte in the padding after triggerVideo: the Preferences stay at their size limit.
+    uint8_t equivalentTime = 0;
     uint8_t triggerVideoEvent() const { return triggerVideo & 7; }
     uint8_t triggerVideoStandard() const { return triggerVideo >> 3 & 1; }
     void triggerVideoMode(uint8_t standard, uint8_t event) { triggerVideo = uint8_t((standard & 1) << 3 | (event & 7)); }
