@@ -2,8 +2,8 @@
 """Build OpenOSC for the XE-702S: one .ZTK update file. The factory bootloader installs part 1 from it, the loader in
 part 1 the two other parts from its tail (link.ld, src/loader.c).
 
-Usage: pio run -e zt702s_firmware, or without PlatformIO: python boards/zt702s/build.py [--all] [-v]
-The latter needs Python 3.9 or newer and arm-none-eabi-gcc 12 or newer: on the PATH, or its bin folder in the variable ARM_GCC_BIN.
+Usage: python boards/zt702s/build.py [--all] [-v], with Python 3.9 or newer and arm-none-eabi-gcc 15: on the PATH, or its
+bin folder in the variable ARM_GCC_BIN. pio run -e zt702s_firmware runs it with PlatformIO's GCC 12, whose part 1 overflows.
 Output in build/zt702s/: 702S-OPENOSC.ZTK to install, osc.elf, osc.map, osc.sym.
 A dev build sets OPENOSC_DEV (dev.<YYYYMMDD>.<n>): its version, in About and *IDN?, is <VERSION>-702s-dev.<YYYYMMDD>.<n>.
 """
@@ -92,8 +92,9 @@ ADDED = {                  # texts OpenOSC does not have
 }
 
 
-def english_catalog():
-    """OpenOSC's own generator on a locale folder that lists English alone."""
+def english_catalog(used=None):
+    """OpenOSC's own generator on a locale folder that lists English alone. With used, a text no source of this
+    build names keeps only its placeholders (or "-"): its identifier stays, the flash keeps only what the 702 can show."""
     (GEN / 'locales').mkdir(parents=True, exist_ok=True)
     (GEN / 'include/openosc/i18n').mkdir(parents=True, exist_ok=True)
     en = json.loads((OSC / 'locales/en.json').read_text(encoding='utf8'))
@@ -102,6 +103,11 @@ def english_catalog():
         en['strings'][key] = text
     if ADDED.keys() & en['strings'].keys(): sys.exit('a text of ADDED exists already')
     en['strings'].update(ADDED)
+    for key, text in en['strings'].items() if used is not None else ():
+        if i18n.camel(key) not in used:   # its placeholders stay, so the header and its argument counts stay the same
+            full = text['full'] if isinstance(text, dict) else text
+            stub = ' '.join('{%s}' % name for name in dict.fromkeys(i18n.placeholders(full, key))) or '-'
+            en['strings'][key] = {k: v for k, v in text.items() if k in ('args', 'note')} | {'full': stub} if isinstance(text, dict) else stub
     (GEN / 'locales/en.json').write_text(json.dumps(en, ensure_ascii=False), encoding='utf8')
     (GEN / 'locales/languages.json').write_text(json.dumps({'schema': 1, 'languages': [{'code': 'en', 'complete': True}]}))
     i18n.LOCALES, i18n.HEADER, i18n.CATALOG, i18n.ROOT = GEN / 'locales', GEN / 'include/openosc/i18n/text_id.hpp', GEN / 'catalog.cpp', GEN
@@ -112,6 +118,23 @@ def english_catalog():
     if rc: sys.exit('i18n catalog generation failed')
     for p, (data, st) in old.items():           # unchanged output keeps its time: no rebuild
         if p.read_bytes() == data: os.utime(p, ns=(st.st_atime_ns, st.st_mtime_ns))
+
+
+def used_texts():
+    """The TextIds the sources of this build name, after the preprocessor: code for other boards does not count."""
+    cache, srcs = BUILD / 'texts_used.json', upstream() + sorted((HERE / 'src').glob('*.cpp'))
+    if cache.exists() and cache.stat().st_mtime > max([p.stat().st_mtime for p in srcs + [pathlib.Path(__file__)]] + [newest_header()]):
+        return set(json.loads(cache.read_text()))
+    cmd = [str(GXX)] + FLAGS + CXX + ['-E', '-P', '-w']
+    def scan(src):
+        r = subprocess.run(cmd + [str(src)], capture_output=True, text=True, errors='replace')
+        if r.returncode: sys.exit(f'{src.name} does not preprocess')
+        return set(re.findall(r'::(\w+)', r.stdout))  # any qualified name: aliases (using T = TextId) count too
+    with concurrent.futures.ThreadPoolExecutor(12) as pool:
+        used = set().union(*pool.map(scan, srcs))
+    assert 'MeasureFrequency' in used, 'the text scan missed a name used through an alias'
+    cache.write_text(json.dumps(sorted(used)))
+    return used
 
 
 def newest_header():
@@ -167,7 +190,8 @@ def compile_one(job):
 
 def main():
     BUILD.mkdir(parents=True, exist_ok=True)
-    english_catalog()
+    english_catalog()               # every text first: the header the sources are scanned with
+    english_catalog(used_texts())
     hot_code()
     faces = {p.name: p for d in (OSC / 'src/ui/fonts', HERE / 'fonts') for p in sorted(d.glob('*.c'))
              if not p.name.startswith('cjk_') and p.stem not in DROPPED_FACES}
@@ -223,7 +247,7 @@ def main():
     if '--bigram' in sys.argv:                  # for the emulator alone: to measure what the heaps and the stack really take
         script, ram = BUILD / 'bigram.ld', 0x20080000
         script.write_text((HERE / 'link.ld').read_text().replace('LENGTH = 0x37F00', 'LENGTH = 0x80000'))
-    r = subprocess.run([str(GXX)] + ARCH + [OPT, '-ffunction-sections', '-fdata-sections', '-flto=12', '-nostartfiles', '--specs=nano.specs', '--specs=nosys.specs',
+    r = subprocess.run([str(GXX)] + ARCH + [OPT, '-ffunction-sections', '-fdata-sections', '-flto=12', '-flto-partition=one', '-nostartfiles', '--specs=nano.specs', '--specs=nosys.specs',
                         '-L', str(BUILD), '-T', str(script), '-Wl,--gc-sections'] + [f'-Wl,--defsym=openosc_{a}=openosc_{b}' for a, b in DROPPED_FACES.items()] + (['-Wl,-u,wire_test'] if '--wire-test' in sys.argv else []) + [f'-Wl,-Map={BUILD / "osc.map"}', f'@{rsp}', '-lm',
                         '-o', str(elf)], capture_output=True, text=True)
     err = '\n'.join(l for l in r.stderr.splitlines() if 'is not implemented and will always fail' not in l and 'in function `_' not in l

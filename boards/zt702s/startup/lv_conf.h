@@ -3,7 +3,7 @@
 #define LV_CONF_H
 #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 #define LV_USE_OS LV_OS_NONE
-#define LV_MEM_SIZE (42 * 1024U + 512U)
+#define LV_MEM_SIZE (41 * 1024U + 512U) /* Peak use 28.6 KiB measured (Settings > Device > Memory); 1 KiB went to the DCF77 Roll history. */
 #define LV_USE_DRAW_DMA2D 0
 /* Redraw at most every 16 ms. LVGL's default is 33 ms (30 fps), OpenOSC's own configuration 6 ms. Only a screen
    that changed is drawn, so the multimeter's digits still redraw only with a reading (about 3 a second). */

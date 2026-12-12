@@ -23,6 +23,8 @@ build_fonts.OUTPUT = out
 m = build_fonts.manifest()
 build_fonts.converter = lambda m: ['npx.cmd' if sys.platform == 'win32' else 'npx', '--yes', f"{m['converter']['package']}@{m['converter']['version']}"]
 plan = build_fonts.plan
-build_fonts.plan = lambda m: (plan(m)[0], {})    # no CJK subsets: startup/no_cjk.c stands in for them
+# No CJK subsets (startup/no_cjk.c stands in for them) and no Cyrillic: the manifest's default symbols carry it for
+# Russian units, English never shows it. The line metrics still come from the full default set.
+build_fonts.plan = lambda m: ({f: [c for c in cs if not 0x400 <= c <= 0x4FF] for f, cs in plan(m)[0].items()}, {})
 build_fonts.generate(m, False)
 for f in sorted(out.glob('*.c')): print(f.name, f.stat().st_size, 'was', (real / f.name).stat().st_size)

@@ -53,11 +53,20 @@ SECTIONS
     _hot_end = .;
   } > FLASH1
 
+  /* In part 1, ahead of the patterns of .part3 and .part2, which the decoders of OpenOSC 0.23.22 filled: the DCF77
+     and SDI-12 decoders and the setting paths (none runs in the loader or start-up). */
+  .text1 : {
+    *(.text._ZN7openosc8decoding9protocols12Dcf77Decoder* .text._ZNK7openosc8decoding9protocols12Dcf77Decoder*)
+    *(.text._ZN7openosc8decoding9protocols12Sdi12Decoder* .text._ZNK7openosc8decoding9protocols12Sdi12Decoder*)
+    *(.text._ZN7openosc8decoding14EnvelopeStream* .text._ZN7openosc8decoding9DecodeJob16publishRollDcf77*)
+    *(.text._ZN7openosc12SettingPaths*)
+  } > FLASH1
+
   .part3 : {
     _part3_start = .;
     *(.text._ZN7openosc21ApplicationController* .text._ZNK7openosc21ApplicationController*)
     *(.text._ZN7openosc4scpi* .text._ZNK7openosc4scpi* .text._ZN7openosc17InstrumentBackend* .text._ZNK7openosc17InstrumentBackend*)
-    *(.text._ZN7openosc12SettingPaths* .text._ZN7openosc8MenuRows*)
+    *(.text._ZN7openosc8MenuRows*)
     *(.text._ZN7openosc11calibration* .text._ZNK7openosc11calibration*)
     *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore*)
     *(.text._ZN7openosc6zt702s17backupFactoryData*)
