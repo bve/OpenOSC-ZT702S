@@ -60,8 +60,15 @@ Once by hand; from then on Settings > Device > Update does it online. Every file
 | The module runs | File | How |
 | --- | --- | --- |
 | Nothing yet, or another firmware | `OpenOSC-Wireless-ESP32-C3-USB.bin`, the whole image | Take it off the device and connect its USB to a computer; hold **BOOT**, press **RESET**. Flash the file at address **0x0**: in Chrome or Edge with [ESP Tool](https://espressif.github.io/esptool-js/) (Connect, Flash Address `0x0`, Program), or `esptool.py --chip esp32c3 write_flash 0x0 OpenOSC-Wireless-ESP32-C3-USB.bin`. Its settings start fresh: Wi-Fi access point `OpenOSC-xxxxxx`, password `12345678`. |
-| OpenOSC from before the online update (its page asks to update Recovery) | `OpenOSC-Wireless-ESP32-C3-Recovery.bin`, then `OpenOSC-Wireless-ESP32-C3.bin` | On the module's web page, section **ESP32-C3 Update**: **Update Recovery** with the first, then **Update module app** with the second. Its settings stay. |
+| OpenOSC from before the online update (its page asks to update Recovery) | `OpenOSC-Wireless-ESP32-C3-Recovery.bin`, then `OpenOSC-Wireless-ESP32-C3.bin` | On the module's web page, section **ESP32-C3 Files** (picture below): **Update Recovery** with the first, then **Update module app** with the second. Its settings stay. |
 | OpenOSC with the online update | none | Nothing to do: after the device's update it offers **WIRELESS MODULE UPDATE?**. |
+
+| The module's web page, **ESP32-C3 Files**: its files by hand | Then **Update**: the online update from here on |
+| --- | --- |
+| ![ESP32-C3 Files: Update module app and Update Recovery](../boards/zt702s/images/update-web-files.png) | ![Update: channel, versions, Check for updates](../boards/zt702s/images/update-web.png) |
+
+**3. From then on** the device and the module update online: on the device (Settings > Device > Update) or on the
+module's web page, as in [Online update](#online-update).
 
 Wiring and the module's first setup: [Wireless Module](../boards/zt702s/README.md#wireless-module).
 
@@ -80,13 +87,17 @@ module update themselves, without a computer or the bootloader's F2:
    itself and restarts in about a minute.
 3. After the restart it offers **WIRELESS MODULE UPDATE?**: **Install**. The module updates in about 2 minutes and
    comes back on the same Wi-Fi.
-4. The same from the browser: the module's web page, section **Update**: **Check for updates**, then **Update**.
+4. The same from the browser: the module's web page, section **Update**: pick the channel, **Check for updates**
+   (a newer version shows in green with *(new)*), then **Update** in the device's row. The status under *Versions*
+   counts the download up; then the device installs and restarts, and the module follows.
 
 | Settings > Device > Update | Install after the download |
 | --- | --- |
 | ![Settings > Device > Update](../boards/zt702s/images/update-settings.png) | ![INSTALL UPDATE?](../boards/zt702s/images/update-install.png) |
-| **Module update after the restart** | **The module's web page** |
+| **Module update after the restart** | **The module's web page: a newer version found** |
 | ![WIRELESS MODULE UPDATE?](../boards/zt702s/images/update-module.png) | ![Update on the module's web page](../boards/zt702s/images/update-web.png) |
+| **The web page during the device's download** | |
+| ![Downloading the device update 48 %](../boards/zt702s/images/update-web-progress.png) | |
 
 **Update channel** (on the same page): **Dev build** loads the newest [dev build](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s);
 **Release** the latest `-702s` release, from the first release that has the update files; **Pre-release** the newest
