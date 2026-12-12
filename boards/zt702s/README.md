@@ -294,8 +294,9 @@ ARM_GCC_BIN=/path/to/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin python boards/zt702s
 The result is `build/zt702s/702S-OPENOSC.ZTK`. `pio run -e zt702s_firmware` starts the same script with PlatformIO's GCC 12,
 whose code no longer fits part 1 since OpenOSC 0.23.22. `pio run` alone builds the other two devices.
 
-Since 0.23.22 the build keeps only the English texts the code of this device names (the others become a placeholder),
-links with one LTO partition, and its faces carry no Cyrillic: the device shows English alone.
+Since 0.23.22 the build keeps only the English texts the code of this device names, links with one LTO partition, and
+its faces carry no Cyrillic: the device shows English alone. `startup/libm.c` replaces newlib's pow, sin, cos, sinf and
+cosf with smaller ones for the arguments OpenOSC uses (`tests/libm_check.c` compares them on a computer).
 
 | Path | |
 | --- | --- |
