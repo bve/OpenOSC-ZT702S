@@ -28,7 +28,7 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
   that needs one channel, FFT with THD, persistence, density, history, cursors, reference trace and measurements.
 - **Equivalent time:** a repetitive signal at 240 MS/s (4.17 ns a point) at 500 ns/div and faster.
 - **Decoders:** UART, RS-232, RS-485, LIN, CAN, DMX512, 1-Wire, Modbus, WS2812, infrared (NEC, RC-5, RC-6),
-  MAVLink, SBUS, CRSF and DShot, with CSV export. Decoders that need a clock line or a second channel are not possible.
+  MAVLink, SBUS, CRSF, DShot, DCF77 and SDI-12, with CSV export. Decoders that need a clock line or a second channel are not possible.
 - **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, trend chart, hold modes, charge counter,
   CSV logging, dBm, high-voltage warning, diode tones and readings sent as text over the generator terminal.
 - **Generator:** a square wave from 0.1 Hz to 5 MHz with adjustable duty on the probe compensation terminal.
