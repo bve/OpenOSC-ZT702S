@@ -133,11 +133,11 @@ struct Protocols {
 #if OPENOSC_BOARD == 702
     static constexpr Protocol Offered[] = {Protocol::Off, Protocol::Uart, Protocol::Lin, Protocol::Can, Protocol::Rs232, Protocol::Rs485,
                                            Protocol::Dmx512, Protocol::OneWire, Protocol::Modbus, Protocol::Ws2812, Protocol::Ir, Protocol::Mavlink,
-                                           Protocol::Sbus, Protocol::Crsf, Protocol::Dshot};
+                                           Protocol::Sbus, Protocol::Crsf, Protocol::Dshot, Protocol::Dcf77, Protocol::Sdi12};
 #else
     static constexpr Protocol Offered[] = {Protocol::Off, Protocol::Uart, Protocol::I2c, Protocol::Spi, Protocol::Lin, Protocol::Can, Protocol::Rs232,
                                            Protocol::Rs485, Protocol::Dmx512, Protocol::OneWire, Protocol::Modbus, Protocol::Ws2812, Protocol::Ir, Protocol::Mdio,
-                                           Protocol::Mavlink, Protocol::Sbus, Protocol::Crsf, Protocol::Dshot};
+                                           Protocol::Mavlink, Protocol::Sbus, Protocol::Crsf, Protocol::Dshot, Protocol::Dcf77, Protocol::Sdi12};
 #endif
     static constexpr unsigned OfferedCount = sizeof Offered / sizeof *Offered;
     static unsigned offeredIndex(Protocol protocol) {
