@@ -10,6 +10,7 @@ include/openosc/instrument/data_access.hpp: #if OPENOSC_BOARD == 703
 include/openosc/instrument/data_access.hpp: #if OPENOSC_BOARD == 703
 include/openosc/instrument/data_access.hpp: #if OPENOSC_BOARD == 703
 src/application/companion/link.cpp: #if OPENOSC_BOARD == 706
+src/application/companion/menu.cpp: uint8_t query[3 + companion::module_update::VersionBytes] = {companion::module_update::Query, uint8_t(OPENOSC_BOARD), uint8_t(OPENOSC_BOARD >> 8)};
 src/application/controller.cpp: #if OPENOSC_BOARD == 703
 src/application/controller.cpp: #if OPENOSC_BOARD == 703
 src/application/controller.cpp: #if OPENOSC_BOARD == 703

@@ -25,4 +25,4 @@ OpenOSC's storage journal is off on this device: its factory bootloader shows th
 
 Keys, functions and limits are in the [port's README](https://github.com/bve/OpenOSC-ZT702S/blob/@RELEASE@/boards/zt702s/README.md).
 
-Licence: GPL-3.0. The source is the tag `@RELEASE@`; build it with `pio run -e zt702s_firmware`.
+Licence: GPL-3.0. The source is the tag `@RELEASE@`; build it with `python boards/zt702s/build.py` and the Arm GNU toolchain 15 (boards/zt702s/README.md, Build).
