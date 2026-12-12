@@ -44,9 +44,9 @@ bool escaped(char *&out, const char *end, const char *text) {
 bool onlinePanel(char *out, size_t capacity, const ModuleUpdate &update) {
     const auto links = online::load();
     const uint16_t model = update.model();
-    char firmware[online::UrlBytes] = "", module[online::UrlBytes] = "";
-    online::firmwareUrl(links, model, firmware);
-    online::moduleUrl(links, model, module);
+    // The fields show with Own links only: their saved links, never a lookup (Pre-release asks GitHub, a second TLS
+    // session beside a download is more than the module's heap).
+    const char *firmware = links.firmware, *module = links.module;
     const auto channel = links.channel;
     const char *end = out + capacity;
     int n = std::snprintf(out, capacity,
