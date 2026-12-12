@@ -89,6 +89,7 @@ constexpr Node Nodes[] = {
      [](const Settings &s) -> int64_t { return s.rs485.inverted; }, [](Settings &s, int64_t v) { s.rs485.inverted = uint8_t(v); }},
     {"DECode:RS485:THReshold", Kind::Millivolts, nullptr, -Mv, Mv,
      [](const Settings &s) -> int64_t { return s.rs485.thresholdMv; }, [](Settings &s, int64_t v) { s.rs485.thresholdMv = int32_t(v); }},
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     {"DECode:I2C:SDA", Kind::Choice, Channels, 0, 1,
      [](const Settings &s) -> int64_t { return s.i2c.sdaChannel; }, [](Settings &s, int64_t v) { s.i2c.sdaChannel = uint8_t(v); }},
     {"DECode:SPI:SCLK", Kind::Choice, Channels, 0, 1,
@@ -105,6 +106,7 @@ constexpr Node Nodes[] = {
      [](const Settings &s) -> int64_t { return s.spi.gapNs; }, [](Settings &s, int64_t v) { s.spi.gapNs = uint32_t(v); }},
     {"DECode:SPI:POINt", Kind::Integer, nullptr, 0, INT32_MAX,
      [](const Settings &s) -> int64_t { return s.spi.manualStart; }, [](Settings &s, int64_t v) { s.spi.manualStart = uint32_t(v); }},
+#endif
     {"DECode:LIN:BAUD", Kind::Integer, nullptr, Protocols::MinimumBaud, Protocols::MaximumBaud,
      [](const Settings &s) -> int64_t { return s.lin.baud; }, [](Settings &s, int64_t v) { s.lin.baud = uint32_t(v); }},
     {"DECode:LIN:CHECksum", Kind::Choice, Checksums, 0, 1,

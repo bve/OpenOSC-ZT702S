@@ -75,9 +75,11 @@ const char *lineRole(Protocol p, bool first, const decoding::Settings &s) { // T
     case Protocol::Dshot: return "SIG";
     case Protocol::Dcf77: return "DCF";
     case Protocol::Sdi12: return "DATA";
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     case Protocol::Mdio: return (s.channel == 0) == first ? "MDC" : "MDIO";
     case Protocol::I2c: return (s.i2c.sdaChannel == 0) == first ? "SDA" : "SCL";
     case Protocol::Spi: return (s.spi.clockChannel == 0) == first ? "SCLK" : tr(TextId::DecoderDataLine);
+#endif
     case Protocol::Can: return "RXD";
     case Protocol::Rs485: case Protocol::Dmx512: case Protocol::Modbus: return "RO";
     default: return "";
@@ -99,16 +101,20 @@ void DecoderProperties::layout() {
         if (s.protocol == Protocol::Uart) add(R::IdleLevel);
         add(R::UartFormat);
         break;
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     case Protocol::I2c: add(R::Sda); break;
     case Protocol::Spi:
         for (R r : {R::Sclk, R::SpiMode, R::WordBits, R::SpiOrder, R::WordStart}) add(r);
         add(s.spi.manual ? R::ManualStart : R::PauseNs);
         break;
+#endif
     case Protocol::Lin: for (R r : {R::Line, R::LinBaud, R::LinChecksum, R::LinId, R::LinLength}) add(r); break;
     case Protocol::OneWire: add(R::Line); break;
     case Protocol::Ws2812: add(R::Line); break;
     case Protocol::Ir: add(R::Line); break;
+#if OPENOSC_BOARD != 702
     case Protocol::Mdio: add(R::Line); break; // MDC's channel; MDIO on the other.
+#endif
     case Protocol::Mavlink: for (R r : {R::Line, R::UartBaud, R::IdleLevel}) add(r); break; // 8N1, LSB first.
     case Protocol::Sbus: for (R r : {R::Line, R::IdleLevel}) add(r); break; // 100 kBd 8E2; the toggle picks the polarity.
     case Protocol::Crsf: for (R r : {R::Line, R::IdleLevel}) add(r); break; // 420 kBd 8N1; idle high by default.
@@ -150,7 +156,7 @@ unsigned DecoderProperties::index(Row r) const {
 const char *DecoderProperties::notice() const {
     if (refused_ != TextId::Count) return tr(refused_);
     if (!settings_.enabled) return tr(TextId::DecoderNoticeOff);
-    if (settings_.protocol == Protocol::Spi) return tr(TextId::DecoderNoticeSpi);
+    if (OPENOSC_BOARD != 702 && settings_.protocol == Protocol::Spi) return tr(TextId::DecoderNoticeSpi);
     if (settings_.protocol == Protocol::Can) return tr(TextId::DecoderNoticeCan);
     if (settings_.protocol == Protocol::Rs232) return tr(TextId::DecoderNoticeRs232);
     if (settings_.protocol == Protocol::Dmx512) return tr(TextId::DecoderNoticeDmx);

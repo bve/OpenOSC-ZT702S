@@ -275,15 +275,17 @@ void describe(const ResultSet &set, unsigned index, char *id, unsigned idSize, c
     case IrNecFrame:
         if (IrDecoder::bits(e) >= 8) std::snprintf(id, idSize, "%0*X", int(IrDecoder::addressBits(e) / 4), IrDecoder::address(e));
         break;
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     case MdioFrame: // The PHY, then R or W, the register and the data word.
         if (MdioDecoder::bits(e) < MdioDecoder::FrameBits) { w.add("%u of 32 bits", MdioDecoder::bits(e)); return; }
         std::snprintf(id, idSize, "%02X", MdioDecoder::phy(e));
         w.add("%c%02X ", MdioDecoder::direction(e) ? MdioDecoder::direction(e) : '?', MdioDecoder::reg(e));
         break;
-    case DmxPacket: std::snprintf(id, idSize, "%02X", DmxDecoder::startCode(e)); break; // The START code, then the slots.
     case I2cTransaction:
         std::snprintf(id, idSize, (e.aux & 2) ? "%03X%c" : "%02X%c", unsigned(e.field), (e.aux & 1) ? 'R' : 'W');
         break;
+#endif
+    case DmxPacket: std::snprintf(id, idSize, "%02X", DmxDecoder::startCode(e)); break; // The START code, then the slots.
     case LinFrame: if (e.field) std::snprintf(id, idSize, "%02X", unsigned(e.field & 0x3F)); break;
     case CanFrame: {
         CanFdView v;
@@ -505,6 +507,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
             if (set.difference) w.add(" CH1-CH2"); else w.add(" %s CH%u", set.protocol() == Protocol::Rs485 ? "RO" : "RX", set.channel + 1u);
             return;
         }
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
         case 2:
             w.add("addr 0x%0*X %s %s SDA CH%u", (e.aux & 2) ? 3 : 2, unsigned(e.field), (e.aux & 1) ? "read" : "write",
                   (e.aux & 2) ? "10b" : "7b", s.i2c.sdaChannel + 1u);
@@ -512,6 +515,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
         case 3:
             w.add("mode %u %u bit %s  no CS  SCLK CH%u", s.spi.mode, s.spi.bits, s.spi.msbFirst ? "MSB" : "LSB", s.spi.clockChannel + 1u);
             return;
+#endif
         case 4: w.add("PID 0x%02X ID 0x%02X  CH%u", unsigned(e.field & 0xFF), unsigned(e.field & 0x3F), set.channel + 1u); return;
         case 5: w.add("dominant run %lu bits", static_cast<unsigned long>(e.aux)); return; // Error flag, overload.
         case 6: {
@@ -561,6 +565,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
             w.add("NEC addr %0*X cmd %02X  IR CH%u", int(IrDecoder::addressBits(e) / 4), IrDecoder::address(e),
                   IrDecoder::command(e), set.channel + 1u);
             return;
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
         case 11: {
             if (e.kind == MdioFragment) { w.add("before the first idle bit"); return; }
             if (MdioDecoder::bits(e) < MdioDecoder::FrameBits) {
@@ -572,6 +577,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
                   direction == 'R' ? "read" : direction == 'W' ? "write" : "op?", set.channel + 1u);
             return;
         }
+#endif
         case 12: {
             if (e.kind == MavlinkFragment) { w.add("before the first frame start"); return; }
             const uint32_t msg = MavlinkDecoder::messageId(e);
@@ -701,12 +707,14 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
         w.add("addr %s", (e.flags & Note) ? "16 bit" : "8 bit + inverse");
         if (e.count == 4) w.add("  cmd %s", (e.flags & CheckFailed) ? "inverse BAD" : "+ inverse ok");
         return;
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     case 11: {
         if (e.kind != MdioFrame || MdioDecoder::bits(e) < MdioDecoder::FrameBits) return;
         const unsigned st = MdioDecoder::startBits(e), op = MdioDecoder::op(e), ta = MdioDecoder::turnaround(e);
         w.add("ST 0%u OP %u%u TA %u%u pre %u", st, op >> 1, op & 1u, ta >> 1, ta & 1u, MdioDecoder::preamble(e));
         return;
     }
+#endif
     case 4:
         w.add("chk rx %02X calc %02X %s%s", unsigned(e.aux & 0xFF), unsigned(e.aux >> 8 & 0xFF),
               (e.aux >> 16 & 1) ? "enhanced" : "classic", (e.aux >> 17 & 1) ? " len table" : " len ?");
@@ -892,8 +900,10 @@ void TableText::label(const ResultSet &set, unsigned index, char *out, unsigned 
     else if (e.kind == IrRc5Frame) std::snprintf(out, capacity, "%s:%02X", id, IrDecoder::command(e));
     else if (e.kind == IrRc6Frame && !IrDecoder::rc6Mode(e)) std::snprintf(out, capacity, "%s:%02X", id, IrDecoder::command(e));
     else if (e.kind == IrNecRepeat) std::snprintf(out, capacity, "RPT");
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     else if (e.kind == MdioFrame && MdioDecoder::bits(e) == MdioDecoder::FrameBits)
         std::snprintf(out, capacity, "%s:%c%02X", id, MdioDecoder::direction(e) ? MdioDecoder::direction(e) : '?', MdioDecoder::reg(e));
+#endif
     else if (e.kind == Dcf77Frame && Dcf77Decoder::hasHour(e) && Dcf77Decoder::hasMinute(e))
         std::snprintf(out, capacity, "%02u:%02u", Dcf77Decoder::hour(e), Dcf77Decoder::minute(e));
     else if (hasId) std::snprintf(out, capacity, "%s", id);
@@ -1023,7 +1033,7 @@ void TableText::info(const Settings &s, const ResultSet *shown, const ResultSet 
     if (c.exporting) word(Must, "EXPORT", "EXP");
     if (shown && shown->samples) word(Must, "cov", "cov", percentOf(*shown), true, true);
     const unsigned qualityFirst = n;
-    if (s.protocol == Protocol::Spi) word(Must, "noCS", "nCS");
+    if (OPENOSC_BOARD != 702 && s.protocol == Protocol::Spi) word(Must, "noCS", "nCS");
     if (done && shown->lost() + shown->dropped) word(Must, "EVT>", "E>", shown->lost() + shown->dropped, true);
     if (done && shown->overflows) word(Must, "OVR", "OV", shown->overflows, true);
     if (done && shown->clipped) word(Must, "CLIP", "CL");

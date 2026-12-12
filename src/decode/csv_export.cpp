@@ -24,6 +24,7 @@ exporting::CsvContext CsvExport::context(const ResultSet &set, const Settings &s
     case Protocol::Dshot: line("SIG", set.channel, set.channel); break;
     case Protocol::Dcf77: line("DCF", set.channel, set.channel); break;
     case Protocol::Sdi12: line("DATA", set.channel, set.channel); break;
+#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
     case Protocol::I2c:
         line("SDA", s.i2c.sdaChannel, s.i2c.sdaChannel);
         line("SCL", s.i2c.sdaChannel ^ 1u, s.i2c.sdaChannel ^ 1u);
@@ -36,6 +37,7 @@ exporting::CsvContext CsvExport::context(const ResultSet &set, const Settings &s
         line("SCLK", s.spi.clockChannel, s.spi.clockChannel);
         line("DATA", s.spi.clockChannel ^ 1u, s.spi.clockChannel ^ 1u);
         break;
+#endif
     case Protocol::Can:
         if (set.difference) { line("CANH", 0, 0); line("CANL", 1, 0); } // One difference: its threshold and hysteresis.
         else line("RXD", set.channel, set.channel);
