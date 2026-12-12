@@ -217,7 +217,7 @@ The two-wire connection supports software reset through SWD. For hardware reset 
 
 ## Update the module over Wi-Fi
 
-1. Open the companion's web admin page on its access point or at its station address and select **ESP32-C3 Update** or **ESP32-S3 Update**. Use the images from the ZIP for the same chip. To update the instrument, use OpenOSC Recovery on the instrument.
+1. Open the companion's web admin page on its access point or at its station address and select **ESP32-C3 Files** or **ESP32-S3 Files**. Use the images from the ZIP for the same chip. To update the instrument, use OpenOSC Recovery on the instrument.
 2. When upgrading from the original 1.5 MiB layout, select the new Recovery image and press **Update Recovery** first. The running companion verifies the new Recovery while leaving the application and settings in place. If the transfer is interrupted, retry from this page before updating the application.
 3. Select the application image and press **Update module app**. Keep the instrument powered and the browser tab open until the module returns. If the module has the original layout, Recovery expands the slot and restarts once more before it receives the application. In AP mode, the SSID, password and address stay the same. In Station mode, Recovery rejoins the saved Wi-Fi and uses the current address for the upload.
 

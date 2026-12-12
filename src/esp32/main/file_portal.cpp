@@ -9,6 +9,8 @@ namespace openosc::companion {
 namespace {
 using files::Operation;
 using files::Status;
+// Local only, never on the wire: the link took the request but the instrument sent no reply.
+constexpr Status NoReply = Status(0xFF);
 
 bool receive(httpd_req_t *req, void *out, size_t size) {
     auto *bytes = static_cast<char *>(out);
@@ -36,7 +38,8 @@ public:
         mailbox_.release();
     }
     Status call(Operation op, const uint8_t *bytes = nullptr, unsigned size = 0) {
-        if (!claimed_ || !mailbox_.call(op, bytes, size, reply_) || reply_.size < 2) return Status::Busy;
+        if (!claimed_) return Status::Busy;
+        if (!mailbox_.call(op, bytes, size, reply_) || reply_.size < 2) return NoReply;
         answered_ = true;
         return Status(reply_.data[1]);
     }
@@ -69,6 +72,10 @@ private:
 esp_err_t error(httpd_req_t *req, Status result) {
     const char *code = "500 Internal Server Error";
     const char *message = "The instrument could not complete the SPI flash operation.";
+    if (result == NoReply) {
+        code = "504 Gateway Timeout";
+        message = "The instrument did not answer. Check that it is on and connected, then retry.";
+    }
     switch (result) {
     case Status::Invalid: code = "400 Bad Request"; message = "Invalid file path or request."; break;
     case Status::Missing: code = "404 Not Found"; message = "The file or folder was not found."; break;
