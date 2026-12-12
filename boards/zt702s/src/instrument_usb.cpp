@@ -66,7 +66,7 @@ void InstrumentUsb::receive(uint32_t now) {
             if (byte != '\r' && monitorBytes_ < sizeof monitor_ - 1) monitor_[monitorBytes_++] = char(byte);
         } else {
             if (!engine_.feed(byte, now)) return;       // Full: this byte again at the next poll.
-            if (byte == '\n') line_ = Line::Start;
+            if (byte == '\n' && !engine_.inBlock()) line_ = Line::Start; // An LF in a block's data ends no line.
         }
         ++heldAt_;
     }

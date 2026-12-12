@@ -23,6 +23,7 @@ public:
     Engine(const Engine &) = delete;
     Engine &operator=(const Engine &) = delete;
     bool feed(uint8_t byte, uint32_t now);
+    bool inBlock() const { return parser_.inBlock(); } // Its input is inside a block, where LF is data.
     bool endMessage(uint32_t now);
     void poll(uint32_t now);
     size_t read(uint8_t *output, size_t capacity);
