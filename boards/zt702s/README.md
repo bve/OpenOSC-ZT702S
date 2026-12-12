@@ -330,6 +330,24 @@ and their `-Recovery.bin`. The `-702s` releases carry them as well. After trying
 builds stay there. The release `v<version>-702s` stays as it is: the next OpenOSC
 release brings the dev builds' changes into its own `-702s` release.
 
+### Release, Pre-release and Dev build
+
+The online update's three channels each read one kind of release here:
+
+| Channel | Reads | Made by |
+|---|---|---|
+| Release | the release marked Latest | `zt702s-follow.yml`, which gives each `-702s` release OpenOSC's status for its version |
+| Pre-release | the newest `v<version>-702s` or `v<version>-702s.<n>` | `zt702s-follow.yml`: a new OpenOSC release, or by hand a port revision |
+| Dev build | `dev-702s` | `zt702s-dev.yml`, once a day or by hand |
+
+A **port revision** publishes `main` between two OpenOSC releases, once a dev build has proved itself: Actions >
+"Follow OpenOSC releases" > Run workflow with **revision** ticked. It merges nothing, builds `main` as
+`<version>-702s.<n>` (`OPENOSC_REVISION=<n>`, counting on from the last revision of that version) with all the update
+files, and publishes it as the pre-release `v<version>-702s.<n>`. When OpenOSC marks its version the latest, the newest
+revision of it becomes this port's latest release, so the Release channel finds the update files there too. Releases
+before 0.23.20-702s.1 have no update files: the Release and Pre-release channels start working from the first that has
+them.
+
 Every build ends with `Flash free:` for the three parts of the image. They cannot grow, since the bootloader and the
 calibration sit between them; under 4096 bytes in one of them the build warns (on GitHub in the run's summary), as a newer
 OpenOSC may then no longer fit. When one part is short, move functions between the parts in `link.ld`: anything in C++

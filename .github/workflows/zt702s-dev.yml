@@ -45,7 +45,7 @@ jobs:
             || BASE=$(git describe --tags --abbrev=0 --match 'v*-702s' HEAD)
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           # An OpenOSC release taken over just now has its own -702s release: the dev builds go on from there.
-          if [ "$DRY_RUN" != true ] && git tag --points-at HEAD | grep -qE '^v[0-9]+[.][0-9]+[.][0-9]+-702s$'; then
+          if [ "$DRY_RUN" != true ] && git tag --points-at HEAD | grep -qE '^v[0-9]+[.][0-9]+[.][0-9]+-702s([.][0-9]+)?$'; then
             echo "HEAD is $(git tag --points-at HEAD | head -1): no dev build." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "build=false" >> "$GITHUB_OUTPUT"; echo "move=true" >> "$GITHUB_OUTPUT"; exit 0
           fi

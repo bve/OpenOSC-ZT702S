@@ -6,6 +6,7 @@ Usage: pio run -e zt702s_firmware, or without PlatformIO: python boards/zt702s/b
 The latter needs Python 3.9 or newer and arm-none-eabi-gcc 12 or newer: on the PATH, or its bin folder in the variable ARM_GCC_BIN.
 Output in build/zt702s/: 702S-OPENOSC.ZTK to install, osc.elf, osc.map, osc.sym.
 A dev build sets OPENOSC_DEV (dev.<YYYYMMDD>.<n>): its version, in About and *IDN?, is <VERSION>-702s-dev.<YYYYMMDD>.<n>.
+A port revision sets OPENOSC_REVISION (<n>): <VERSION>-702s.<n>.
 """
 import concurrent.futures, hashlib, json, os, pathlib, re, shutil, struct, subprocess, sys, zlib
 
@@ -24,7 +25,10 @@ GEN = BUILD / 'i18n'
 VERSION = (OSC / 'VERSION').read_text().strip()
 DEV = os.environ.get('OPENOSC_DEV', '').strip()
 if DEV and not re.fullmatch(r'dev\.\d{8}\.\d+', DEV): sys.exit(f'OPENOSC_DEV={DEV!r}: expected dev.<YYYYMMDD>.<n>')
-PORT_VERSION = VERSION + '-702s' + (f'-{DEV}' if DEV else '')
+# A port revision (zt702s-follow.yml, revision): main published between two OpenOSC releases as <VERSION>-702s.<n>.
+REVISION = os.environ.get('OPENOSC_REVISION', '').strip()
+if REVISION and not REVISION.isdigit(): sys.exit(f'OPENOSC_REVISION={REVISION!r}: expected a number')
+PORT_VERSION = VERSION + '-702s' + (f'.{REVISION}' if REVISION else '') + (f'-{DEV}' if DEV else '')
 FREE_WARN = 4096                # bytes left in a flash part below which a build warns: a newer OpenOSC may not fit
 KEY = b'ZX79AEDK'               # from the header of the stock 702S-FW-V58.ZTK
 BASE1, MAX1 = 0x08001000, 256 * 2048

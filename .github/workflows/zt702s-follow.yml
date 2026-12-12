@@ -15,6 +15,10 @@ on:
         description: "Merge and build only: push and publish nothing"
         type: boolean
         default: false
+      revision:
+        description: "Merge nothing: publish main as the next port revision v<VERSION>-702s.<n>, a pre-release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -41,12 +45,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           DRY_RUN: ${{ inputs.dry_run }}
+          REVISION: ${{ inputs.revision }}
         run: |
+          git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
+          if [ "$REVISION" = "true" ]; then
+            # The Pre-release channel's file between two OpenOSC releases: main as it is, numbered after the last revision.
+            TAG=v$(cat VERSION)
+            N=$(git tag -l "$TAG-702s.*" | sed "s/^$TAG-702s[.]//" | grep -E '^[0-9]+$' | sort -n | tail -1)
+            N=$(( ${N:-0} + 1 ))
+            { echo "tag=$TAG"; echo "release=$TAG-702s.$N"; echo "file=$TAG-702s.$N"; echo "revision=$N"; echo "new=true"; } >> "$GITHUB_OUTPUT"
+            echo "Port revision $TAG-702s.$N from main." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           if [ -z "$TAG" ]; then
             TAG=$(gh release list -R bve/OpenOSC --exclude-drafts --limit 30 --json tagName,createdAt \
               --jq '[.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))] | sort_by(.createdAt) | last | .tagName')
           fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          { echo "tag=$TAG"; echo "release=$TAG-702s"; echo "file=$TAG"; } >> "$GITHUB_OUTPUT"
           if [ "$DRY_RUN" != "true" ] && git ls-remote --exit-code --tags origin "refs/tags/$TAG-702s" >/dev/null; then
             echo "$TAG-702s exists already." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "new=false" >> "$GITHUB_OUTPUT"
@@ -55,13 +70,12 @@ jobs:
           fi
 
       - name: Merge it
-        if: steps.find.outputs.new == 'true'
+        if: steps.find.outputs.new == 'true' && steps.find.outputs.revision == ''
         env:
           TAG: ${{ steps.find.outputs.tag }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
           BEFORE=$(git rev-parse HEAD)
           if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
@@ -96,7 +110,7 @@ jobs:
             || { echo "VERSION says $(cat VERSION), the tag $TAG." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
 
       - name: Find new code for the ZT703S or ZT706S alone
-        if: steps.find.outputs.new == 'true'
+        if: steps.find.outputs.new == 'true' && steps.find.outputs.revision == ''
         env:
           TAG: ${{ steps.find.outputs.tag }}
         run: |
@@ -128,14 +142,17 @@ jobs:
         if: steps.find.outputs.new == 'true'
         env:
           TAG: ${{ steps.find.outputs.tag }}
+          RELEASE: ${{ steps.find.outputs.release }}
+          FILE: ${{ steps.find.outputs.file }}
+          OPENOSC_REVISION: ${{ steps.find.outputs.revision }}
         run: |
           python -m pip install platformio==6.1.19
           pio run -e zt702s_firmware
           mkdir out
-          cp build/zt702s/702S-OPENOSC.ZTK "out/OpenOSC-Firmware-ZT702S-$TAG.ZTK"
+          cp build/zt702s/702S-OPENOSC.ZTK "out/OpenOSC-Firmware-ZT702S-$FILE.ZTK"
           # The fixed names the online update loads from the latest release, the Wireless Module with the same version.
           cp build/zt702s/702S-OPENOSC.ZTK out/OpenOSC-ZT702S.ZTK
-          OPENOSC_ESP_VERSION="${TAG#v}-702s" python scripts/build_firmware.py --esp32-only --panel
+          OPENOSC_ESP_VERSION="${RELEASE#v}" python scripts/build_firmware.py --esp32-only --panel
           for CHIP in C3 S3; do
             python src/esp32/pack_module.py "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP.bin" \
               -o "out/OpenOSC-Wireless-ESP32-$CHIP.OSM"
@@ -147,7 +164,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: steps.find.outputs.new == 'true'
         with:
-          name: OpenOSC-Firmware-ZT702S-${{ steps.find.outputs.tag }}
+          name: OpenOSC-Firmware-ZT702S-${{ steps.find.outputs.file }}
           path: out/
           retention-days: 14
 
@@ -156,25 +173,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.find.outputs.tag }}
+          RELEASE: ${{ steps.find.outputs.release }}
+          FILE: ${{ steps.find.outputs.file }}
+          REV: ${{ steps.find.outputs.revision }}
         run: |
           VER=${TAG#v}
           git push origin HEAD:main
-          git tag "$TAG-702s"
-          git push origin "refs/tags/$TAG-702s"
+          git tag "$RELEASE"
+          git push origin "refs/tags/$RELEASE"
           PREV=$(cat prev-tag)
           {
+            if [ -n "$REV" ]; then
+              echo "## Port revision $REV"
+              echo
+              echo "The port's own changes on top of OpenOSC $VER, published between two OpenOSC releases. OpenOSC's notes are in [its release](https://github.com/bve/OpenOSC/releases/tag/$TAG)."
+              echo
+            else
             echo "## What's new in OpenOSC $VER"
             echo
             echo "From [OpenOSC's release notes](https://github.com/bve/OpenOSC/releases/tag/$TAG). Some of it is for the ZT703S and ZT706S only, such as a second channel, two interleaved ADCs or their OpenOSC Recovery; that does not apply here."
             echo
             gh release view "$TAG" -R bve/OpenOSC --json body --jq .body | awk '/^## What.s new/ {on = 1; next} /^## |^### Testing/ {on = 0} on' | sed 's/^### /#### /'
             echo
+            fi
             echo "## Changes in this port"
             echo
             if [ -n "$PREV" ]; then
               git log --first-parent --format='- %s' "$PREV..HEAD" | grep -v '^- Merge OpenOSC' | grep . || echo "- None besides OpenOSC's."
               echo
-              echo "[All changes since $PREV](https://github.com/bve/OpenOSC-ZT702S/compare/$PREV...$TAG-702s)"
+              echo "[All changes since $PREV](https://github.com/bve/OpenOSC-ZT702S/compare/$PREV...$RELEASE)"
             else
               echo "- First automatic release."
             fi
@@ -185,10 +212,10 @@ jobs:
               cat guards-report.md
             fi
           } > changes.md
-          sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@TAG@/$TAG/g" \
-            .github/zt702s-release.md > notes.md
-          gh release create "$TAG-702s" out/* --prerelease --verify-tag \
-            --title "OpenOSC $VER for ZT-702S / XE-702S" --notes-file notes.md
+          sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@RELEASE@/$RELEASE/g" \
+            -e "s/@FILE@/$FILE/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
+          gh release create "$RELEASE" out/* --prerelease --verify-tag \
+            --title "OpenOSC $VER for ZT-702S / XE-702S${REV:+, port revision $REV}" --notes-file notes.md
           if [ -s guards-report.md ]; then
             gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
           fi
@@ -198,11 +225,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # A -702s release is a pre-release, a release or the latest one as its OpenOSC release is.
+          # A -702s release is a pre-release, a release or the latest one as its OpenOSC release is. Of a version's
+          # port revisions (-702s.<n>) the newest stands for it, so the Release channel finds the update files.
           LATEST=$(gh release view -R bve/OpenOSC --json tagName --jq .tagName)
-          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 30 --json tagName,isPrerelease,isLatest             --jq '.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+-702s$")) | "\(.tagName) \(.isPrerelease) \(.isLatest)"' > ours.txt
+          gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 50 --json tagName,isPrerelease,isLatest \
+            --jq '.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+-702s([.][0-9]+)?$")) | "\(.tagName) \(.isPrerelease) \(.isLatest)"' \
+            | sort -V | awk '{split($1, v, "-702s"); last[v[1]] = $0} END {for (k in last) print last[k]}' > ours.txt
           while read -r ours pre latest; do
-            tag=${ours%-702s}
+            tag=${ours%-702s*}
             want_pre=$(gh release view "$tag" -R bve/OpenOSC --json isPrerelease --jq .isPrerelease 2>/dev/null) || continue
             want_latest=false; [ "$tag" = "$LATEST" ] && want_latest=true
             if [ "$want_latest" = true ] && [ "$latest" != true ]; then
