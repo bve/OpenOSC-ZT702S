@@ -15,8 +15,8 @@ on:
         description: "Merge and build only: push and publish nothing"
         type: boolean
         default: false
-      revision:
-        description: "Merge nothing: publish main as the next port revision v<VERSION>-702s.<n>, a pre-release"
+      prerelease:
+        description: "Merge nothing: publish the newest dev build as it is as a pre-release (the Pre-release channel)"
         type: boolean
         default: false
 
@@ -45,18 +45,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
           DRY_RUN: ${{ inputs.dry_run }}
-          REVISION: ${{ inputs.revision }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
-          if [ "$REVISION" = "true" ]; then
-            # The Pre-release channel's file between two OpenOSC releases: main as it is, numbered after the last revision.
+          if [ "$PRERELEASE" = "true" ]; then
+            # Between two OpenOSC releases the newest dev build becomes the pre-release: built again from its commit
+            # with its number, so its version is the dev build's, under the tag v<version>-702s-dev.<YYYYMMDD>.<n>.
+            git fetch --force --tags origin
+            DEV=$(gh release view dev-702s --json body,assets --jq '.body, .assets[].name' | grep -oE 'dev[.][0-9]{8}[.][0-9]+' \
+              | sort -t. -k2,2n -k3,3n | tail -1)
+            git checkout -q dev-702s
             TAG=v$(cat VERSION)
-            N=$(git tag -l "$TAG-702s.*" | sed "s/^$TAG-702s[.]//" | grep -E '^[0-9]+$' | sort -n | tail -1)
-            N=$(( ${N:-0} + 1 ))
-            { echo "tag=$TAG"; echo "release=$TAG-702s.$N"; echo "file=$TAG-702s.$N"; echo "revision=$N"; echo "new=true"; } >> "$GITHUB_OUTPUT"
-            echo "Port revision $TAG-702s.$N from main." | tee -a "$GITHUB_STEP_SUMMARY"
+            git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
+            { echo "tag=$TAG"; echo "release=$TAG-702s-$DEV"; echo "file=$TAG-702s-$DEV"; echo "dev=$DEV"; } >> "$GITHUB_OUTPUT"
+            if [ -z "$DEV" ] || git ls-remote --exit-code --tags origin "refs/tags/$TAG-702s-$DEV" >/dev/null; then
+              echo "No dev build to publish, or $TAG-702s-$DEV is out already." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "new=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "Pre-release $TAG-702s-$DEV from the dev build." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "new=true" >> "$GITHUB_OUTPUT"
+            fi
             exit 0
           fi
+          git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
           if [ -z "$TAG" ]; then
             TAG=$(gh release list -R bve/OpenOSC --exclude-drafts --limit 30 --json tagName,createdAt \
               --jq '[.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))] | sort_by(.createdAt) | last | .tagName')
@@ -70,7 +80,7 @@ jobs:
           fi
 
       - name: Merge it
-        if: steps.find.outputs.new == 'true' && steps.find.outputs.revision == ''
+        if: steps.find.outputs.new == 'true' && steps.find.outputs.dev == ''
         env:
           TAG: ${{ steps.find.outputs.tag }}
         run: |
@@ -110,7 +120,7 @@ jobs:
             || { echo "VERSION says $(cat VERSION), the tag $TAG." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
 
       - name: Find new code for the ZT703S or ZT706S alone
-        if: steps.find.outputs.new == 'true' && steps.find.outputs.revision == ''
+        if: steps.find.outputs.new == 'true' && steps.find.outputs.dev == ''
         env:
           TAG: ${{ steps.find.outputs.tag }}
         run: |
@@ -144,7 +154,7 @@ jobs:
           TAG: ${{ steps.find.outputs.tag }}
           RELEASE: ${{ steps.find.outputs.release }}
           FILE: ${{ steps.find.outputs.file }}
-          OPENOSC_REVISION: ${{ steps.find.outputs.revision }}
+          OPENOSC_DEV: ${{ steps.find.outputs.dev }}
         run: |
           python -m pip install platformio==6.1.19
           pio run -e zt702s_firmware
@@ -158,6 +168,10 @@ jobs:
               -o "out/OpenOSC-Wireless-ESP32-$CHIP.OSM"
             # Its Recovery, installed once by hand on the module's page: one from before cannot install the .OSM.
             cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP-Recovery.bin" "out/OpenOSC-Wireless-ESP32-$CHIP-Recovery.bin"
+            # The application for the module page's "Update module app" (after its Recovery), and the whole image for a
+            # first install over USB (offset 0x0; it resets the module's settings).
+            cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP.bin" "out/OpenOSC-Wireless-ESP32-$CHIP.bin"
+            cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP-USB.bin" "out/OpenOSC-Wireless-ESP32-$CHIP-USB.bin"
           done
           (cd out && sha256sum *.ZTK *.OSM *.bin > SHA256SUMS && cat SHA256SUMS) | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -175,18 +189,18 @@ jobs:
           TAG: ${{ steps.find.outputs.tag }}
           RELEASE: ${{ steps.find.outputs.release }}
           FILE: ${{ steps.find.outputs.file }}
-          REV: ${{ steps.find.outputs.revision }}
+          DEV: ${{ steps.find.outputs.dev }}
         run: |
           VER=${TAG#v}
-          git push origin HEAD:main
+          [ -n "$DEV" ] || git push origin HEAD:main # A pre-release is a commit main has already.
           git tag "$RELEASE"
           git push origin "refs/tags/$RELEASE"
           PREV=$(cat prev-tag)
           {
-            if [ -n "$REV" ]; then
-              echo "## Port revision $REV"
+            if [ -n "$DEV" ]; then
+              echo "## Pre-release"
               echo
-              echo "The port's own changes on top of OpenOSC $VER, published between two OpenOSC releases. OpenOSC's notes are in [its release](https://github.com/bve/OpenOSC/releases/tag/$TAG)."
+              echo "The dev build \`${VER}-702s-$DEV\` as it is, published for the online update's Pre-release channel between two OpenOSC releases. OpenOSC's own notes are in [its release](https://github.com/bve/OpenOSC/releases/tag/$TAG)."
               echo
             else
             echo "## What's new in OpenOSC $VER"
@@ -215,7 +229,7 @@ jobs:
           sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@RELEASE@/$RELEASE/g" \
             -e "s/@FILE@/$FILE/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
           gh release create "$RELEASE" out/* --prerelease --verify-tag \
-            --title "OpenOSC $VER for ZT-702S / XE-702S${REV:+, port revision $REV}" --notes-file notes.md
+            --title "OpenOSC $VER for ZT-702S / XE-702S${DEV:+ (pre-release $DEV)}" --notes-file notes.md
           if [ -s guards-report.md ]; then
             gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
           fi
@@ -226,10 +240,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # A -702s release is a pre-release, a release or the latest one as its OpenOSC release is. Of a version's
-          # port revisions (-702s.<n>) the newest stands for it, so the Release channel finds the update files.
+          # releases (-702s, and pre-releases -702s-dev.<YYYYMMDD>.<n>) the newest stands for it, so Release finds the files.
           LATEST=$(gh release view -R bve/OpenOSC --json tagName --jq .tagName)
           gh release list -R "$GITHUB_REPOSITORY" --exclude-drafts --limit 50 --json tagName,isPrerelease,isLatest \
-            --jq '.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+-702s([.][0-9]+)?$")) | "\(.tagName) \(.isPrerelease) \(.isLatest)"' \
+            --jq '.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+-702s(-dev[.][0-9]+[.][0-9]+)?$")) | "\(.tagName) \(.isPrerelease) \(.isLatest)"' \
             | sort -V | awk '{split($1, v, "-702s"); last[v[1]] = $0} END {for (k in last) print last[k]}' > ours.txt
           while read -r ours pre latest; do
             tag=${ours%-702s*}

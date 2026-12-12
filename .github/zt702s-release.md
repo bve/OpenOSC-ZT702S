@@ -14,6 +14,11 @@ OpenOSC @VERSION@ for the one-channel **ZT-702S** (also sold as the XEAST **XE-7
 3. Copy `OpenOSC-Firmware-ZT702S-@FILE@.ZTK` into the folder `firmware` on that drive and **rename it to `ZOYI-702S-FW-V90.ZTK`**. The bootloader deletes files with any other form of name without installing them.
 4. Eject the drive and leave the mode with **F2**. Do not switch off until the new firmware has started.
 
+**Wireless Module:** a module that already has the online update gets this version offered by the device after its
+restart. A new module takes `OpenOSC-Wireless-ESP32-C3-USB.bin` over USB at address 0x0, one with an older OpenOSC first
+`-Recovery.bin` and then `OpenOSC-Wireless-ESP32-C3.bin` on its web page (`-S3` for an ESP32-S3): step by step in
+[First update](https://github.com/bve/OpenOSC-ZT702S/blob/main/.github/README.md#first-update).
+
 To go back, follow the same steps with the stock file. The port never writes the factory bootloader, settings or calibration.
 
 OpenOSC's storage journal is off on this device: its factory bootloader shows the whole storage chip as its USB disk, so there is no room for it.

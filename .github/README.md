@@ -5,7 +5,7 @@ It is [OpenOSC](https://github.com/bve/OpenOSC) (made for the ZT703S and ZT706S)
 AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated with or endorsed by the manufacturer.
 
 **[Download the latest release](https://github.com/bve/OpenOSC-ZT702S/releases)** ·
-[Install](../boards/zt702s/README.md#install) · [Keys](../boards/zt702s/README.md#keys) ·
+[Install](../boards/zt702s/README.md#install) · [First update](#first-update) · [Keys](../boards/zt702s/README.md#keys) ·
 [Everything it can do](../boards/zt702s/README.md#what-it-has-and-what-it-has-not) · [Hardware](../boards/zt702s/HARDWARE.md) ·
 [Issues](https://github.com/bve/OpenOSC-ZT702S/issues)
 
@@ -41,6 +41,29 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
 
 Not possible with this hardware: a second channel (and with it X-Y and Math), sine or arbitrary waveforms, and frequency
 response. The firmware is in English only.
+
+## First update
+
+Once by hand; from then on Settings > Device > Update does it online. Every file below is in the newest
+[release, pre-release or dev build](https://github.com/bve/OpenOSC-ZT702S/releases) (the module's `.bin` files from
+`v0.23.20-702s-dev.20261212.2` on). Use `-S3` instead of `-C3` for an ESP32-S3 module.
+
+**1. The device**, from the stock firmware, from `v0.23.20-702s` or older, or from the dev builds `dev.20261211.1` to `.4`:
+
+1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` for the way back, and download `OpenOSC-Firmware-ZT702S-<version>.ZTK`.
+2. Switch the device off, hold **F1** and switch it on: it shows up as the USB drive `DISK`.
+3. Copy the file into the folder `firmware` and **rename it to `ZOYI-702S-FW-V90.ZTK`** (other names are deleted unread).
+4. Eject the drive and press **F2**. Do not switch off until OpenOSC has started.
+
+**2. The Wireless Module**, by what it runs now:
+
+| The module runs | File | How |
+| --- | --- | --- |
+| Nothing yet, or another firmware | `OpenOSC-Wireless-ESP32-C3-USB.bin`, the whole image | Take it off the device and connect its USB to a computer; hold **BOOT**, press **RESET**. Flash the file at address **0x0**: in Chrome or Edge with [ESP Tool](https://espressif.github.io/esptool-js/) (Connect, Flash Address `0x0`, Program), or `esptool.py --chip esp32c3 write_flash 0x0 OpenOSC-Wireless-ESP32-C3-USB.bin`. Its settings start fresh: Wi-Fi access point `OpenOSC-xxxxxx`, password `12345678`. |
+| OpenOSC from before the online update (its page asks to update Recovery) | `OpenOSC-Wireless-ESP32-C3-Recovery.bin`, then `OpenOSC-Wireless-ESP32-C3.bin` | On the module's web page, section **ESP32-C3 Update**: **Update Recovery** with the first, then **Update module app** with the second. Its settings stay. |
+| OpenOSC with the online update | none | Nothing to do: after the device's update it offers **WIRELESS MODULE UPDATE?**. |
+
+Wiring and the module's first setup: [Wireless Module](../boards/zt702s/README.md#wireless-module).
 
 ## Online update
 
@@ -86,8 +109,12 @@ release 0.1.19 on ([fletto2/zoyi_gui#22](https://github.com/fletto2/zoyi_gui/pul
 
 ## Versions
 
-- **Releases** (`v<OpenOSC version>-702s`) follow OpenOSC's releases and were tried on an XE-702S.
-- **[Dev builds](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s)** carry each tested change between releases.
+Three kinds, as the online update's channels:
+
+- **Release**: the release marked Latest, `v<OpenOSC version>-702s`, as OpenOSC marks its own.
+- **Pre-release**: the newest `v<OpenOSC version>-702s`, or a dev build published as a pre-release
+  (`v<version>-702s-dev.<date>.<n>`) when it has proved itself between two OpenOSC releases.
+- **[Dev build](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s)**: every change of the port, each with its own number.
 
 ## Source
 

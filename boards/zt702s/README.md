@@ -30,6 +30,10 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 
 ## Install
 
+> [!TIP]
+> **First update to the online update, device and Wireless Module:** the steps and which module file to use are in
+> [First update](../../.github/README.md#first-update). Below: installing the device's file over USB.
+
 1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand, for the way back. It is not part of this repository.
 2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
 3. Download `OpenOSC-Firmware-ZT702S-v<version>.ZTK` from the [releases](https://github.com/bve/OpenOSC-ZT702S/releases)
@@ -337,16 +341,15 @@ The online update's three channels each read one kind of release here:
 | Channel | Reads | Made by |
 |---|---|---|
 | Release | the release marked Latest | `zt702s-follow.yml`, which gives each `-702s` release OpenOSC's status for its version |
-| Pre-release | the newest `v<version>-702s` or `v<version>-702s.<n>` | `zt702s-follow.yml`: a new OpenOSC release, or by hand a port revision |
+| Pre-release | the newest `v<version>-702s` or `v<version>-702s-dev.<date>.<n>` | `zt702s-follow.yml`: a new OpenOSC release, or by hand from the newest dev build |
 | Dev build | `dev-702s` | `zt702s-dev.yml`, once a day or by hand |
 
-A **port revision** publishes `main` between two OpenOSC releases, once a dev build has proved itself: Actions >
-"Follow OpenOSC releases" > Run workflow with **revision** ticked. It merges nothing, builds `main` as
-`<version>-702s.<n>` (`OPENOSC_REVISION=<n>`, counting on from the last revision of that version) with all the update
-files, and publishes it as the pre-release `v<version>-702s.<n>`. When OpenOSC marks its version the latest, the newest
-revision of it becomes this port's latest release, so the Release channel finds the update files there too. Releases
-before 0.23.20-702s.1 have no update files: the Release and Pre-release channels start working from the first that has
-them.
+Between two OpenOSC releases a dev build that has proved itself becomes the **pre-release**: Actions > "Follow OpenOSC
+releases" > Run workflow with **prerelease** ticked. It merges nothing, builds the newest dev build's commit again with
+its number (the same version, `<version>-702s-dev.<date>.<n>`) and publishes it with all the update files as the
+pre-release `v<version>-702s-dev.<date>.<n>`. When OpenOSC marks its version the latest, the newest release of that
+version here becomes the latest, so the Release channel finds the update files there too. Releases up to
+`v0.23.20-702s` have no update files: Release and Pre-release work from the first that has them.
 
 Every build ends with `Flash free:` for the three parts of the image. They cannot grow, since the bootloader and the
 calibration sit between them; under 4096 bytes in one of them the build warns (on GitHub in the run's summary), as a newer

@@ -3,7 +3,8 @@ name: Dev build
 # Once a day: when main has changed the firmware since the last dev build, build it with a number of its own
 # (<version>-702s-dev.<YYYYMMDD>.<n>), add it to the pre-release dev-702s with a line in its notes and move the
 # tag dev-702s to that commit. Changes to the documentation alone make no build. Each build also replaces the
-# assets with fixed names that the online update loads: OpenOSC-ZT702S.ZTK and OpenOSC-Wireless-ESP32-<chip>.OSM.
+# assets with fixed names that the online update loads (OpenOSC-ZT702S.ZTK, OpenOSC-Wireless-ESP32-<chip>.OSM) and
+# the module's first-install files (OpenOSC-Wireless-ESP32-<chip>.bin, -USB.bin, -Recovery.bin).
 on:
   schedule:
     - cron: "41 3 * * *"
@@ -45,7 +46,7 @@ jobs:
             || BASE=$(git describe --tags --abbrev=0 --match 'v*-702s' HEAD)
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           # An OpenOSC release taken over just now has its own -702s release: the dev builds go on from there.
-          if [ "$DRY_RUN" != true ] && git tag --points-at HEAD | grep -qE '^v[0-9]+[.][0-9]+[.][0-9]+-702s([.][0-9]+)?$'; then
+          if [ "$DRY_RUN" != true ] && git tag --points-at HEAD | grep -qE '^v[0-9]+[.][0-9]+[.][0-9]+-702s$'; then
             echo "HEAD is $(git tag --points-at HEAD | head -1): no dev build." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "build=false" >> "$GITHUB_OUTPUT"; echo "move=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
@@ -85,6 +86,10 @@ jobs:
               -o "out/OpenOSC-Wireless-ESP32-$CHIP.OSM"
             # Its Recovery, installed once by hand on the module's page: one from before cannot install the .OSM.
             cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP-Recovery.bin" "out/OpenOSC-Wireless-ESP32-$CHIP-Recovery.bin"
+            # The application for the module page's "Update module app" (after its Recovery), and the whole image for a
+            # first install over USB (offset 0x0; it resets the module's settings).
+            cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP.bin" "out/OpenOSC-Wireless-ESP32-$CHIP.bin"
+            cp "build/esp32${CHIP,,}/panel/OpenOSC-Companion-ESP32-$CHIP-USB.bin" "out/OpenOSC-Wireless-ESP32-$CHIP-USB.bin"
           done
           (cd out && sha256sum *.ZTK *.OSM *.bin) | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -117,7 +122,8 @@ jobs:
           gh release upload dev-702s "$FILE" # First: a number given twice stops here, before the tag moves.
           git tag -f dev-702s HEAD
           git push -f origin refs/tags/dev-702s
-          gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM out/OpenOSC-Wireless-ESP32-*-Recovery.bin
+          gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM out/OpenOSC-Wireless-ESP32-*-Recovery.bin \
+            out/OpenOSC-Wireless-ESP32-C3.bin out/OpenOSC-Wireless-ESP32-S3.bin out/OpenOSC-Wireless-ESP32-*-USB.bin
           gh release edit dev-702s --notes-file notes.md
           # Only the newest five numbered builds stay as files; the table keeps every one with its SHA-256.
           gh release view dev-702s --json assets --jq '.assets[].name' | grep '^OpenOSC-Firmware-ZT702S-v.*-dev\..*\.ZTK$' \
