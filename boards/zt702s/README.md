@@ -55,6 +55,8 @@ update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On i
   checks it at once. **Update channel** picks where it looks:
   - **Release**: the latest `-702s` release. GitHub counts only a release marked Latest, not a pre-release: until a
     `-702s` release with the update files is the latest, use Dev build.
+  - **Pre-release**: the newest `-702s` release, pre-releases included (the module asks GitHub's release list for
+    it). Like Release, it works from the first release published with the update files.
   - **Dev build**: the newest build of [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s).
   - **Own links**: two `https://` links, for the meter's `.ZTK` and the module's `.OSM`: set on the module's page, or on
     the meter under **Device link** and **Module link** (page 2, shown with this channel only), where MENU opens the keyboard with the link to change.

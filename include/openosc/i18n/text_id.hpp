@@ -4,7 +4,7 @@
 #include <cstdint>
 
 namespace openosc::i18n {
-inline constexpr unsigned TextCount = 1549;
+inline constexpr unsigned TextCount = 1550;
 enum class TextId : uint16_t {
     AcquisitionTitle,
     AdcCodes, // {value}
@@ -1508,6 +1508,7 @@ enum class TextId : uint16_t {
     UnsavedDiscarded, // {result}
     UpdateChannelCustom,
     UpdateChannelDev,
+    UpdateChannelPrerelease,
     UpdateChannelRelease,
     UpdateNeedsModule,
     UpdateResultAvailable,
@@ -1606,8 +1607,8 @@ inline constexpr uint8_t ArgumentCounts[TextCount] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0,
     1, 0, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
-    0, 0, 1, 1, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 0, 1, 1, 0, 0, 0, 1, 2, 2, 2, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2,
+    0, 0, 0, 1, 1, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 0, 1, 1, 0, 0, 0, 1, 2, 2, 2, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2,
 };
 constexpr unsigned argumentCount(TextId id) { return id < TextId::Count ? ArgumentCounts[unsigned(id)] : 0; }
 inline constexpr unsigned GeneratedLanguageCount = 7;
