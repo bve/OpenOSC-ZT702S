@@ -49,15 +49,16 @@ jobs:
         run: |
           if [ "$PRERELEASE" = "true" ]; then
             # Between two OpenOSC releases the newest dev build becomes the pre-release: built again from its commit
-            # with its number, so its version is the dev build's, under the tag v<version>-702s-dev.<YYYYMMDD>.<n>.
+            # with its number, so its version is the dev build's, under the tag v<version>-702s-dev.<YYYYMMDD>.<n> that
+            # the dev build set (the workflow token may not create a tag on a commit with other workflows than main's).
             git fetch --force --tags origin
             DEV=$(gh release view dev-702s --json body,assets --jq '.body, .assets[].name' | grep -oE 'dev[.][0-9]{8}[.][0-9]+' \
               | sort -t. -k2,2n -k3,3n | tail -1)
-            git checkout -q dev-702s
-            TAG=v$(cat VERSION)
-            git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
+            TAG=v$(git show dev-702s:VERSION)
+            git checkout -q "$TAG-702s-$DEV" || { echo "The dev build $DEV has no tag $TAG-702s-$DEV." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
+            git describe --tags --abbrev=0 --match 'v*-702s' HEAD > prev-tag || echo "" > prev-tag
             { echo "tag=$TAG"; echo "release=$TAG-702s-$DEV"; echo "file=$TAG-702s-$DEV"; echo "dev=$DEV"; } >> "$GITHUB_OUTPUT"
-            if [ -z "$DEV" ] || git ls-remote --exit-code --tags origin "refs/tags/$TAG-702s-$DEV" >/dev/null; then
+            if [ -z "$DEV" ] || gh release view "$TAG-702s-$DEV" >/dev/null 2>&1; then
               echo "No dev build to publish, or $TAG-702s-$DEV is out already." | tee -a "$GITHUB_STEP_SUMMARY"
               echo "new=false" >> "$GITHUB_OUTPUT"
             else
@@ -66,7 +67,7 @@ jobs:
             fi
             exit 0
           fi
-          git describe --tags --abbrev=0 --match 'v*-702s*' HEAD > prev-tag || echo "" > prev-tag
+          git describe --tags --abbrev=0 --match 'v*-702s' HEAD > prev-tag || echo "" > prev-tag
           if [ -z "$TAG" ]; then
             TAG=$(gh release list -R bve/OpenOSC --exclude-drafts --limit 30 --json tagName,createdAt \
               --jq '[.[] | select(.tagName | test("^v[0-9]+[.][0-9]+[.][0-9]+$"))] | sort_by(.createdAt) | last | .tagName')
@@ -193,9 +194,7 @@ jobs:
         run: |
           VER=${TAG#v}
           [ -n "$DEV" ] || git push origin HEAD:main # A pre-release is a commit main has already.
-          # GitHub refuses the workflow token a pushed tag whose workflows differ from main's (an older dev build):
-          # the release creates the tag of a pre-release itself.
-          if [ -z "$DEV" ]; then git tag "$RELEASE"; git push origin "refs/tags/$RELEASE"; fi
+          if [ -z "$DEV" ]; then git tag "$RELEASE"; git push origin "refs/tags/$RELEASE"; fi # A dev build has its tag.
           PREV=$(cat prev-tag)
           {
             if [ -n "$DEV" ]; then
@@ -229,8 +228,7 @@ jobs:
           } > changes.md
           sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@RELEASE@/$RELEASE/g" \
             -e "s/@FILE@/$FILE/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
-          if [ -n "$DEV" ]; then WHERE="--target $(git rev-parse HEAD)"; else WHERE=--verify-tag; fi
-          gh release create "$RELEASE" out/* --prerelease $WHERE \
+          gh release create "$RELEASE" out/* --prerelease --verify-tag \
             --title "OpenOSC $VER for ZT-702S / XE-702S${DEV:+ (pre-release $DEV)}" --notes-file notes.md
           if [ -s guards-report.md ]; then
             gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md

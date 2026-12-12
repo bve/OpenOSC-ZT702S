@@ -2,7 +2,7 @@ name: Dev build
 
 # Once a day: when main has changed the firmware since the last dev build, build it with a number of its own
 # (<version>-702s-dev.<YYYYMMDD>.<n>), add it to the pre-release dev-702s with a line in its notes and move the
-# tag dev-702s to that commit. Changes to the documentation alone make no build. Each build also replaces the
+# tag dev-702s to that commit; the build keeps a tag of its own, v<version>-702s-dev.<YYYYMMDD>.<n>. Changes to the documentation alone make no build. Each build also replaces the
 # assets with fixed names that the online update loads (OpenOSC-ZT702S.ZTK, OpenOSC-Wireless-ESP32-<chip>.OSM) and
 # the module's first-install files (OpenOSC-Wireless-ESP32-<chip>.bin, -USB.bin, -Recovery.bin).
 on:
@@ -122,6 +122,8 @@ jobs:
           gh release upload dev-702s "$FILE" # First: a number given twice stops here, before the tag moves.
           git tag -f dev-702s HEAD
           git push -f origin refs/tags/dev-702s
+          git tag "v$VER" HEAD # Its own tag, from which the follow workflow can make it the pre-release.
+          git push origin "refs/tags/v$VER"
           gh release upload --clobber dev-702s out/OpenOSC-ZT702S.ZTK out/OpenOSC-Wireless-ESP32-*.OSM out/OpenOSC-Wireless-ESP32-*-Recovery.bin \
             out/OpenOSC-Wireless-ESP32-C3.bin out/OpenOSC-Wireless-ESP32-S3.bin out/OpenOSC-Wireless-ESP32-*-USB.bin
           gh release edit dev-702s --notes-file notes.md
