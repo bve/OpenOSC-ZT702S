@@ -284,15 +284,18 @@ most on every time base it was observed on.
 
 ## Build
 
-With [PlatformIO](https://platformio.org/), as for the other devices and with the same compiler:
+With Python 3.9 or newer and the Arm GNU toolchain 15 ([xPack](https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases)
+15.2.1-1.1, as on GitHub), on the `PATH` or named by `ARM_GCC_BIN`:
 
 ```sh
-pio run -e zt702s_firmware
+ARM_GCC_BIN=/path/to/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin python boards/zt702s/build.py
 ```
 
-The result is `build/zt702s/702S-OPENOSC.ZTK`. `pio run` alone builds the other two devices. PlatformIO only supplies the compiler
-here and starts `boards/zt702s/build.py`, which also works by itself: Python 3.9 or newer and the Arm GNU toolchain (12.3 and 15.2
-were tried), on the `PATH` or named by `ARM_GCC_BIN`.
+The result is `build/zt702s/702S-OPENOSC.ZTK`. `pio run -e zt702s_firmware` starts the same script with PlatformIO's GCC 12,
+whose code no longer fits part 1 since OpenOSC 0.23.22. `pio run` alone builds the other two devices.
+
+Since 0.23.22 the build keeps only the English texts the code of this device names (the others become a placeholder),
+links with one LTO partition, and its faces carry no Cyrillic: the device shows English alone.
 
 | Path | |
 | --- | --- |
@@ -327,7 +330,7 @@ Changes of the port alone between two OpenOSC releases come out as dev builds, e
 device tells which one it runs. Build with `OPENOSC_DEV=dev.<YYYYMMDD>.<n>` set, `<n>` counting the builds of that day:
 
 ```sh
-OPENOSC_DEV=dev.20261207.1 pio run -e zt702s_firmware
+OPENOSC_DEV=dev.20261207.1 python boards/zt702s/build.py
 ```
 
 The version, in Settings > Device > About and in the reply to `*IDN?`, is then `<version>-702s-dev.<YYYYMMDD>.<n>`.
