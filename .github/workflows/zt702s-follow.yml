@@ -193,8 +193,9 @@ jobs:
         run: |
           VER=${TAG#v}
           [ -n "$DEV" ] || git push origin HEAD:main # A pre-release is a commit main has already.
-          git tag "$RELEASE"
-          git push origin "refs/tags/$RELEASE"
+          # GitHub refuses the workflow token a pushed tag whose workflows differ from main's (an older dev build):
+          # the release creates the tag of a pre-release itself.
+          if [ -z "$DEV" ]; then git tag "$RELEASE"; git push origin "refs/tags/$RELEASE"; fi
           PREV=$(cat prev-tag)
           {
             if [ -n "$DEV" ]; then
@@ -228,7 +229,7 @@ jobs:
           } > changes.md
           sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@RELEASE@/$RELEASE/g" \
             -e "s/@FILE@/$FILE/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
-          gh release create "$RELEASE" out/* --prerelease --verify-tag \
+          gh release create "$RELEASE" out/* --prerelease ${DEV:+--target "$(git rev-parse HEAD)"} ${DEV:---verify-tag} \
             --title "OpenOSC $VER for ZT-702S / XE-702S${DEV:+ (pre-release $DEV)}" --notes-file notes.md
           if [ -s guards-report.md ]; then
             gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
@@ -264,8 +265,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.find.outputs.tag }}
+          DEV: ${{ steps.find.outputs.dev }}
         run: |
-          TITLE="OpenOSC $TAG: not taken over by itself"
+          TITLE="OpenOSC $TAG${DEV:+ pre-release $DEV}: not taken over by itself"
           OPEN=$(gh issue list -R bve/OpenOSC-ZT702S --state open --search "\"$TITLE\" in:title" --json number --jq 'length')
           [ "$OPEN" = "0" ] || exit 0
           { if [ -s conflicts.md ]; then cat conflicts.md; else echo "The run stopped before publishing anything."; fi
