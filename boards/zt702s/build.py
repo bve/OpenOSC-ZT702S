@@ -94,7 +94,7 @@ ADDED = {                  # texts OpenOSC does not have
 
 def english_catalog(used=None):
     """OpenOSC's own generator on a locale folder that lists English alone. With used, a text no source of this
-    build names keeps only its placeholders (or "-"): its identifier stays, the flash keeps only what the 702 can show."""
+    build names is left out with its identifier, the flash keeps only what the 702 can show."""
     (GEN / 'locales').mkdir(parents=True, exist_ok=True)
     (GEN / 'include/openosc/i18n').mkdir(parents=True, exist_ok=True)
     en = json.loads((OSC / 'locales/en.json').read_text(encoding='utf8'))
@@ -103,11 +103,8 @@ def english_catalog(used=None):
         en['strings'][key] = text
     if ADDED.keys() & en['strings'].keys(): sys.exit('a text of ADDED exists already')
     en['strings'].update(ADDED)
-    for key, text in en['strings'].items() if used is not None else ():
-        if i18n.camel(key) not in used:   # its placeholders stay, so the header and its argument counts stay the same
-            full = text['full'] if isinstance(text, dict) else text
-            stub = ' '.join('{%s}' % name for name in dict.fromkeys(i18n.placeholders(full, key))) or '-'
-            en['strings'][key] = {k: v for k, v in text.items() if k in ('args', 'note')} | {'full': stub} if isinstance(text, dict) else stub
+    if used is not None:   # a name the scan missed fails to compile instead of showing nothing
+        en['strings'] = {key: text for key, text in en['strings'].items() if i18n.camel(key) in used}
     (GEN / 'locales/en.json').write_text(json.dumps(en, ensure_ascii=False), encoding='utf8')
     (GEN / 'locales/languages.json').write_text(json.dumps({'schema': 1, 'languages': [{'code': 'en', 'complete': True}]}))
     i18n.LOCALES, i18n.HEADER, i18n.CATALOG, i18n.ROOT = GEN / 'locales', GEN / 'include/openosc/i18n/text_id.hpp', GEN / 'catalog.cpp', GEN
