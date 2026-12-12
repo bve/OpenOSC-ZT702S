@@ -229,7 +229,8 @@ jobs:
           } > changes.md
           sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@RELEASE@/$RELEASE/g" \
             -e "s/@FILE@/$FILE/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
-          gh release create "$RELEASE" out/* --prerelease ${DEV:+--target "$(git rev-parse HEAD)"} ${DEV:---verify-tag} \
+          if [ -n "$DEV" ]; then WHERE="--target $(git rev-parse HEAD)"; else WHERE=--verify-tag; fi
+          gh release create "$RELEASE" out/* --prerelease $WHERE \
             --title "OpenOSC $VER for ZT-702S / XE-702S${DEV:+ (pre-release $DEV)}" --notes-file notes.md
           if [ -s guards-report.md ]; then
             gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
