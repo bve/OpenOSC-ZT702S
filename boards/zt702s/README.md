@@ -67,7 +67,8 @@ update itself and restarts, in about a minute; no F2. Keep it on meanwhile. On i
     The meter always asks before it installs a file from them.
 
   The module's web page does the same under **Update** with one click, the meter first and then the module; from
-  Release and Dev build the meter installs without asking again.
+  Release and Dev build the meter installs without asking again. Its buttons work from the module of
+  `v0.23.20-702s-dev.20261212.4` on (before, a click went nowhere): update an older module from the meter once.
 - **From a file:** upload the `.ZTK` into `UPDATE` in the module's web admin (any name ending in `.ZTK`), or under
   **Update** > **Device file from this computer**. Once the upload is complete, the meter asks **INSTALL UPDATE?** with the
   file's name. Later, Settings > Files and USB > **Recovery / USB files** asks the same while a `.ZTK` waits in `UPDATE`.
@@ -241,7 +242,13 @@ Tried on a second XE-702S with an ESP32-C3 SuperMini, V to its 5V pin:
 - **Choose the Wi-Fi mode on the meter.** The meter remembers the mode chosen under Wireless Module and sets it again at
   each start; a network joined or a mode set in the module's web page is kept by the module but not by the meter, so after
   the next start the module is back in the meter's mode (OpenOSC's design, see [the module's README](../../src/esp32/README.md)).
-  If the menu already shows Station, choose another mode and then Station again, so that the meter stores it.
+  If the menu already shows Station, choose another mode and then Station again, so that the meter stores it. The meter
+  also sets its mode again when the module restarts on its own (a crash or the watchdog).
+- **Its name on the network** is `openosc`, reachable as `openosc.local`; the module's web page changes it under
+  **Wi-Fi > Device name**.
+- **File uploads in the browser** say what went wrong: an upload that stopped arriving (408, retry it), an instrument that
+  did not answer (504, check that it is on and connected), busy (503, another file operation is open) or the SPI flash
+  (500, or 507 when full).
 
 **Diode tones** (Measurement > Diode tones in the multimeter menu, off by default, OpenOSC 0.23.19 and later): in the diode
 test the module's buzzer output sounds a held tone up to 0.100 V, two beeps from 0.101 to 0.449 V and one from 0.450 to

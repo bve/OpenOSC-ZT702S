@@ -34,7 +34,9 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
 - **Generator:** a square wave from 0.1 Hz to 5 MHz with adjustable duty on the probe compensation terminal.
 - **USB:** a serial port with OpenOSC's SCPI commands, and the drive with recorded files and screenshots.
 - **Wireless Module (optional):** an ESP32-C3 or ESP32-S3 SuperMini on four pads adds Wi-Fi, Bluetooth LE, SCPI over the
-  network, file access in the browser and diode tones. [Wiring and notes](../boards/zt702s/README.md#wireless-module).
+  network, file access in the browser and diode tones. It shows up on the router as `openosc` (`openosc.local`, a name
+  of your own under Wi-Fi > Device name) and returns to its Wi-Fi mode after a restart of its own.
+  [Wiring and notes](../boards/zt702s/README.md#wireless-module).
 - **Online update (experimental, with the Wireless Module):** Settings > Device > Update checks for a new release or dev build,
   downloads it and installs it without a computer or the bootloader's F2, then updates the module too; also from the
   module's web page. [How it works](#online-update).
@@ -46,7 +48,7 @@ response. The firmware is in English only.
 
 Once by hand; from then on Settings > Device > Update does it online. Every file below is in the newest
 [release, pre-release or dev build](https://github.com/bve/OpenOSC-ZT702S/releases) (the module's `.bin` files from
-`v0.23.20-702s-dev.20261212.2` on). Use `-S3` instead of `-C3` for an ESP32-S3 module.
+`v0.23.20-702s-dev.20261212.4` on; take no module files from older builds). Use `-S3` instead of `-C3` for an ESP32-S3 module.
 
 **1. The device**, from the stock firmware, from `v0.23.20-702s` or older, or from the dev builds `dev.20261211.1` to `.4`:
 
@@ -75,8 +77,9 @@ Wiring and the module's first setup: [Wireless Module](../boards/zt702s/README.m
 ## Online update
 
 > [!WARNING]
-> **Experimental.** The online update is new and tried on one device only; parts of it, the web page's buttons and own
-> links above all, can still fail. Keep a USB cable and the [install from a file](../boards/zt702s/README.md#install)
+> **Experimental.** The online update is new and tried on one device only; own links above all can still fail. The web
+> page's buttons work from the module of `v0.23.20-702s-dev.20261212.4` on: with an older module, update from the device
+> once. Keep a USB cable and the [install from a file](../boards/zt702s/README.md#install)
 > at hand, and report what goes wrong in the [issues](https://github.com/bve/OpenOSC-ZT702S/issues).
 
 With the [Wireless Module](../boards/zt702s/README.md#wireless-module) on a Wi-Fi with internet, the device and the
@@ -88,8 +91,10 @@ module update themselves, without a computer or the bootloader's F2:
 3. After the restart it offers **WIRELESS MODULE UPDATE?**: **Install**. The module updates in about 2 minutes and
    comes back on the same Wi-Fi.
 4. The same from the browser: the module's web page, section **Update**: pick the channel, **Check for updates**
-   (a newer version shows in green with *(new)*), then **Update** in the device's row. The status under *Versions*
-   counts the download up; then the device installs and restarts, and the module follows.
+   (a newer version shows in green with *(new)*), then **Update** in the device's row. An older version (going back)
+   is asked about in the browser first. The status under *Versions* counts the download up; the device shows nothing
+   until it installs and restarts on its own, then the module follows. Reload the page (Ctrl+F5) after the module's
+   update.
 
 | Settings > Device > Update | Install after the download |
 | --- | --- |
