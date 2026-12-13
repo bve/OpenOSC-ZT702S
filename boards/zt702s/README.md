@@ -319,12 +319,26 @@ simulated. Touch `src/companion_uart.cpp` when you change between them and the n
 
 ### Taking over a newer OpenOSC
 
-This runs by itself on GitHub: twice a day `.github/workflows/zt702s-follow.yml` looks for a new release of bve/OpenOSC.
-If one merges without a conflict and builds, it is pushed to `main` and published as the pre-release `v<version>-702s`,
-marked as not yet tried on a device. Its notes carry OpenOSC's "What's new" and this port's own commits since the last release. Each run then gives every
-`-702s` release OpenOSC's status for its version: pre-release, release, or the latest release. After the checks of step 5 below, edit the release and delete the note. If the merge
-or the build fails, the run stops before it pushes anything, and the steps below are done by hand. "Run workflow" in the
-Actions tab starts it at once; with "Merge and build only" it publishes nothing.
+This runs by itself on GitHub. Twice a day `.github/workflows/zt702s-follow.yml` looks for a new release of
+bve/OpenOSC and, if there is one:
+
+1. **Merges it** with `boards/zt702s/follow_merge.py <tag>`. Each conflicting file is sorted out by what it is:
+   - the translation tables (`text_id.hpp`, `catalog.cpp`): generated again, so they never stop a merge;
+   - a file this device does not build (tests, docs, ZT703S/ZT706S-only sources): OpenOSC's version is taken and named
+     in the summary;
+   - anything else (shared code the ZT-702S builds): the merge is undone and the files are listed for a hand merge.
+2. **Adds the port's own texts.** OpenOSC's `locales/` stay exactly as OpenOSC has them; the texts only this port has
+   are in `boards/zt702s/locales/<language>.json` and `i18n_overlay.py` puts them in. A text OpenOSC gets itself later
+   wins. A language OpenOSC adds gets the English text until someone translates it (the summary says how many).
+3. **Builds** the ZT-702S firmware and the Wireless Module, and checks that the 702 guards are still in place.
+4. **Publishes** it on `main` and as the pre-release `v<version>-702s`, marked as not yet tried on a device. Its notes
+   carry OpenOSC's "What's new" and this port's own commits since the last release.
+5. **Gives every `-702s` release OpenOSC's status** for its version: pre-release, release, or the latest release.
+
+After the checks of step 5 below, edit the release and replace the note. If something fails, the run stops before it
+pushes anything and opens an issue with the reason; then do the steps below by hand (`python
+boards/zt702s/follow_merge.py <tag>` does the merge part on a computer too). "Run workflow" in the Actions tab starts it
+at once; with "Merge and build only" it publishes nothing.
 
 Code OpenOSC builds for the ZT703S or ZT706S alone (`#if OPENOSC_BOARD == 703` and the like) and new board capabilities
 may suit this device too. `.github/zt702s-guards.txt` lists the spots already checked; the run compares it with
