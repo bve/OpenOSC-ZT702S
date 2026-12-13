@@ -159,7 +159,11 @@ void Controls::choiceName(unsigned row, unsigned i, char *text, size_t capacity)
         if (i == 1 || i == 2) std::snprintf(text, capacity, "CH%u", view.number(i - 1));
         else i18n::copy(text, capacity, i ? T::Count : T::Off);
         break;
-    case View: std::snprintf(text, capacity, "%s", i < Views ? views[unsigned(viewMode(i))] : ""); break;
+    case View: // The waterfall's name is translated: the older views keep theirs in every language.
+        if (i >= Views) *text = 0;
+        else if (viewMode(i) == Mode::Waterfall) i18n::copy(text, capacity, T::ControlsWaterfall);
+        else std::snprintf(text, capacity, "%s", views[unsigned(viewMode(i))]);
+        break;
     case TraceStyle: take(styles, 3); break;
     case GridStyle: take(grids, 4); break;
     case MathTrace: // CH1 op CH2 by input, each named by its on-screen number.

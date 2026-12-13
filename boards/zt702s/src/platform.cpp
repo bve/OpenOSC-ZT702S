@@ -1,5 +1,6 @@
 // The platform layer of the ZT702S (AT32F403A) under OpenOSC's platform headers: board, clock, power, keys,
 // watchdog, battery, temperature and the way into the factory bootloader. The registers are in the C drivers.
+#include "openosc/platform/control_latch.hpp"
 #include "openosc/platform/battery_monitor.hpp"
 #include "openosc/platform/board.hpp"
 #include "openosc/platform/clocks.hpp"
@@ -76,6 +77,7 @@ void Board::delay(uint32_t ms) {
 bool ClockControl::configure(bool) { return true; }
 bool ClockControl::configureDisplayClock() { return true; }
 uint32_t ClockControl::activeMode() { return 0; }
+uint16_t ControlLatch::applied() { return 0; } // No shift register: the ZT706S generator's power follow-up stays off.
 bool ClockControl::selectPerformance(uint32_t) { return true; }
 
 // ---- keys ----

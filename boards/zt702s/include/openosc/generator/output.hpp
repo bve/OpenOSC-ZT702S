@@ -21,6 +21,8 @@ public:
     void disable();
     void service() {}
     void reference(bool) {}
+    void unpowered() {} // ZT706S module only (ModuleOutput).
+    void powered(uint32_t) {}
     bool referenceActive() const { return false; }
     bool retime(bool enable) { return !enable || this->enable(); }
     bool suspendForClock() { disable(); return true; }

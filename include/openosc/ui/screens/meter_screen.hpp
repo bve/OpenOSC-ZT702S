@@ -26,9 +26,8 @@ public:
     static constexpr int AnalogJacksLeft = 128; // Analog: the jacks' row starts no further left.
     static constexpr int TagGap = 5; // Between "RMS" (or "VFC") and the jacks' drawing.
     static constexpr int SecondaryGap = 11; // The AC frequency's line this far under the digits' baseline.
-    // Digital without statistics or without the bar: the reading block takes every freed row, its
-    // top gap twice the gap below the digits, each at least MinGap for the larger digits. MIN/MAX/AVG
-    // or the bar stays MinGap above the keys.
+    // Digital without statistics or without the bar: the free rows split into equal gaps (above the
+    // reading, between it and the measurements, below them), each at least MinGap for the larger digits.
     static constexpr int MinGap = 6;
     using InstrumentScreen::InstrumentScreen;
     void activate(const ApplicationState &state) override;

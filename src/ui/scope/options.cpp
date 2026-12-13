@@ -10,7 +10,7 @@ bool Options::valid() const {
 #if OPENOSC_BOARD == 702
     if (mode == Mode::XY || math != Math::Off) return false; // One channel.
 #endif
-    if (unsigned(mode) > 3 || unsigned(style) > 2 || unsigned(grid) > 3 || unsigned(math) > 2 || !spectrum.valid() || !counter.valid() ||
+    if (unsigned(mode) > unsigned(Mode::Waterfall) || unsigned(style) > 2 || unsigned(grid) > 3 || unsigned(math) > 2 || !spectrum.valid() || !counter.valid() ||
         unsigned(reduction)>2 || unsigned(interpolation)>2 || !zoom || !zoomOut ||
         zoom > MaximumZoom || panPpb < -PanFull || panPpb > PanFull ||
         (persistenceMs > 10000 && persistenceMs!=InfinitePersistence) ||
@@ -43,6 +43,9 @@ void Options::restoreHeldView(const Options &saved) {
         channels[c].positionPermille = saved.channels[c].positionPermille;
         channels[c].heldMillivoltsAtTip = saved.channels[c].heldMillivoltsAtTip;
     }
+}
+bool Options::sameWaterfall(const Options &b) const {
+    return mode == b.mode && zoom == b.zoom && panPpb == b.panPpb && usesSquareGrid() == b.usesSquareGrid() && spectrum.same(b.spectrum);
 }
 bool Options::sameTransform(const Options &b) const {
     if (mode != b.mode || zoom != b.zoom || zoomOut != b.zoomOut || panPpb != b.panPpb || heldTimebaseNs != b.heldTimebaseNs ||

@@ -131,6 +131,7 @@ void DataAccess::applyMeterPower(bool enabled) {
         generator_.reference(false);
         meterGeneratorBits_ = generator::controlBits(generator_.offConfirmed());
         frontend_.multimeter(meterGeneratorBits_);
+        if (!meterGeneratorBits_) generator_.unpowered();
     } else {
         frontend_.multimeterOff();
     }
