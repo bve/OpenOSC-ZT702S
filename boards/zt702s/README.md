@@ -330,10 +330,14 @@ bve/OpenOSC and, if there is one:
 2. **Adds the port's own texts.** OpenOSC's `locales/` stay exactly as OpenOSC has them; the texts only this port has
    are in `boards/zt702s/locales/<language>.json` and `i18n_overlay.py` puts them in. A text OpenOSC gets itself later
    wins. A language OpenOSC adds gets the English text until someone translates it (the summary says how many).
-3. **Builds** the ZT-702S firmware and the Wireless Module, and checks that the 702 guards are still in place.
-4. **Publishes** it on `main` and as the pre-release `v<version>-702s`, marked as not yet tried on a device. Its notes
-   carry OpenOSC's "What's new" and this port's own commits since the last release.
-5. **Gives every `-702s` release OpenOSC's status** for its version: pre-release, release, or the latest release.
+3. **Checks it against the port as it is**, the baseline: no function this hardware lacks, no other language, the port's
+   own changes kept, room left in flash. New 703/706-only code (see below) or new source files stop the run.
+4. **Builds** the ZT-702S firmware and the Wireless Module, checks that the 702 guards are still in place and stops if a
+   flash part has under 8 KB left.
+5. **Publishes** it on `main` and as the pre-release `v<version>-702s`, marked as not yet tried on a device. Its notes
+   carry OpenOSC's "What's new" without other languages, the OpenOSC Recovery and ZT703S/ZT706S-only items
+   (`.github/zt702s-notes.awk`), and this port's own commits since the last release.
+6. **Gives every `-702s` release OpenOSC's status** for its version: pre-release, release, or the latest release.
 
 After the checks of step 5 below, edit the release and replace the note. If something fails, the run stops before it
 pushes anything and opens an issue with the reason; then do the steps below by hand (`python
@@ -342,7 +346,7 @@ at once; with "Merge and build only" it publishes nothing.
 
 Code OpenOSC builds for the ZT703S or ZT706S alone (`#if OPENOSC_BOARD == 703` and the like) and new board capabilities
 may suit this device too. `.github/zt702s-guards.txt` lists the spots already checked; the run compares it with
-`.github/zt702s-guards.sh` after the merge and names new ones in its summary, in the release's notes and in an issue.
+`.github/zt702s-guards.sh` after the merge and stops with the new ones in its summary and in an issue.
 Check each against the hardware, enable what fits in `include/openosc/board/zt702s.hpp` or the guard, and add the line to
 the list.
 

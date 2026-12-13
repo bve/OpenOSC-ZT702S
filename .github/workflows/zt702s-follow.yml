@@ -2,7 +2,8 @@ name: Follow OpenOSC releases
 
 # Twice a day: when bve/OpenOSC has a release this port has not taken over, merge it into main, build the ZT-702S
 # image and publish it as a pre-release v<version>-702s. A merge conflict or a failed build stops the run before
-# anything is pushed; then the merge is done by hand as boards/zt702s/README.md describes.
+# anything is pushed, and so do new 703/706-only code, new source files or under 8 KB free in a flash part; then the
+# merge is done by hand as boards/zt702s/README.md describes.
 on:
   schedule:
     - cron: "23 5,17 * * *"
@@ -89,6 +90,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
           BEFORE=$(git rev-parse HEAD)
+          echo "$BEFORE" > before-merge
           # Merges, settles conflicts outside the 702's build and generates the i18n tables with the port's texts.
           python3 boards/zt702s/follow_merge.py "$TAG" > merge.md || { tee -a "$GITHUB_STEP_SUMMARY" conflicts.md < merge.md; exit 1; }
           cat merge.md >> "$GITHUB_STEP_SUMMARY"
@@ -106,14 +108,21 @@ jobs:
           [ "$(cat VERSION)" = "${TAG#v}" ] \
             || { echo "VERSION says $(cat VERSION), the tag $TAG." | tee -a "$GITHUB_STEP_SUMMARY"; exit 1; }
 
-      - name: Find new code for the ZT703S or ZT706S alone
+      # The port as it is is the baseline: nothing this hardware lacks, no other language, its own changes kept, room
+      # left in flash. New 703/706-only code or new source files (built by themselves) stop the run for a hand merge.
+      - name: Check against the ZT-702S baseline
         if: steps.find.outputs.new == 'true' && steps.find.outputs.dev == ''
         env:
           TAG: ${{ steps.find.outputs.tag }}
         run: |
           sh .github/zt702s-guards.sh > guards-now.txt
           LC_ALL=C comm -13 .github/zt702s-guards.txt guards-now.txt > guards-new.txt
-          [ -s guards-new.txt ] || exit 0
+          git diff --name-only --diff-filter=A "$(cat before-merge)" HEAD -- src > src-new.txt
+          if [ -s src-new.txt ]; then
+            { echo "OpenOSC $TAG adds source files the ZT-702S would build: take each over by hand, or list it in \`boards/zt702s/exclude.txt\` if this hardware lacks its function."
+              echo; sed 's/^/- /' src-new.txt; echo; } | tee -a "$GITHUB_STEP_SUMMARY" >> conflicts.md
+          fi
+          if [ ! -s guards-new.txt ]; then [ ! -s src-new.txt ] || exit 1; exit 0; fi
           SHA=$(git rev-parse HEAD)
           {
             echo "OpenOSC $TAG has code for the ZT703S or ZT706S alone, or a new board capability, that this port has not checked yet:"
@@ -127,8 +136,8 @@ jobs:
             echo
             echo "Each needs a look at the ZT-702S's hardware: enable what it has, as with the diode tones, then add the line to \`.github/zt702s-guards.txt\` (\`sh .github/zt702s-guards.sh\` lists them all). A new capability is off on this board until \`include/openosc/board/zt702s.hpp\` sets it."
           } > guards-report.md
-          cat guards-report.md >> "$GITHUB_STEP_SUMMARY"
-          echo "::warning title=New 703/706-only code::OpenOSC $TAG: $(wc -l < guards-new.txt) spots to check for the ZT-702S"
+          tee -a "$GITHUB_STEP_SUMMARY" < guards-report.md >> conflicts.md
+          exit 1
 
       - uses: actions/setup-python@v7
         if: steps.find.outputs.new == 'true'
@@ -147,7 +156,15 @@ jobs:
           # GCC 15 (xPack) as the local builds: PlatformIO's GCC 12 leaves part 1 about 5.6 KB fuller, past its end.
           X=xpack-arm-none-eabi-gcc-15.2.1-1.1
           curl -sSfL "https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v15.2.1-1.1/$X-linux-x64.tar.gz" | tar xz -C "$RUNNER_TEMP"
-          ARM_GCC_BIN="$RUNNER_TEMP/$X/bin" python boards/zt702s/build.py
+          set -o pipefail
+          ARM_GCC_BIN="$RUNNER_TEMP/$X/bin" python boards/zt702s/build.py | tee build.log
+          # Each flash part keeps 8 KB free for fixes: a release that takes more is merged by hand, with room made first.
+          FREE=$(sed -n 's/^Flash free: //p' build.log)
+          [ -n "$FREE" ] || { echo "build.py printed no free flash." | tee -a "$GITHUB_STEP_SUMMARY" conflicts.md; exit 1; }
+          if echo "$FREE" | grep -oE '[0-9]+ bytes' | awk '$1 < 8192 {low = 1} END {exit !low}'; then
+            echo "OpenOSC $TAG leaves too little flash on the ZT-702S (under 8192 bytes in a part): $FREE." | tee -a "$GITHUB_STEP_SUMMARY" conflicts.md
+            exit 1
+          fi
           mkdir out
           cp build/zt702s/702S-OPENOSC.ZTK "out/OpenOSC-Firmware-ZT702S-$FILE.ZTK"
           # The fixed names the online update loads from the latest release, the Wireless Module with the same version.
@@ -194,9 +211,9 @@ jobs:
             else
             echo "## What's new in OpenOSC $VER"
             echo
-            echo "From [OpenOSC's release notes](https://github.com/bve/OpenOSC/releases/tag/$TAG). Some of it is for the ZT703S and ZT706S only, such as a second channel, two interleaved ADCs or their OpenOSC Recovery; that does not apply here."
+            echo "From [OpenOSC's release notes](https://github.com/bve/OpenOSC/releases/tag/$TAG), without other languages (this firmware is in English), the OpenOSC Recovery and what is for the ZT703S and ZT706S alone."
             echo
-            gh release view "$TAG" -R bve/OpenOSC --json body --jq .body | awk '/^## What.s new/ {on = 1; next} /^## |^### Testing/ {on = 0} on' | sed 's/^### /#### /'
+            gh release view "$TAG" -R bve/OpenOSC --json body --jq .body | awk -f .github/zt702s-notes.awk
             echo
             fi
             echo "## Changes in this port"
@@ -208,20 +225,11 @@ jobs:
             else
               echo "- First automatic release."
             fi
-            if [ -s guards-report.md ]; then
-              echo
-              echo "#### Not yet checked for the ZT-702S"
-              echo
-              cat guards-report.md
-            fi
           } > changes.md
           sed -e '/^@CHANGES@$/{' -e 'r changes.md' -e 'd' -e '}' -e "s/@VERSION@/$VER/g" -e "s/@RELEASE@/$RELEASE/g" \
             -e "s/@FILE@/$FILE/g" -e "s/@TAG@/$TAG/g" .github/zt702s-release.md > notes.md
           gh release create "$RELEASE" out/* --prerelease --verify-tag \
             --title "OpenOSC $VER for ZT-702S / XE-702S${DEV:+ (pre-release $DEV)}" --notes-file notes.md
-          if [ -s guards-report.md ]; then
-            gh issue create -R bve/OpenOSC-ZT702S --title "OpenOSC $VER: 703/706-only code to check for the ZT-702S"               --body-file guards-report.md
-          fi
 
       - name: Match OpenOSC's release status
         if: inputs.dry_run != true
