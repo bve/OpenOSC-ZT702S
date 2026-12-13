@@ -394,6 +394,8 @@ part 1's zero-wait start (`hot_code.txt`). Room made for later updates so far:
 | 0.23.19 | The 80 px reading digits left out (`DROPPED_FACES` in `build.py`): the reading without statistics and bar graph is drawn at 72 px, as without the bar graph alone | 16.5 KB |
 | 0.23.19 | `companion` from part 3 to part 2; `ScreenshotWriter`, `Csv` and `FileCatalog` from part 1 to part 3 | the room shared out: 9.0, 11.0 and 7.8 KB free instead of 5.3, 20.9 and 1.6 KB |
 | 0.23.23 | The real FFT of 2048 points in `src/rfft.cpp`, its twiddles from `sinf`/`cosf` as needed, instead of CMSIS-DSP's FFT and its tables (`tests/rfft_check.cpp`: within 3e-7 of the largest bin, CMSIS-DSP 2e-7; about 3 times slower, a few ms per spectrum) | 21.4 KB |
+| 0.23.23 | `numeric_32` and `numeric_40` with only the reading's digits and signs (`fonts.py`), as upstream does for 52..64 px; other characters at these sizes come from `ui_24` | 18.8 KB |
+| 0.23.23 | `PreferencesJson`, `InstrumentJson` and `GeneratorEditor` from part 3 to part 1, `Sdi12Decoder` from part 1 to part 2 | the room shared out: 18.8, 19.9 and 19.4 KB free instead of 34.0, 22.2 and 1.9 KB |
 
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once

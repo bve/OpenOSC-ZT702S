@@ -54,14 +54,16 @@ SECTIONS
   } > FLASH1
 
   /* In part 1, ahead of the patterns of .part3 and .part2, which the decoders of OpenOSC 0.23.22 filled: the DCF77
-     and SDI-12 decoders and the setting paths (none runs in the loader or start-up). */
+     decoder and the setting paths (none runs in the loader or start-up; SDI-12 went back to .part2 when the fonts shrank). */
   .text1 : {
     *(.text._ZN7openosc8decoding9protocols12Dcf77Decoder* .text._ZNK7openosc8decoding9protocols12Dcf77Decoder*)
-    *(.text._ZN7openosc8decoding9protocols12Sdi12Decoder* .text._ZNK7openosc8decoding9protocols12Sdi12Decoder*)
     *(.text._ZN7openosc8decoding14EnvelopeStream* .text._ZN7openosc8decoding9DecodeJob16publishRollDcf77*)
     *(.text._ZN7openosc12SettingPaths*)
     /* Out of .part3, which the RS-485 history of OpenOSC 0.23.23 filled: the settings files' JSON and the factory backup. */
     *(.text._ZN7openosc9JsonFiles* .text._ZNK7openosc9JsonFiles* .text._ZN7openosc6zt702s17backupFactoryData*)
+    /* The three parts' free room evened out: settings and instrument JSON and the generator editor out of .part3. */
+    *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson*)
+    *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
   } > FLASH1
 
   .part3 : {
@@ -70,14 +72,12 @@ SECTIONS
     *(.text._ZN7openosc4scpi* .text._ZNK7openosc4scpi* .text._ZN7openosc17InstrumentBackend* .text._ZNK7openosc17InstrumentBackend*)
     *(.text._ZN7openosc8MenuRows*)
     *(.text._ZN7openosc11calibration* .text._ZNK7openosc11calibration*)
-    *(.text._ZN7openosc15PreferencesJson* .text._ZN7openosc14InstrumentJson* .text._ZN7openosc10ThemeStore*)
+    *(.text._ZN7openosc10ThemeStore*)
     /* The link's wire polling, inlined into the controller in most builds: ahead of .part2's companion pattern. */
     *(.text._ZN7openosc9companion4Link8pollWire*)
     /* The Wireless Module menu, its drawing with the keyboard inlined: out of .part1, which GitHub's toolchain fills
        (GCC 12 names the drawing _GLOBAL__N_14show, GCC 15 _GLOBAL__N_1L4show). */
     *(.text._ZN7openosc12_GLOBAL__N_1*showERNS_15ApplicationViewERNS0_13CompanionRows*)
-    /* Ahead of .part2, whose ui pattern would take it first. */
-    *(.text._ZN7openosc2ui15GeneratorEditor* .text._ZNK7openosc2ui15GeneratorEditor*)
     /* Settings and logging files: run on a save, a load or a logged reading, never in the loader or start-up. */
     *(.text._ZN7openosc15PreferencesFile* .text._ZNK7openosc15PreferencesFile* .text._ZN7openosc11Preferences* .text._ZNK7openosc11Preferences*)
     . = ALIGN(4);

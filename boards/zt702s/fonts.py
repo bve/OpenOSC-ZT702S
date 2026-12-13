@@ -27,4 +27,14 @@ plan = build_fonts.plan
 # Russian units, English never shows it. The line metrics still come from the full default set.
 build_fonts.plan = lambda m: ({f: [c for c in cs if not 0x400 <= c <= 0x4FF] for f, cs in plan(m)[0].items()}, {})
 build_fonts.generate(m, False)
+# 32/40 px: only digits are drawn there (reading, generator value, frequency editor), like 52..64 upstream; a theme
+# that puts other text at these sizes gets ui_24's glyphs. Line metrics stay the full faces'.
+source, _ = build_fonts.find(m, 'numeric_56')
+for face in ('numeric_32', 'numeric_40'):
+    _, instance = build_fonts.find(m, face)
+    build_fonts.run([*build_fonts.converter(m), '--size', instance['size'], '--bpp', str(m['converter']['bpp']), '--format', 'lvgl',
+                     '--no-compress', '--no-kerning', '--lv-include', 'lvgl.h', '--font', build_fonts.instance_path(source, instance).relative_to(OSC),
+                     '--symbols', build_fonts.find(m, 'numeric_56')[1]['symbols'], '--lv-font-name', f'openosc_{face}',
+                     '--lv-fallback', 'openosc_ui_24', '-o', (out / f'{face}.c').relative_to(OSC)])
+    build_fonts.pin(out / f'{face}.c', *build_fonts.metrics(real / f'{face}.c'))
 for f in sorted(out.glob('*.c')): print(f.name, f.stat().st_size, 'was', (real / f.name).stat().st_size)
