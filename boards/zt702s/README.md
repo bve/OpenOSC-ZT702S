@@ -12,7 +12,14 @@ It is not affiliated with or endorsed by the manufacturer.
 as known they are the same device under two brands. Opened, the XE-702S shows the same board as photos of a ZT-702S
 ([photos](HARDWARE.md#photos-of-an-xe-702s)). The same device may be sold under other names. What counts is the
 firmware file name: if the maker's update for your device is a `ZOYI-702S-FW-V<n>.ZTK`, this firmware is meant for it.
-Please report other names and stock firmware versions in an [issue](https://github.com/bve/OpenOSC-ZT702S/issues).
+An **ANENG AOS02** (stock firmware 1.03.55) installs and runs it too
+([#41](https://github.com/bve/OpenOSC-ZT702S/issues/41)). Please report other names and stock firmware versions in an
+[issue](https://github.com/bve/OpenOSC-ZT702S/issues).
+
+**After the first install** on a device other than the XE-702S, check the scope's zero: probe tip on its own ground clip,
+the trace on the zero marker. If it sits beside it, run **Settings > Calibration > Hardware zero (PWM)** with the tip still
+grounded (about 50 s; `SYST:CAL:ZERO HARD` over SCPI). It saves the unit's own zero and leaves the factory page alone. An
+XE-702S on its factory zero alone sits within 0.003 div; an AOS02 was 0.7 div low until Hardware zero.
 
 | | |
 | --- | --- |
@@ -25,7 +32,7 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 > [!WARNING]
 > You install this at your own risk. It was developed and tried on an XE-702S that came with firmware 1.03.51. Users
 > reported that it also installs and starts on ZOYI-branded ZT-702S units with stock firmware 1.03.55
-> ([#402](https://github.com/bve/OpenOSC/issues/402)) and 1.03.58 ([#6](https://github.com/bve/OpenOSC-ZT702S/issues/6)). Check your device's inside or its stock firmware's file name
+> ([#402](https://github.com/bve/OpenOSC/issues/402)) and 1.03.58 ([#6](https://github.com/bve/OpenOSC-ZT702S/issues/6)), and on an ANENG AOS02 with 1.03.55 ([#41](https://github.com/bve/OpenOSC-ZT702S/issues/41)). Check your device's inside or its stock firmware's file name
 > (`ZOYI-702S-FW-V<n>.ZTK`) before you install it on a similar one.
 
 ## Install

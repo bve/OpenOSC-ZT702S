@@ -1,6 +1,6 @@
 # OpenOSC for the ZT-702S / XE-702S
 
-Open firmware for the one-channel **ZOYI ZT-702S** handheld oscilloscope and multimeter, also sold as the **XEAST XE-702S**.
+Open firmware for the one-channel **ZOYI ZT-702S** handheld oscilloscope and multimeter, also sold as the **XEAST XE-702S** and the **ANENG AOS02**.
 It is [OpenOSC](https://github.com/bve/OpenOSC) (made for the ZT703S and ZT706S) with new drivers for this device's
 AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated with or endorsed by the manufacturer.
 
@@ -56,6 +56,8 @@ Once by hand; from then on Settings > Device > Update does it online. Every file
 2. Switch the device off, hold **F1** and switch it on: it shows up as the USB drive `DISK`.
 3. Copy the file into the folder `firmware` and **rename it to `ZOYI-702S-FW-V90.ZTK`** (other names are deleted unread).
 4. Eject the drive and press **F2**. Do not switch off until OpenOSC has started.
+5. On a device other than the XE-702S (ZOYI ZT-702S, ANENG AOS02): ground the probe tip on its clip. If the trace is not on
+   the zero marker, run **Settings > Calibration > Hardware zero (PWM)** ([why](../boards/zt702s/README.md)).
 
 **2. The Wireless Module**, by what it runs now:
 
