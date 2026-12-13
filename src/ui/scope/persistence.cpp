@@ -83,7 +83,13 @@ bool Persistence::ready() {
     },this));
     return words_!=nullptr;
 }
+void Persistence::lend(bool waterfall) {
+    lent_=waterfall;
+    if (waterfall) ready();
+    else if (held() && !duration_ && !graded_) release();
+}
 void Persistence::release() {
+    if (lent_) return; // The waterfall's rows are in it.
     words_=nullptr;
     scope::AcquisitionArena::giveBack(scope::AcquisitionArena::Plane);
 }

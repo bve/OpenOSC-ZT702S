@@ -164,6 +164,9 @@ bool Model::project(const scope::FrameView &frame, unsigned width, unsigned heig
             return false;
         }
     spectrumDirty_ = spectrumDirty_ || spectrumInput;
+#if OPENOSC_BOARD == 702
+    storage_.persistence.lend(options_.mode == Mode::Waterfall);
+#endif
     storage_.persistence.resize(width,height); // Before any projection: a new size clears the waterfall too.
     if (fresh && held_) resetAdaptive(); // A record taken while held (Single) has no stream behind it.
     bool success = true;

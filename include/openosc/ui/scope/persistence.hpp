@@ -51,7 +51,13 @@ public:
     // and resize() zero them, and leaving that view clears them before any trail is drawn.
     uint8_t *bytes() { return reinterpret_cast<uint8_t *>(words_); }
     const uint8_t *bytes() const { return reinterpret_cast<const uint8_t *>(words_); }
+#if OPENOSC_BOARD == 702
+    size_t byteCount() const { return words_ ? PlaneWords*sizeof *words_ : 0; } // Borrowed: none while not held.
+    // The waterfall keeps the plane borrowed while it is shown, whatever the trails need (each frame: the arena may take it back).
+    void lend(bool waterfall);
+#else
     size_t byteCount() const { return sizeof words_; }
+#endif
 private:
     void group(unsigned channel,unsigned x,const Range *ranges,unsigned count); // Within one packed word.
     void mark(unsigned channel, unsigned x, unsigned y);
@@ -75,6 +81,7 @@ private:
     bool held() const { return words_!=nullptr; }
     void release();
     uint32_t *words_=nullptr;
+    bool lent_=false;
 #else
     bool ready() { return true; }
     bool held() const { return true; }
