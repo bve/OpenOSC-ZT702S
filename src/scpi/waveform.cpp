@@ -2,7 +2,9 @@
 #include "openosc/data/decimal.hpp"
 #include "openosc/acquisition/readouts.hpp"
 #include "openosc/acquisition/record_depths.hpp"
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
 #include "openosc/acquisition/bode.hpp"
+#endif
 #include "openosc/acquisition/spectrum.hpp"
 #include "openosc/ui/scope/plot_frame.hpp"
 #include "openosc/ui/scope/screen_readouts.hpp"
@@ -90,8 +92,10 @@ bool otherOwner(const void *self, uint32_t now) {
     dropJob(); return false; // Its owner's stepMeasure sees the job gone (-230).
 }
 constexpr uint32_t MeasureSlice = 32768;     // Record positions a poll (ReadoutScheduler::SlicePoints).
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
 constexpr unsigned BodeRowBytes = 16;
 static_assert(BodeRowBytes * scope::BodeSettings::MaximumPoints <= MeasureBytes);
+#endif
 static_assert(4 * (scope::SpectrumStorage::Capacity / 2 + 1) <= MeasureBytes);
 void littleWord(uint8_t *out, uint32_t value) {
     for (unsigned i = 0; i < 4; ++i) out[i] = uint8_t(value >> (8 * i));
@@ -143,7 +147,9 @@ bool Engine::analysisDataCommand(const Command &c) {
         if (size < 0 || size_t(size) >= sizeof metadata) { error(-200, true); return true; }
         for (unsigned i = 0; i < s.bins; ++i) littleFloat(measureStorage + 4 * i, s.amplitudes[i]);
         openAnalysisBlock(metadata, 4 * s.bins);
-    } else {
+    }
+#if OPENOSC_BOARD != 702
+    else {
         const auto b = backend_.bodeReading();
         if (status) reply("%s,%u,%u,%lu", b.state, b.points, b.measured, static_cast<unsigned long>(b.sweep));
         else {
@@ -164,6 +170,7 @@ bool Engine::analysisDataCommand(const Command &c) {
             openAnalysisBlock(metadata, BodeRowBytes * b.measured);
         }
     }
+#endif
     return true;
 }
 // The 15 values (8 digits, NAN: unknown; FC: a settled count), the clip flag and the f source.

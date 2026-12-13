@@ -123,7 +123,9 @@ public:
     const char *serial() const override { return serial_; }
     const char *version() const override;
     scpi::SpectrumReading spectrumReading() const override;
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
     scpi::BodeReading bodeReading() const override;
+#endif
     scpi::InstrumentFeatures instrumentFeatures() const override;
 private:
     bool configure(const ScopeRequest &request, bool level); // configureScope and setTrigger: LevelIntent.

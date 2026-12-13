@@ -3,7 +3,9 @@
 #include "openosc/companion/wireless_glyph.hpp"
 #include "openosc/settings/tooltips.hpp"
 #include "openosc/ui/components/profile_glyph.hpp"
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
 #include "openosc/ui/components/bode_view.hpp"
+#endif
 #include "openosc/settings/scope_appearance.hpp"
 #include "openosc/ui/components/scope_styles.hpp"
 #include "openosc/ui/scope/controls.hpp"
@@ -174,7 +176,9 @@ public:
 #if OPENOSC_BOARD != 702
     ui::BodeView &bode() { return bode_; }
 #endif
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
     void bodePlot(const ui::BodeViewData &data);
+#endif
     void powerHold(int percent, const char *title) { powerHold_.show(percent, title); } // PowerHold::percent; -1 hides.
     void uptime(uint64_t elapsedUs);
     void service(uint32_t now);
@@ -245,7 +249,6 @@ private:
         void create(lv_obj_t *, const Theme &) {}
         void colors(const Theme &) {}
         void hide() {}
-        void show(const ui::BodeViewData &) {}
     } bode_;
 #elif defined(OPENOSC_APPLICATION)
     ui::BodeView &bode_ = ui::bodeView(); // ITCM: outside main()'s stack frame.

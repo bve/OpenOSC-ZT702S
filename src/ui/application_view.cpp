@@ -351,6 +351,7 @@ void ApplicationView::measurement(const ApplicationState &state) {
     screens[unsigned(state.mode)]->activate(state);
     refreshIndicators();
 }
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
 void ApplicationView::bodePlot(const ui::BodeViewData &data) {
     dismissAdjustment();
     dismissLeadNotice();
@@ -366,6 +367,7 @@ void ApplicationView::bodePlot(const ui::BodeViewData &data) {
     bode_.show(data);
     if (toastShowing()) lv_obj_move_foreground(toast_); // A notice stays over the plot.
 }
+#endif
 void ApplicationView::generatorActive(bool enabled) {
     if (generatorOn_ == enabled) return;
     generatorOn_ = enabled;

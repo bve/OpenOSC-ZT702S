@@ -2,7 +2,9 @@
 #include "openosc/settings/arrangement_json.hpp"
 #include "openosc/settings/color_value.hpp"
 #include "openosc/settings/scope_appearance_json.hpp"
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
 #include "openosc/acquisition/bode.hpp"
+#endif
 #include <cstring>
 
 namespace openosc {
@@ -327,6 +329,7 @@ void encodeDecoder(JsonObject scope, const decoding::Settings &d) {
     auto rs485 = object.createNestedArray("rs485");
     rs485.add(d.rs485.thresholdMv); rs485.add(rs485Sources[unsigned(d.rs485.source)]); rs485.add(bool(d.rs485.inverted));
 }
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
 // scope.bode (GitHub #124): the Bode setup, written only when it differs from the defaults. Each field
 // stands alone (as scope.keys): a missing or damaged one keeps its default, the rest of the file kept.
 // The frequencies in hertz, one of BodePreferences::Steps, or "limit" (the drive's highest sine); the
@@ -377,6 +380,7 @@ void encodeBode(JsonObject scope, const BodePreferences &b) {
     object["drive"] = bodeDrives[b.drive];
     auto codes = object.createNestedArray("custom_codes"); codes.add(b.customLow); codes.add(b.customHigh);
 }
+#endif
 }
 bool InstrumentJson::parse(JsonObjectConst scope, JsonObjectConst meter, Preferences &output) {
     auto &s = output.scope;

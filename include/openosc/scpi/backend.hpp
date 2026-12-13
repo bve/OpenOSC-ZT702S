@@ -293,7 +293,9 @@ public:
     virtual const char *decodeSaved() const { return ""; }
     // The results stay valid during foreground dispatch. The engine copies them before returning.
     virtual SpectrumReading spectrumReading() const { return {}; }
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
     virtual BodeReading bodeReading() const { return {}; }
+#endif
     virtual InstrumentFeatures instrumentFeatures() const { return {}; }
     virtual const char *serial() const = 0;
     virtual const char *version() const = 0;

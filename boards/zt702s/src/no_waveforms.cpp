@@ -34,7 +34,6 @@ void AwgFiles::close() {}
 // ---- SCPI ----
 int16_t ApplicationController::remoteBodeSetup(const char *, const MenuRequest &, uint32_t) { return -241; }
 int16_t ApplicationController::remoteBodeAction(const char *, const MenuRequest &, uint32_t) { return -241; }
-scpi::BodeReading InstrumentBackend::bodeReading() const { return {}; }
 int16_t InstrumentBackend::arbitraryBegin(const void *, uint32_t) { return -241; }
 void InstrumentBackend::arbitraryByte(const void *, uint8_t) {}
 int16_t InstrumentBackend::arbitraryCommit(const void *) { return -241; }

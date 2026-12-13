@@ -28,8 +28,12 @@ public:
         using T = TextId;
         static constexpr T names[] = {T::AnalyzeDisplay, T::ShortcutMeasurements, T::AnalyzeCursors, T::AnalyzeLayout, T::AnalyzeColors,
             T::ShortcutAcquisition, T::AnalyzeDecoder, T::AnalyzeRearmSingle, T::AnalyzeSaveCsv, T::AnalyzeSaveRaw,
-            T::AnalyzeSpectrum, T::AnalyzeCenterChannels, T::AnalyzeResetPan, T::AnalyzeTriggerMidpoint, T::AnalyzeBode};
-        static_assert(sizeof names / sizeof *names == All);
+            T::AnalyzeSpectrum, T::AnalyzeCenterChannels, T::AnalyzeResetPan, T::AnalyzeTriggerMidpoint,
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
+            T::AnalyzeBode
+#endif
+        };
+        static_assert(sizeof names / sizeof *names == Count);
         return row == Spectrum && spectrum_ ? T::AnalyzeSpectrumSettings : row < Count ? names[row] : T::Count;
     }
     unsigned options(unsigned row) const override { return row == Cursors ? 4 : 0; }
