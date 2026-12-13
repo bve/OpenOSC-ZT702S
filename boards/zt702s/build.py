@@ -213,7 +213,7 @@ def main():
     for src in faces.values():                                      # part 2 by their path (link.ld): no LTO
         packed = BUILD / 'fonts' / src.name                         # pack_fonts.py: the larger ones run-length coded
         add(packed if packed.exists() else src, OBJ / 'fonts' / (src.stem + '.o'), cc + ['-w'], conf)
-    for src in cmsis_dsp.SOURCES:
+    for src in [p for p in cmsis_dsp.SOURCES if p.name == 'arm_cmplx_mag_f32.c']:   # the real FFT is src/rfft.cpp: no tables
         add(src, OBJ / 'cmsis_dsp' / (src.stem + '.o'), cc + LTO + ['-w'], conf)
     for src in upstream():
         add(src, OBJ / 'openosc' / src.relative_to(OSC).with_suffix('.o'), cxx + LTO + ['-w'], headers)
