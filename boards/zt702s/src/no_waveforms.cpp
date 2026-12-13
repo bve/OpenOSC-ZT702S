@@ -1,11 +1,9 @@
 // The ZT702S's generator is a square alone and it has one input channel: upstream's waveform files, their SCPI commands
 // and the two-channel frequency response are not built. Nothing here is reached: the menus do not list it
 // (generator_editor.cpp, scope_actions.hpp).
-#include "openosc/application/bode_csv_file.hpp"
 #include "openosc/application/controller.hpp"
 #include "openosc/application/scpi_backend.hpp"
 #include "openosc/scpi/engine.hpp"
-#include "openosc/ui/components/bode_view.hpp"
 
 namespace openosc {
 // ---- frequency response ----
@@ -19,15 +17,6 @@ void ApplicationController::showBode(bool) {}
 bool ApplicationController::bodeRunning() const { return false; }
 bool ApplicationController::bodeOwns() const { return false; }
 bool ApplicationController::bodeRestoring() const { return false; }
-void BodeCsvFile::cancel(TextId) {}
-void BodeCsvFile::service() {}
-BodeCsvFile &bodeCsvFile() { static BodeCsvFile file; return file; }
-namespace ui {
-void BodeView::create(lv_obj_t *, const Theme &) {}
-void BodeView::colors(const Theme &) {}
-void BodeView::show(const BodeViewData &) {}
-BodeView &bodeView() { static BodeView view; return view; }
-} // namespace ui
 
 // ---- waveform files ----
 void ApplicationController::beginGeneratorEditor(bool wave) {

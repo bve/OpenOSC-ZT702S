@@ -118,8 +118,12 @@ void Engine::openAnalysisBlock(const char *metadata, unsigned bytes) {
 
 bool Engine::analysisDataCommand(const Command &c) {
     const bool spec = Header::matches(c.header, "WAVeform:SPECtrum");
+#if OPENOSC_BOARD == 702 // One channel: no frequency response, BODE:* stays an undefined header.
+    constexpr bool bode = false, status = false;
+#else
     const bool bode = Header::matches(c.header, "BODE:DATA");
     const bool status = Header::matches(c.header, "BODE:STATus");
+#endif
     if (!spec && !bode && !status) return false;
     if (!c.query) { error(-109); return true; }
     if (!status && (previewOwner || measureOwner)) { error(-200, true); return true; }

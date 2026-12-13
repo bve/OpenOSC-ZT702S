@@ -21,11 +21,15 @@ constexpr Route Rows[] = {
     {"SOURce:LAYout", Menu::GeneratorLayout, Profile::Any},
     {"SYSTem:DMM:LAYout", Menu::MeterLayout, Profile::Meter},
     {"ANALyze:COLor", Menu::ScopeColors, Profile::Scope},
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
     {"BODE:CONTrol", Menu::Bode, Profile::Scope},
+#endif
 };
 constexpr Route Actions[] = {
     {"ANALyze:ACTion", Menu::Analyze, Profile::Scope},
+#if OPENOSC_BOARD != 702
     {"BODE:ACTion", Menu::Bode, Profile::Scope},
+#endif
 };
 constexpr size_t NameBytes = 24;
 // The header's route, with :OPTions after a row menu's (options); channel: CHANnel<n>'s n.

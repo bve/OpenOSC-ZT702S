@@ -77,6 +77,7 @@ void ApplicationController::refreshSoftKeys() {
     else if (panel_ == Panel::Confirmation) keys = Keys::cancel("");
     else if (panel_ == Panel::Zero) keys = editing ? Keys::list(true) : Keys::cancel(TextId::CalibrationKey);
     else if (panel_ == Panel::InterleaveMatch || panel_ == Panel::GainMatch) keys = Keys::cancel("");
+#if OPENOSC_BOARD != 702 // One channel: no frequency response.
     else if (panel_ == Panel::Bode && view_.bode().visible()) {
         // Run waits for a restore still unconfirmed (a ZT706S acknowledge): no sweep over it.
         keys.keys[0] = bodeRunning() ? ui::SoftKey{TextId::MsgStop, TextId::MsgSweep, true} : ui::SoftKey{TextId::MsgRun, TextId::MsgSweep, !bodeRestoring()};
@@ -88,6 +89,7 @@ void ApplicationController::refreshSoftKeys() {
         keys.keys[2] = ui::SoftKey{next, TextId::MsgView, true};
         keys.keys[3] = {TextId::MsgExit, TextId::MsgBode, true};
     }
+#endif
     else if (panel_ == Panel::Images) keys = imageSoftKeys();
     else if (panel_ == Panel::Captures) keys = captureSoftKeys();
     else if (panel_ == Panel::Sessions) keys = sessionSoftKeys();

@@ -171,7 +171,9 @@ public:
     lv_obj_t *adjustment() const { return adjustment_; } // Tests.
     // The frequency response plot (GitHub #72), hidden until shown. Shown as a menu is: the
     // host's overlay (no Scope elements drawn under it, the keys' bar at the bottom), the menu box hidden.
+#if OPENOSC_BOARD != 702
     ui::BodeView &bode() { return bode_; }
+#endif
     void bodePlot(const ui::BodeViewData &data);
     void powerHold(int percent, const char *title) { powerHold_.show(percent, title); } // PowerHold::percent; -1 hides.
     void uptime(uint64_t elapsedUs);
@@ -237,7 +239,15 @@ private:
     int statusRight_ = -1; // The pill edge the indicators were last laid out for.
     bool fpsWanted_ = false, fpsVisible_ = false;
     lv_obj_t *clock_ = nullptr;
-#ifdef OPENOSC_APPLICATION
+#if OPENOSC_BOARD == 702 // One channel: no frequency response, its plot's calls end here.
+    struct {
+        void clear() {}
+        void create(lv_obj_t *, const Theme &) {}
+        void colors(const Theme &) {}
+        void hide() {}
+        void show(const ui::BodeViewData &) {}
+    } bode_;
+#elif defined(OPENOSC_APPLICATION)
     ui::BodeView &bode_ = ui::bodeView(); // ITCM: outside main()'s stack frame.
 #else
     ui::BodeView bode_; // The native UI creates several independent views.

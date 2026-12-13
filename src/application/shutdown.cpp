@@ -31,7 +31,10 @@ void ApplicationController::shutdownNotice(const char *text, uint32_t now) {
 // The controller's side of ShutdownSequence: what each step does on this instrument.
 class ApplicationController::ShutdownSteps final : public ShutdownSequence::Steps {
 public:
-    static constexpr TextId DecodeCsvShutdown = TextId::DecodeCsvCancelledShutdown, BodeCsvShutdown = TextId::BodeCsvCancelledShutdown;
+    static constexpr TextId DecodeCsvShutdown = TextId::DecodeCsvCancelledShutdown;
+#if OPENOSC_BOARD != 702 // One channel: no frequency response, no FRA CSV.
+    static constexpr TextId BodeCsvShutdown = TextId::BodeCsvCancelledShutdown;
+#endif
     explicit ShutdownSteps(ApplicationController &a) : a_(a) {}
     // Every background file user ends before the saves and the unmount: an unfinished decoded or FRA CSV or an
     // open firmware upload is closed and its .TMP removed now (its export ended), so nothing writes the volume
