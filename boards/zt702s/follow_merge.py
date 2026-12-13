@@ -33,6 +33,7 @@ def upstream_wins(path, built):
 
 def main(tag):
     built = {p.relative_to(OSC).as_posix() for p in build.upstream()}
+    before = git('rev-parse', 'HEAD')
     merged = subprocess.run(['git', 'merge', '--no-edit', '-m', f'Merge OpenOSC {tag}', tag], cwd=OSC,
                             capture_output=True, text=True).returncode == 0
     conflicts = git('diff', '--name-only', '--diff-filter=U').split()
@@ -53,7 +54,8 @@ def main(tag):
     git('add', '--', *TABLES, *theirs)
     staged = subprocess.run(['git', 'diff', '--cached', '--quiet'], cwd=OSC).returncode != 0
     if not merged: git('commit', '-q', '--no-edit')
-    elif staged: git('commit', '-q', '--amend', '--no-edit')  # the tables a clean merge left stale
+    elif staged and git('rev-parse', 'HEAD') != before: git('commit', '-q', '--amend', '--no-edit')  # the tables a clean merge left stale
+    elif staged: git('commit', '-q', '-m', 'Generate the i18n tables')  # already merged before
     print(f'OpenOSC {tag} merged.')
     if theirs:
         print('\nNot built for the ZT-702S, OpenOSC\'s version taken:')

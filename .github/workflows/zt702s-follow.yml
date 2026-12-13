@@ -89,23 +89,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch --no-tags https://github.com/bve/OpenOSC.git "refs/tags/$TAG:refs/tags/$TAG"
           BEFORE=$(git rev-parse HEAD)
-          if ! git merge --no-edit -m "Merge OpenOSC $TAG" "$TAG"; then
-            # The i18n tables are generated from locales/: when they are all that conflicts, generate them again.
-            OTHERS=$(git diff --name-only --diff-filter=U \
-              | grep -vxF -e include/openosc/i18n/text_id.hpp -e src/i18n/catalog.cpp || true)
-            if [ -z "$OTHERS" ]; then
-              git checkout --ours -- include/openosc/i18n/text_id.hpp src/i18n/catalog.cpp
-              python3 scripts/i18n.py generate && python3 scripts/i18n.py check \
-                || { echo "The i18n tables of OpenOSC $TAG do not generate." | tee -a "$GITHUB_STEP_SUMMARY" conflicts.md; exit 1; }
-              git add include/openosc/i18n/text_id.hpp src/i18n/catalog.cpp
-              git commit -q --no-edit
-              echo "The i18n tables conflicted only: generated again from locales/." | tee -a "$GITHUB_STEP_SUMMARY"
-            else
-              { echo "OpenOSC $TAG does not merge by itself. Conflicts:"; echo "$OTHERS" | sed 's/^/- /'; } \
-                | tee -a "$GITHUB_STEP_SUMMARY" conflicts.md
-              exit 1
-            fi
-          fi
+          # Merges, settles conflicts outside the 702's build and generates the i18n tables with the port's texts.
+          python3 boards/zt702s/follow_merge.py "$TAG" > merge.md || { tee -a "$GITHUB_STEP_SUMMARY" conflicts.md < merge.md; exit 1; }
+          cat merge.md >> "$GITHUB_STEP_SUMMARY"
           # The run's token may not push workflow files: keep ours, and name OpenOSC's changes to them for a hand merge.
           if [ "$(git rev-parse HEAD)" != "$BEFORE" ] && ! git diff --quiet "$BEFORE" HEAD -- .github/workflows; then
             { echo "OpenOSC $TAG changes workflows; kept this port's, take these over by hand:"; \
