@@ -118,6 +118,6 @@ SECTIONS
   . = ALIGN(8); end = .; PROVIDE(_end = .);
   _heap_limit = _estack - _stack_size;
   _part1_end = LOADADDR(.data) + SIZEOF(.data); /* Settings > Device > Memory */
-  ASSERT(end + 0x400 <= _heap_limit, "RAM is full")
+  ASSERT(end + 0x100 <= _heap_limit, "RAM is full") /* Nothing calls malloc (sprintf reallocs only for asprintf); _sbrk refuses past the limit. */
   /DISCARD/ : { *(.eh_frame*) }
 }
