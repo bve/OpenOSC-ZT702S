@@ -40,7 +40,7 @@ jobs:
 
       - name: Check translations and font coverage
         run: |
-          python scripts/i18n.py check
+          python boards/zt702s/i18n_overlay.py check # The port's own texts over locales/ (boards/zt702s/locales).
           python scripts/build_fonts.py --check
           python -m unittest discover -s scripts/tests
 

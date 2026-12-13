@@ -17,7 +17,6 @@ import bin_to_ztk as ztk, cmsis_dsp, i18n, pack_fonts
 
 ARM_GCC_BIN = os.environ.get('ARM_GCC_BIN') or None
 GCC, GXX, OBJCOPY, SIZE, NM = (shutil.which(f'arm-none-eabi-{t}', path=ARM_GCC_BIN) for t in ('gcc', 'g++', 'objcopy', 'size', 'nm'))
-if not all((GCC, GXX, OBJCOPY, SIZE, NM)): sys.exit('arm-none-eabi toolchain is neither on the PATH nor in ARM_GCC_BIN')
 BUILD = OSC / 'build' / 'zt702s'
 OBJ = BUILD / 'obj'
 GEN = BUILD / 'i18n'
@@ -98,6 +97,8 @@ def english_catalog(used=None):
     (GEN / 'locales').mkdir(parents=True, exist_ok=True)
     (GEN / 'include/openosc/i18n').mkdir(parents=True, exist_ok=True)
     en = json.loads((OSC / 'locales/en.json').read_text(encoding='utf8'))
+    own = json.loads((HERE / 'locales/en.json').read_text(encoding='utf8'))['strings']   # i18n_overlay.py: the port's own
+    en['strings'].update({key: text for key, text in own.items() if key not in en['strings']})
     for key, text in ONE_CHANNEL.items():
         if key not in en['strings']: sys.exit(f'no text {key}')
         en['strings'][key] = text
@@ -186,6 +187,7 @@ def compile_one(job):
 
 
 def main():
+    if not all((GCC, GXX, OBJCOPY, SIZE, NM)): sys.exit('arm-none-eabi toolchain is neither on the PATH nor in ARM_GCC_BIN')
     BUILD.mkdir(parents=True, exist_ok=True)
     english_catalog()               # every text first: the header the sources are scanned with
     english_catalog(used_texts())
