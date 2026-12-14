@@ -41,7 +41,7 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 > **First update to the online update, device and Wireless Module:** the steps and which module file to use are in
 > [First update](../../.github/README.md#first-update). Below: installing the device's file over USB.
 
-1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand, for the way back. The maker offers [ZOYI-702S-FW-V58.ZTK](https://drive.google.com/file/d/1oJkC0Z2enx7rmqYdQQi25L9pnPs8wovW/view) (stock 1.03.58, from the maker's [firmware page](http://web.archive.org/web/20260312002537/https://zotektools.com/firmware-update/); SHA-256 `293e1f12aa46f8113e61fa47f2ee6f8b3ec49336b94fdcf84389542609d526b3`).
+1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand, for the way back. The maker offers [ZOYI-702S-FW-V51(3).ZTK](https://www.dropbox.com/s/f971tv34phsw5no/ZOYI-702S-FW-V51%283%29.ZTK?dl=0) (stock 1.03.51, the way back tested with this port; [the maker's page in 2023](http://web.archive.org/web/20230918235506/https://zotektools.com/firmware-update/); SHA-256 `8f6921243d4b94293274a5542b050dc9c2e576c3edc11585745450b53ef22163`) and [ZOYI-702S-FW-V58.ZTK](https://drive.google.com/file/d/1oJkC0Z2enx7rmqYdQQi25L9pnPs8wovW/view) (stock 1.03.58; [the maker's page](http://web.archive.org/web/20260312002537/https://zotektools.com/firmware-update/); SHA-256 `293e1f12aa46f8113e61fa47f2ee6f8b3ec49336b94fdcf84389542609d526b3`).
 2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
 3. Download `OpenOSC-Firmware-ZT702S-v<version>.ZTK` from the [releases](https://github.com/bve/OpenOSC-ZT702S/releases)
    (or build it, see below). The newest changes come first as a dev build: the pre-release
