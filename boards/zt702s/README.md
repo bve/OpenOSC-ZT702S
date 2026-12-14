@@ -324,6 +324,7 @@ bve/OpenOSC and, if there is one:
    - the translation tables (`text_id.hpp`, `catalog.cpp`): generated again, so they never stop a merge;
    - a file this device does not build (tests, docs, ZT703S/ZT706S-only sources): OpenOSC's version is taken and named
      in the summary;
+   - any other Markdown file outside `boards/`: both texts are kept (`git merge-file --union`);
    - anything else (shared code the ZT-702S builds): the merge is undone and the files are listed for a hand merge.
 2. **Adds the port's own texts.** OpenOSC's `locales/` stay exactly as OpenOSC has them; the texts only this port has
    are in `boards/zt702s/locales/<language>.json` and `i18n_overlay.py` puts them in. A text OpenOSC gets itself later
@@ -341,6 +342,18 @@ After the checks of step 5 below, edit the release and replace the note. If some
 pushes anything and opens an issue with the reason; then do the steps below by hand (`python
 boards/zt702s/follow_merge.py <tag>` does the merge part on a computer too). "Run workflow" in the Actions tab starts it
 at once; with "Merge and build only" it publishes nothing.
+
+Rules for a hand merge (from v0.23.22 and v0.23.27):
+- Resolve conflict by conflict. `git checkout --theirs` takes the whole file and drops the port's other changes in it.
+- Where OpenOSC now does what a port change did (the compact text tables of #478, its own F1–F3 menu keys in 0.23.27),
+  take OpenOSC's and drop the port's; keep only the 702 guards.
+- Keep OpenOSC's lists and their order. Hide what one channel cannot use where the list is read (`count - 1` for a
+  last entry, a skip in the loop), not by rewriting the list.
+- Put the port's own entries (Update page, battery, continuity and lead notice rows) at the same place in OpenOSC's new
+  structure.
+- Something new this hardware lacks (a language, Bode, CH2, Math, XY, interleave) stays out behind `OPENOSC_BOARD != 702`.
+- Then: `python boards/zt702s/i18n_overlay.py generate`, `sh .github/zt702s-guards.sh` against the list, the build
+  (every flash part 8 KB free or more), `pio test -e native`.
 
 Code OpenOSC builds for the ZT703S or ZT706S alone (`#if OPENOSC_BOARD == 703` and the like) and new board capabilities
 may suit this device too. `.github/zt702s-guards.txt` lists the spots already checked; the run compares it with
