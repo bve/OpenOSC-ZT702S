@@ -19,8 +19,8 @@ bool ApplicationController::bodeOwns() const { return false; }
 bool ApplicationController::bodeRestoring() const { return false; }
 
 // ---- waveform files ----
-void ApplicationController::beginGeneratorEditor(bool wave) {
-    generatorEditor_.begin(data_.generator().settings(), wave, data_.generator().snapshot().timerHz);
+void ApplicationController::beginGeneratorEditor(ui::GeneratorEditor::Page page) {
+    generatorEditor_.begin(data_.generator().settings(), page, data_.generator().snapshot().timerHz);
 }
 void ApplicationController::openAwgFiles(uint32_t) {}
 void ApplicationController::closeAwgFiles(bool) {}

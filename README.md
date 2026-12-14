@@ -12,6 +12,7 @@ firmware. It also adds a small Recovery bootloader that updates the firmware fro
 
 **Documentation:** the [wiki](https://github.com/bve/OpenOSC/wiki) has a user guide for every
 instrument, the SCPI reference, troubleshooting and pages for contributors.
+See the [menu shortcuts](docs/MENU_SHORTCUTS.md) for the current source tree.
 
 > **Status:** work in progress. ZT703S is the main development and test device.
 > **ZT706S:** I don't have one. Users run it, but many features are untested on that model.
@@ -196,7 +197,7 @@ Captured on a ZT703S running OpenOSC. The Bode screens replay a recorded twin-T 
 
 **Interface and files**
 
-- English, German, Simplified Chinese, Russian, Spanish, Ukrainian, French, Slovak, Italian, Korean and Dutch, with customizable layouts, color schemes and high-contrast menus
+- English, German, Simplified Chinese, Russian, Spanish, Ukrainian, French, Slovak, Italian, Korean, Dutch, Polish and Persian, with customizable layouts, color schemes and high-contrast menus
 - PNG screenshots with a built-in viewer and editable JSON settings
 - Device uptime, wake on measurement, hold-to-power-off and watchdog restart
 
@@ -385,7 +386,7 @@ safety copy for the unlikely case that the block itself is ever damaged.
 In OpenOSC, open **Settings → Files & USB → Recovery USB files** and connect the USB cable.
 Copy the images from `openosc/SCREENSHOTS` on the Recovery drive, then safely eject the drive.
 The device records timestamps once it has the time from the Wireless Module. OpenOSC fetches it
-automatically when the module has valid time, and **Wireless Module → Sync time** fetches it on
+automatically when the module has valid time, and **Wireless Module → Time → Sync time** fetches it on
 demand. Otherwise new screenshots have no timestamp on the drive. Some systems display January 1, 1980 for an unset FAT timestamp.
 
 ## Building
@@ -397,13 +398,14 @@ pinned in `platformio.ini` and installed automatically.
 pio run
 ```
 
-This builds both STM32 instruments with all languages. Use `python3 scripts/build_firmware.py` to
+This builds both STM32 instruments with every language except Persian, which has its own English +
+Persian image ([Images and languages](docs/TRANSLATING.md#images-and-languages)). Use `python3 scripts/build_firmware.py` to
 stage the release or pre-release assets in `build/releases/vX.Y.Z/assets/` with a `SHA256SUMS` manifest
 next to that directory. The script stages these files.
 
 - One `.ZTK` Recovery and one English `.OSC` for each model.
 - `OpenOSC-Localized-Firmware-vX.Y.Z.zip` with both models' English + German, English + Chinese,
-  English + Russian, English + Spanish, English + Ukrainian, English + French, English + Slovak, English + Italian, English + Korean and English + Dutch `.OSC` files.
+  English + Russian, English + Spanish, English + Ukrainian, English + French, English + Slovak, English + Italian, English + Korean, English + Dutch, English + Polish and English + Persian `.OSC` files.
 - `OpenOSC-ESP32-C3-vX.Y.Z.zip` and `OpenOSC-ESP32-S3-vX.Y.Z.zip`, each with the USB installer, the
   module app update and the module Recovery update for that SuperMini board.
   [Wireless Module installation](src/esp32/README.md#build-and-install)

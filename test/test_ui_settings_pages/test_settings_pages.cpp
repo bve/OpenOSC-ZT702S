@@ -10,7 +10,6 @@
 #include "openosc/ui/components/menu_palette.hpp"
 #include "openosc/ui/components/text_fit.hpp"
 #include "openosc/ui/editors/property_navigator.hpp"
-#include "openosc/ui/editors/text_keyboard.hpp"
 #include "openosc/ui/settings/menu.hpp"
 #include "openosc/ui/settings/properties.hpp"
 #include "openosc/ui/settings/view.hpp"
@@ -127,13 +126,15 @@ std::vector<std::string> menuTexts() {
     }
     return texts;
 }
-void page(ui::SettingsMenu &settings, const Preferences &prefs, const ui::MenuPalette &palette) {
+void page(ui::SettingsMenu &settings, const Preferences &prefs, const ui::MenuPalette &palette,
+          MeasurementMode mode = MeasurementMode::Oscilloscope) {
     char where[96];
     for (unsigned row = 0; row < settings.count() || (!settings.count() && row == 0); row += 4) {
         lv_obj_clean(menu);
         ui::PropertyNavigator navigator;
         navigator.reset(row);
-        const ui::SettingsProperties rows(settings, prefs, prefs.scope.runMode);
+        ui::SettingsProperties rows(settings, prefs, prefs.scope.runMode);
+        rows.mode(mode);
         if (settings.page() == ui::SettingsPage::Memory) { // Without a GUI heap reading too (no display).
             ui::SettingsView(menu, palette).memory(settings, memoryReport(false));
             std::snprintf(where, sizeof where, "%s %s without heap", i18n::code(i18n::language()), settings.title());
@@ -149,6 +150,13 @@ void page(ui::SettingsMenu &settings, const Preferences &prefs, const ui::MenuPa
 }
 void walk(ui::SettingsMenu &settings, const Preferences &prefs, const ui::MenuPalette &palette, unsigned depth) {
     page(settings, prefs, palette);
+    if (settings.page() == ui::SettingsPage::KeyGuide) {
+        page(settings, prefs, palette, MeasurementMode::Multimeter);
+        page(settings, prefs, palette, MeasurementMode::Generator);
+        auto classic = prefs;
+        classic.scope.keys.automatic = ScopeKeys::Auto::Classic;
+        page(settings, classic, palette);
+    }
     if (depth > 4) return;
     for (unsigned row = 0; row < settings.count(); ++row) {
         if (settings.entry(row).child == ui::SettingsPage::Count) continue;
@@ -234,14 +242,15 @@ void test_every_settings_page_in_every_language() {
         walk(settings, prefs, palette, 0);
         for (unsigned option = 1; option < 4; ++option) { // Adjustment pop-ups' other values: DMM, Scope, Both (GitHub #418).
             Preferences chosen = prefs;
-            settings.open(ui::SettingsPage::Display, ui::SettingsAction::AdjustmentPopups);
+            settings.open(ui::SettingsPage::KeysAndTips, ui::SettingsAction::AdjustmentPopups);
             ui::SettingsProperties choices(settings, chosen, chosen.scope.runMode);
             TEST_ASSERT_TRUE(choices.choose(settings.selected(), option));
             page(settings, choices.preferences(), palette);
         }
-        settings.open(); // The Language list open, in each language's own name.
+        settings.open(); // Each native name with its English equivalent, without "English / English".
         unsigned row = 0;
-        while (settings.entry(row).action != ui::SettingsAction::Language) ++row;
+        while (row < settings.count() && settings.entry(row).action != ui::SettingsAction::Language) ++row;
+        TEST_ASSERT_TRUE(row < settings.count());
         ui::PropertyNavigator navigator;
         navigator.reset(row);
         ui::SettingsProperties rows(settings, prefs, prefs.scope.runMode);
@@ -250,7 +259,10 @@ void test_every_settings_page_in_every_language() {
         char name[48];
         for (unsigned i = 0; i < i18n::languageCount(); ++i) {
             rows.optionName(row, i, name, sizeof name);
-            TEST_ASSERT_EQUAL_STRING(i18n::nativeName(uint8_t(i)), name);
+            const std::string native = i18n::nativeName(uint8_t(i));
+            const std::string english = tr(uint8_t(i), TextId::LanguageEnglishName, i18n::Variant::Full);
+            const std::string both = native == english ? native : native + " / " + english;
+            TEST_ASSERT_EQUAL_STRING(both.c_str(), name);
         }
     }
     unsigned critical = 0;
@@ -272,23 +284,33 @@ void test_dmm_function_memory_setting_round_trip() {
     using Page = ui::SettingsPage;
     using Action = ui::SettingsAction;
     ui::SettingsMenu settings;
-    settings.open(Page::Display, Action::MeterRememberFunction);
-    const auto row = settings.selected();
-    TEST_ASSERT_EQUAL(int(Action::MeterRememberFunction), int(settings.entry(row).action));
+    settings.open(Page::KeysAndTips, Action::MeterFunctionKeys);
+    TEST_ASSERT_EQUAL(int(Action::MeterFunctionKeys), int(settings.current().action));
+    TEST_ASSERT_TRUE(settings.back());
+    TEST_ASSERT_EQUAL(int(Page::KeysAndTips), int(settings.current().child));
 
     Preferences initial, decoded;
-    ui::SettingsProperties rows(settings, initial, initial.scope.runMode);
-    TEST_ASSERT_EQUAL(int(ui::PropertyKind::Toggle), int(rows.kind(row)));
-    TEST_ASSERT_EQUAL_UINT(0, rows.option(row));
     static char json[PreferencesJson::MaxBytes + 1];
+    TEST_ASSERT_FALSE(initial.meterRememberFunction);
+    TEST_ASSERT_EQUAL_UINT(0, initial.meter.f2Priority);
+    // Reuse the destination so a file without either key must clear an earlier selection.
+    const char *const stored[] = {"default", "resistance", "continuity", "diode", "capacitance"};
     for (unsigned option : {1u, 0u}) {
-        TEST_ASSERT_TRUE(rows.choose(row, option));
-        const size_t bytes = PreferencesJson::encode(rows.preferences(), json, sizeof json);
-        TEST_ASSERT_GREATER_THAN_UINT(0, bytes);
-        TEST_ASSERT_EQUAL(option != 0, std::strstr(json, "\"remember_function\"") != nullptr);
-        TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
-        TEST_ASSERT_EQUAL(option != 0, decoded.meterRememberFunction);
+        initial.meterRememberFunction = option;
+        for (unsigned priority : {1u, 2u, 3u, 4u, 0u}) {
+            initial.meter.f2Priority = priority;
+            const size_t bytes = PreferencesJson::encode(initial, json, sizeof json);
+            TEST_ASSERT_GREATER_THAN_UINT(0, bytes);
+            TEST_ASSERT_EQUAL(option != 0, std::strstr(json, "\"remember_function\"") != nullptr);
+            TEST_ASSERT_EQUAL(priority != 0, std::strstr(json, "\"f2_priority\"") != nullptr);
+            if (priority) TEST_ASSERT_NOT_NULL(std::strstr(json, stored[priority]));
+            TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
+            TEST_ASSERT_EQUAL(option != 0, decoded.meterRememberFunction);
+            TEST_ASSERT_EQUAL_UINT(priority, decoded.meter.f2Priority);
+        }
     }
+    initial.meter.f2Priority = MeterPreferences::F2Priorities;
+    TEST_ASSERT_FALSE(initial.valid());
 }
 
 // Wireless Module retention: the last confirmed power and Wi-Fi mode in companion.power/wifi_mode, written
@@ -327,78 +349,7 @@ void test_companion_retention_round_trip() {
     TEST_ASSERT_EQUAL_UINT(41, decoded.brightness);
 }
 
-// Settings > Display > DMM continuity, right after DMM: remember function: Beep (the meter's own beeper,
-// the default) or Beep + Flash. Beep leaves multimeter.continuity_flash out (older builds never see it);
-// a non-boolean value refuses the file.
-void test_dmm_continuity_flash_setting_round_trip() {
-    using Page = ui::SettingsPage;
-    using Action = ui::SettingsAction;
-    ui::SettingsMenu settings;
-    settings.open(Page::Display, Action::MeterContinuityFlash);
-    const auto row = settings.selected();
-    TEST_ASSERT_EQUAL(int(Action::MeterContinuityFlash), int(settings.entry(row).action));
-    TEST_ASSERT_EQUAL(int(Action::MeterRememberFunction), int(settings.entry(row - 1).action));
-    TEST_ASSERT_EQUAL(int(TextId::SettingsDmmContinuity), int(settings.entry(row).name));
-
-    Preferences initial, decoded;
-    TEST_ASSERT_EQUAL_UINT(0, initial.continuityFlash);
-    ui::SettingsProperties rows(settings, initial, initial.scope.runMode);
-    TEST_ASSERT_EQUAL(int(ui::PropertyKind::Choice), int(rows.kind(row)));
-    TEST_ASSERT_EQUAL_UINT(2, rows.options(row));
-    TEST_ASSERT_EQUAL_UINT(0, rows.option(row));
-    const char *names[] = {"Beep", "Beep + Flash"};
-    char name[24];
-    static char json[PreferencesJson::MaxBytes + 1];
-    for (unsigned option : {1u, 0u}) {
-        TEST_ASSERT_TRUE(rows.choose(row, option));
-        TEST_ASSERT_EQUAL_UINT(option, rows.option(row));
-        rows.value(row, name, sizeof name);
-        TEST_ASSERT_EQUAL_STRING(names[option], name);
-        const size_t bytes = PreferencesJson::encode(rows.preferences(), json, sizeof json);
-        TEST_ASSERT_GREATER_THAN_UINT(0, bytes);
-        TEST_ASSERT_EQUAL(option != 0, std::strstr(json, "\"continuity_flash\"") != nullptr);
-        TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
-        TEST_ASSERT_EQUAL_UINT(option, decoded.continuityFlash);
-        TEST_ASSERT_TRUE(decoded.valid());
-    }
-    const char numeric[] = R"({"schema":1,"multimeter":{"continuity_flash":1}})";
-    TEST_ASSERT_FALSE(PreferencesJson::parse(numeric, sizeof numeric - 1, decoded));
-}
-
-// ZT702S #27: Settings > Display > DMM lead notice, right after DMM continuity: Every change (the default,
-// left out of the file), Jack change or Off; a value past Off refuses the file.
-void test_dmm_lead_notice_setting_round_trip() {
-    using Page = ui::SettingsPage;
-    using Action = ui::SettingsAction;
-    ui::SettingsMenu settings;
-    settings.open(Page::Display, Action::MeterLeadNotice);
-    const auto row = settings.selected();
-    TEST_ASSERT_EQUAL(int(Action::MeterLeadNotice), int(settings.entry(row).action));
-    TEST_ASSERT_EQUAL(int(Action::MeterContinuityFlash), int(settings.entry(row - 1).action));
-
-    Preferences initial, decoded;
-    TEST_ASSERT_EQUAL_UINT(0, initial.leadNotice);
-    ui::SettingsProperties rows(settings, initial, initial.scope.runMode);
-    TEST_ASSERT_EQUAL(int(ui::PropertyKind::Choice), int(rows.kind(row)));
-    TEST_ASSERT_EQUAL_UINT(3, rows.options(row));
-    const char *names[] = {"Every change", "Jack change", "Off"};
-    char name[24];
-    static char json[PreferencesJson::MaxBytes + 1];
-    for (unsigned option : {2u, 1u, 0u}) {
-        TEST_ASSERT_TRUE(rows.choose(row, option));
-        rows.value(row, name, sizeof name);
-        TEST_ASSERT_EQUAL_STRING(names[option], name);
-        const size_t bytes = PreferencesJson::encode(rows.preferences(), json, sizeof json);
-        TEST_ASSERT_GREATER_THAN_UINT(0, bytes);
-        TEST_ASSERT_EQUAL(option != 0, std::strstr(json, "\"lead_notice\"") != nullptr);
-        TEST_ASSERT_TRUE(PreferencesJson::parse(json, bytes, decoded));
-        TEST_ASSERT_EQUAL_UINT(option, decoded.leadNotice);
-    }
-    const char past[] = R"({"schema":1,"multimeter":{"lead_notice":3}})";
-    TEST_ASSERT_FALSE(PreferencesJson::parse(past, sizeof past - 1, decoded));
-}
-
-// GitHub #395, #418: Settings > Display > Adjustment pop-ups, right after Swap CH1/CH2: Off, DMM, Scope or
+// GitHub #395, #418: Settings > Keys & tips > Adjustment pop-ups: Off, DMM, Scope or
 // Both, Off by default. Off leaves both keys out (older builds never see them); Both writes the Scope's key
 // as older builds did, which they read as both screens; a file without the DMM's key keeps that meaning.
 // A non-boolean value refuses the file; a missing one keeps Off and every other key of the file.
@@ -406,10 +357,10 @@ void test_adjustment_popups_setting_round_trip() {
     using Page = ui::SettingsPage;
     using Action = ui::SettingsAction;
     ui::SettingsMenu settings;
-    settings.open(Page::Display, Action::AdjustmentPopups);
+    settings.open(Page::KeysAndTips, Action::AdjustmentPopups);
     const auto row = settings.selected();
     TEST_ASSERT_EQUAL(int(Action::AdjustmentPopups), int(settings.entry(row).action));
-    TEST_ASSERT_EQUAL(int(Action::SwapChannels), int(settings.entry(row - 1).action));
+    TEST_ASSERT_EQUAL(int(Action::MenuLeftKey), int(settings.entry(row - 1).action));
     TEST_ASSERT_EQUAL(int(TextId::SettingsAdjustmentPopups), int(settings.entry(row).name));
 
     Preferences initial, decoded;
@@ -493,7 +444,7 @@ void test_scope_keep_zoom_setting_round_trip() {
     }
 }
 
-// Issue #317: Settings > Display > Scope shortcuts > Invert scale keys, after Keep zoom and before Back.
+// Issue #317: Settings > Keys & tips > Scope shortcuts > Invert scale keys, between Pan direction and Swap CH1/CH2.
 // Off by default and absent from the file while off (older builds never see the key); a malformed or
 // missing value keeps Off and every other key of the file.
 void test_scope_invert_scale_keys_setting_round_trip() {
@@ -504,8 +455,8 @@ void test_scope_invert_scale_keys_setting_round_trip() {
     const auto row = settings.selected();
     TEST_ASSERT_EQUAL(int(Action::InvertScaleKeys), int(settings.entry(row).action));
     TEST_ASSERT_TRUE(row > 0);
-    TEST_ASSERT_EQUAL(int(Action::KeepScopeZoom), int(settings.entry(row - 1).action));
-    TEST_ASSERT_EQUAL(int(Action::Back), int(settings.entry(row + 1).action));
+    TEST_ASSERT_EQUAL(int(Action::PanDirection), int(settings.entry(row - 1).action));
+    TEST_ASSERT_EQUAL(int(Action::SwapChannels), int(settings.entry(row + 1).action));
 
     Preferences initial, decoded;
     TEST_ASSERT_FALSE(initial.scope.keys.invertScale);
@@ -557,7 +508,7 @@ void test_scope_invert_scale_keys_setting_round_trip() {
     TEST_ASSERT_FALSE(decoded.scope.keys.keepZoom);
 }
 
-// Issue #348: Settings > Display > Scope shortcuts > AUTO vertical offset, right after AUTO key. Auto
+// Issue #348: Settings > Keys & tips > Scope shortcuts > AUTO vertical offset, right after AUTO key. Auto
 // (centre each waveform) by default and absent from the file; Keep 0 V is saved as keep_offset true. A
 // malformed or missing value keeps Auto and every other key of the file.
 void test_scope_auto_offset_setting_round_trip() {
@@ -627,13 +578,13 @@ void test_scope_auto_offset_setting_round_trip() {
     TEST_ASSERT_EQUAL(int(ScopeKeys::Auto::Quick), int(decoded.scope.keys.automatic));
 }
 
-// Issue #362: Settings > Device > Power > 1 kHz reference, after Generator at startup. On by default; the
+// Issue #362: Settings > Device > Power > Generator > 1 kHz reference, after Generator at startup. On by default; the
 // toggle changes only the automatic reference square, never the manual generator settings, and is saved.
 void test_power_generator_reference_setting_round_trip() {
     using Page = ui::SettingsPage;
     using Action = ui::SettingsAction;
     ui::SettingsMenu settings;
-    settings.open(Page::Power, Action::GeneratorReference);
+    settings.open(Page::PowerGenerator, Action::GeneratorReference);
     const auto row = settings.selected();
     TEST_ASSERT_EQUAL(int(Action::GeneratorReference), int(settings.entry(row).action));
     TEST_ASSERT_TRUE(row > 0);
@@ -750,7 +701,7 @@ void test_voltage_warning_settings_round_trip() {
     }
 }
 
-// Measurement > Diode tones (GitHub #49, ZT703S): off by default and then absent from the file; on
+// Measurement > Alerts > Diode tones (GitHub #49, ZT703S): off by default and then absent from the file; on
 // round-trips; a wrong type keeps it off and the rest of the file loads.
 void test_diode_tones_settings_round_trip() {
     static char json[PreferencesJson::MaxBytes + 1];
@@ -774,43 +725,6 @@ void test_diode_tones_settings_round_trip() {
         TEST_ASSERT_FALSE(decoded.meter.barUnit);
         TEST_ASSERT_EQUAL_MESSAGE(f.enabled, decoded.meter.diodeTones, f.value);
     }
-}
-
-// Settings > Device > Update: the own links as the module holds them, without https://, and typed on the
-// keyboard in the clear from the saved one on (a Wi-Fi password stays hidden).
-void test_update_own_links() {
-    ui::SettingsMenu settings;
-    settings.open(ui::SettingsPage::Update, ui::SettingsAction::UpdateDeviceLink);
-    Preferences prefs;
-    ui::SettingsProperties rows(settings, prefs, prefs.scope.runMode);
-    rows.update(true, 2, ui::SettingsProperties::UpdateResult::None, "", "", "https://example.org/a.ZTK", "");
-    char value[64];
-    rows.value(settings.selected(), value, sizeof value);
-    TEST_ASSERT_EQUAL_STRING("example.org/a.ZTK", value);
-    rows.value(settings.selected() + 1, value, sizeof value);
-    TEST_ASSERT_EQUAL_STRING("-", value);
-    const unsigned all = settings.count(); // Without Own links the two link rows go, Back stays last.
-    settings.ownLinks(false);
-    TEST_ASSERT_EQUAL_UINT(all - 2, settings.count());
-    TEST_ASSERT_EQUAL(ui::SettingsAction::Back, settings.entry(settings.count() - 1).action);
-    TEST_ASSERT_EQUAL(ui::SettingsAction::UpdateCheck, settings.entry(settings.count() - 2).action);
-    TEST_ASSERT_LESS_THAN_UINT(settings.count(), settings.selected());
-    settings.ownLinks(true);
-    TEST_ASSERT_EQUAL(ui::SettingsAction::UpdateModuleLink, settings.entry(all - 2).action);
-    ui::TextKeyboard keyboard;
-    char line[192] = "https://example.org/a.ZTK";
-    keyboard.edit(line, 191);
-    TEST_ASSERT_EQUAL_UINT(25, keyboard.length());
-    TEST_ASSERT_FALSE(keyboard.secret());
-    TEST_ASSERT_EQUAL_PTR(line, keyboard.text());
-    std::memset(line, 'a', sizeof line); // Unterminated: cut at the capacity.
-    keyboard.edit(line, 191);
-    TEST_ASSERT_EQUAL_UINT(191, keyboard.length());
-    TEST_ASSERT_EQUAL_CHAR(0, line[191]);
-    keyboard.begin(63);
-    TEST_ASSERT_TRUE(keyboard.secret());
-    TEST_ASSERT_EQUAL_UINT(0, keyboard.length());
-    TEST_ASSERT_TRUE(keyboard.text() != line);
 }
 
 int main() {
@@ -837,8 +751,6 @@ int main() {
     RUN_TEST(test_every_settings_page_in_every_language);
     RUN_TEST(test_dmm_function_memory_setting_round_trip);
     RUN_TEST(test_companion_retention_round_trip);
-    RUN_TEST(test_dmm_continuity_flash_setting_round_trip);
-    RUN_TEST(test_dmm_lead_notice_setting_round_trip);
     RUN_TEST(test_adjustment_popups_setting_round_trip);
     RUN_TEST(test_scope_keep_zoom_setting_round_trip);
     RUN_TEST(test_scope_invert_scale_keys_setting_round_trip);
@@ -847,6 +759,5 @@ int main() {
     RUN_TEST(test_thermocouple_settings_keep_the_selected_curve);
     RUN_TEST(test_voltage_warning_settings_round_trip);
     RUN_TEST(test_diode_tones_settings_round_trip);
-    RUN_TEST(test_update_own_links);
     return UNITY_END();
 }

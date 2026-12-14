@@ -50,6 +50,17 @@ void Controls::adjustPan(int direction, bool fine) {
     if (pan % PpbPerPermille && (pan > 0) != (sign > 0)) ticks -= sign;
     setNumber(Pan, ticks + sign * step);
 }
+void Controls::adjustChannel(ChannelOptions &c, unsigned row, int direction) {
+    if (!direction) return;
+    direction = direction > 0 ? 1 : -1;
+    switch (row) {
+    case Visible: c.visible = !c.visible; break;
+    case Invert: c.invert = !c.invert; break;
+    case Gain: c.gainPercent = stepGain(c.gainPercent, direction); break;
+    case Position: step(c.positionPermille, direction, 25, -1000, 2000); break;
+    default: break;
+    }
+}
 void Controls::adjust(unsigned row, int direction, bool fine) {
     if (!direction)
         return;
@@ -62,6 +73,7 @@ void Controls::adjust(unsigned row, int direction, bool fine) {
     switch (row) {
     case Section:
         group = Group((unsigned(group)+unsigned(Group::Count)+direction)%unsigned(Group::Count));
+        if (OPENOSC_BOARD == 702 && group == Group::Math) group = Group(unsigned(group) + direction); // One channel: no MATH.
         break;
     case Channel:
         channel ^= 1;
@@ -116,17 +128,8 @@ void Controls::adjust(unsigned row, int direction, bool fine) {
         if (options.zoomOut > 1) { options.zoomOut = 1; options.zoom = 1; }
         else cycle(options.zoom, direction, zooms);
         break;
-    case Visible:
-        c.visible = !c.visible;
-        break;
-    case Invert:
-        c.invert = !c.invert;
-        break;
-    case Gain:
-        c.gainPercent = stepGain(c.gainPercent, direction);
-        break;
-    case Position:
-        step(c.positionPermille, direction, 25, -1000, 2000);
+    case Visible: case Invert: case Gain: case Position:
+        adjustChannel(c, row, direction);
         break;
     case TimeCursors:
         cursor.time = !cursor.time;

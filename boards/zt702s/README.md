@@ -120,13 +120,11 @@ Seven things that OpenOSC does not have (yet):
 
 | | |
 | --- | --- |
-| ![Menu keys: Measure, Generator, Device settings](images/menu.png) | ![Battery: full charge in run time, relearn](images/battery.png) |
+| ![Battery: full charge in run time, relearn](images/battery.png) | |
 
-- **Labelled menu keys.** In OpenOSC the settings and the generator are behind long holds (MENU 2 s, MODE 2 s), and the
-  readouts and FFT are deep in Analyze. Here every menu shows them on its empty soft keys:
-  - **MENU** (channel menu): F1 **Measure** (the readouts), F2 **Generator** (on or off), F3 **Device settings**.
-  - **F4 Analyze**: F1 **Measure**, F2 **FFT** (off, spectrum, spectrum with trace), F3 **Device settings**.
-  - Multimeter **MENU**: F2 Generator and F3 Device settings.
+- **Labelled menu keys** are OpenOSC's own since 0.23.27, so this port's earlier ones are gone: Channel F1 Measure, F2
+  Probe; Trigger F1 Measure, F2 Level 50%; Analyze F1 Measure, F2 Cursors; the multimeter's menu F1 Log, F2 Digits; F3
+  Settings in each.
 - **Battery percent from run time.** OpenOSC turns the cell voltage into percent with a fixed curve. Here the percent is the
   share of the run time left, and the device learns it from ordinary use: each 20 mV step a discharge passes through without
   charging counts, also across several days and partial discharges. It starts from one measured discharge (2 h 57 min) and

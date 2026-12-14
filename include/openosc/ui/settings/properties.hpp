@@ -3,6 +3,7 @@
 #include "openosc/ui/settings/menu.hpp"
 #include "openosc/ui/editors/property_list.hpp"
 #include "openosc/ui/settings/calibration_rows.hpp"
+#include "openosc/instrument/mode.hpp"
 
 namespace openosc::ui {
 // The rows of the open Settings page as properties: pages, actions, and the settings themselves as
@@ -35,11 +36,15 @@ public:
         updateLinked_ = linked; updateChannel_ = uint8_t(channel); updateResult_ = result; updateOnline_ = online; updateModule_ = module;
         updateLinks_[0] = deviceLink; updateLinks_[1] = moduleLink;
     }
+    // Whose keys Keys & tips > Key guide lists: the screen Settings was opened from.
+    void mode(MeasurementMode mode) { mode_ = mode; }
+    MeasurementMode mode() const { return mode_; }
     const CalibrationDraft &calibration() const { return calibration_.draft(); }
     const char *title() const override { return menu_.title(); }
     unsigned count() const override { return menu_.count(); }
     PropertyKind kind(unsigned row) const override;
     TextId nameId(unsigned row) const override;
+    void name(unsigned row, char *output, size_t capacity) const override;
     void value(unsigned row, char *output, size_t capacity) const override;
     unsigned options(unsigned row) const override;
     unsigned option(unsigned row) const override;
@@ -69,6 +74,7 @@ private:
     uint8_t updateChannel_ = 0;
     UpdateResult updateResult_ = UpdateResult::None;
     const char *updateOnline_ = "", *updateModule_ = "", *updateLinks_[2] = {"", ""};
+    MeasurementMode mode_ = MeasurementMode::Oscilloscope;
     CalibrationRows calibration_;
 };
 } // namespace openosc::ui
