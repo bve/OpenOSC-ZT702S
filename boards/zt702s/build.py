@@ -64,6 +64,10 @@ def upstream():
     return out + [OSC / 'src/update/crc32.cpp']
 
 
+# Texts of what this hardware lacks (interleave, X-Y, swapped inputs, Bode): the code that shows them is not
+# reachable here, but names them, so they would stay. Kept: names of files and of other uses.
+HIDDEN = re.compile(r'interleav|^(msg_|plot_)?xy_|^channel_swapped_|^analyze_bode$')
+HIDDEN_KEEP = {'archived_interleave'}
 # The texts that speak of two channels, for the one this device has.
 ONE_CHANNEL = {
     'header_performance': 'Record memory: total points',
@@ -104,6 +108,8 @@ def english_catalog(used=None):
         en['strings'][key] = text
     if ADDED.keys() & en['strings'].keys(): sys.exit('a text of ADDED exists already')
     en['strings'].update(ADDED)
+    for key in [k for k in en['strings'] if HIDDEN.search(k) and k not in HIDDEN_KEEP and '{' not in str(en['strings'][k])]:  # named by code this board never runs
+        en['strings'][key] = '-'     # i18n.py refuses an empty text
     if used is not None:   # a name the scan missed fails to compile instead of showing nothing
         en['strings'] = {key: text for key, text in en['strings'].items() if i18n.camel(key) in used}
     (GEN / 'locales/en.json').write_text(json.dumps(en, ensure_ascii=False), encoding='utf8')
@@ -211,8 +217,9 @@ def main():
         add(circle_masks() if own else src, OBJ / 'lvgl' / src.relative_to(OSC / 'vendor/lvgl/src').with_suffix('.o'),
             cc + LTO + ['-w'] + (['-I', str(src.parent)] if own else []), conf)
     for src in faces.values():                                      # part 2 by their path (link.ld): no LTO
-        packed = BUILD / 'fonts' / src.name                         # pack_fonts.py: the larger ones run-length coded
-        add(packed if packed.exists() else src, OBJ / 'fonts' / (src.stem + '.o'), cc + ['-w'], conf)
+        packed = BUILD / 'fonts' / src.name                         # pack_fonts.py: run-length coded
+        add(packed if packed.exists() else src, OBJ / 'fonts' / (src.stem + '.o'), cc + ['-w'],
+            max(conf, pathlib.Path(pack_fonts.__file__).stat().st_mtime))  # packed or not: a new pack_fonts.py decides again
     for src in [p for p in cmsis_dsp.SOURCES if p.name == 'arm_cmplx_mag_f32.c']:   # the real FFT is src/rfft.cpp: no tables
         add(src, OBJ / 'cmsis_dsp' / (src.stem + '.o'), cc + LTO + ['-w'], conf)
     for src in upstream():

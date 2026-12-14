@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Text faces with LVGL's run-length coded glyph bitmaps (LV_USE_FONT_COMPRESSED), from the generated uncompressed
-faces: src/ui/fonts, and those with English alone in fonts/ here (fonts.py). No drawing changes: every glyph is decoded again here and compared. Small faces stay as they are (drawn often, little to win)."""
+faces: src/ui/fonts, and those with English alone in fonts/ here (fonts.py). No drawing changes: every glyph is decoded again here and compared."""
 import pathlib, re, sys
 
-SMALLEST = 5000     # bytes of bitmap
+SMALLEST = 0       # bytes of bitmap: every face, the flash counts more than drawing time
 
 
 class Bits:
