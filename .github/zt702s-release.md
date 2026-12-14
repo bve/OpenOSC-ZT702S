@@ -9,7 +9,7 @@ OpenOSC @VERSION@ for the one-channel **ZT-702S** (also sold as the XEAST **XE-7
 
 ## Install
 
-1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand for the way back. It is not included here.
+1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` at hand for the way back. The maker offers [ZOYI-702S-FW-V58.ZTK](https://drive.google.com/file/d/1oJkC0Z2enx7rmqYdQQi25L9pnPs8wovW/view) (stock 1.03.58, from the maker's [firmware page](http://web.archive.org/web/20260312002537/https://zotektools.com/firmware-update/); SHA-256 `293e1f12aa46f8113e61fa47f2ee6f8b3ec49336b94fdcf84389542609d526b3`).
 2. Switch the device off, hold **F1** and switch it on. It appears as a USB drive named `DISK`.
 3. Copy `OpenOSC-Firmware-ZT702S-@FILE@.ZTK` into the folder `firmware` on that drive and **rename it to `ZOYI-702S-FW-V90.ZTK`**. The bootloader deletes files with any other form of name without installing them.
 4. Eject the drive and leave the mode with **F2**. Do not switch off until the new firmware has started.
