@@ -41,6 +41,7 @@ enum class SettingsAction : uint8_t {
     // Keys & tips > Key guide: each key tapped, then held, in KeyGuide's row order (read only).
     GuideF1, GuideF1Hold, GuideF2, GuideF2Hold, GuideF3, GuideF3Hold, GuideF4, GuideF4Hold, GuideMode, GuideModeHold,
     GuideMenu, GuideMenuHold, GuideHold, GuideHoldHold, GuideRel, GuideRelHold, GuideAuto, GuideAutoHold,
+    ClearCsvLogs, ClearSessions,
     MeterContinuityFlash, // Settings > Display > DMM continuity: Beep, or Beep + Flash (Preferences::continuityFlash).
     MeterLeadNotice, // Settings > Display > DMM lead notice: every change, jack change or Off (Preferences::leadNotice).
     EquivalentTime, // Settings > Device > Performance > Equivalent time, where the board folds records: Off or Auto.

@@ -1,6 +1,7 @@
 #include "openosc/decode/table_text.hpp"
 #include "openosc/decode/protocols/can_fd_view.hpp"
 #include "openosc/decode/protocols/dmx.hpp"
+#include "openosc/decode/protocols/i2c.hpp"
 #include "openosc/decode/protocols/mavlink.hpp"
 #include "openosc/decode/protocols/onewire.hpp"
 #include "openosc/decode/protocols/modbus.hpp"
@@ -12,6 +13,7 @@
 #include "openosc/decode/protocols/ws2812.hpp"
 #include "openosc/decode/protocols/ir.hpp"
 #include "openosc/decode/protocols/mdio.hpp"
+#include "openosc/decode/protocols/swd.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -72,32 +74,28 @@ unsigned element(const ResultSet &set, const DecodeEvent &e, unsigned i) {
     return size == 2 ? unsigned(p[0] | p[1] << 8) : p[0];
 }
 bool payload(const DecodeEvent &e) { return e.payload != 0xFFFF && e.count && elementBytes(e.format); }
-// A DMX512 packet's first row: its Detail lists every slot of the packet, the CONT rows' too (GitHub #263).
-bool wholePacket(const DecodeEvent &e) { return e.kind == DmxPacket && !(e.flags & DecodeEvent::Continued); }
-// The elements Detail lists for event `index`, and element `k` of them.
-unsigned detailCount(const ResultSet &set, unsigned index) {
-    const auto &e = set.event(index);
-    return wholePacket(e) ? DmxDecoder::slots(set, index) : e.count;
+bool smbus(const ResultSet &set, const DecodeEvent &e) { // Never on the 702: one channel, no SMBus.
+    return OPENOSC_BOARD != 702 && e.kind == I2cTransaction && set.protocol() == Protocol::Smbus;
 }
-unsigned detailElement(const ResultSet &set, unsigned index, unsigned k) {
-    const unsigned last = wholePacket(set.event(index)) ? DmxDecoder::lastSegment(set, index) : index;
-    while (k >= set.event(index).count && index < last) { k -= set.event(index).count; ++index; }
-    return element(set, set.event(index), k);
-}
-// What Detail's time, points and flags lines describe for event `index`: the event, or on a DMX512
-// packet's first row the whole packet. The packet's end flags (FE, LEN, CUT, OPEN, EVT>) are on its
-// last row only, so its rows' flags are combined, CONT left out.
-struct Extent {
-    uint32_t last;
+// The first DMX512 or SMBus row describes the entire group. Each CONT row still shows its own segment.
+struct DetailSpan {
+    unsigned last, count;
     uint16_t flags;
 };
-Extent detailExtent(const ResultSet &set, unsigned index) {
+DetailSpan detailSpan(const ResultSet &set, unsigned index) {
     const auto &e = set.event(index);
-    if (!wholePacket(e)) return {e.last, e.flags};
-    const unsigned last = DmxDecoder::lastSegment(set, index);
-    uint16_t flags = 0;
-    for (unsigned i = index; i <= last; ++i) flags |= set.event(i).flags;
-    return {set.event(last).last, uint16_t(flags & ~DecodeEvent::Continued)};
+    DetailSpan span{index, e.count, e.flags};
+    if ((e.flags & DecodeEvent::Continued) || (e.kind != DmxPacket && !smbus(set, e))) return span;
+    while (span.last + 1 < set.count() && continuesGroup(e, set.event(span.last + 1))) {
+        const auto &next = set.event(++span.last);
+        span.count += next.count;
+        span.flags |= next.flags & ~DecodeEvent::Continued;
+    }
+    return span;
+}
+unsigned detailElement(const ResultSet &set, unsigned index, unsigned last, unsigned k) {
+    while (k >= set.event(index).count && index < last) { k -= set.event(index).count; ++index; }
+    return element(set, set.event(index), k);
 }
 // The characters formatUartAscii writes for `value`.
 unsigned uartAsciiWidth(unsigned value, unsigned hexDigits) {
@@ -167,6 +165,23 @@ void dshotEdtLabel(const DecodeEvent &e, char *out, unsigned cap) {
     case DshotDecoder::EdtStress: std::snprintf(out, cap, "stress %u", val); return;
     default: std::snprintf(out, cap, "status %02X", val); return; // EdtStatus (0xE).
     }
+}
+const char *swdAck(const DecodeEvent &e) {
+    if (!SwdDecoder::hasAck(e)) return "--";
+    switch (SwdDecoder::ack(e)) {
+    case SwdDecoder::AckOk: return "OK";
+    case SwdDecoder::AckWait: return "WAIT";
+    case SwdDecoder::AckFault: return "FAULT";
+    case SwdDecoder::AckProtocol: return "NO ACK";
+    default: return "INVALID";
+    }
+}
+void swdData(const ResultSet &set, const DecodeEvent &e, Writer &w) {
+    w.add("%c %s", SwdDecoder::read(e) ? 'R' : 'W', swdAck(e));
+    if (payload(e) && e.count == 2)
+        w.add(" %04X%04X", element(set, e, 1), element(set, e, 0));
+    else if (e.flags & DecodeEvent::Cut)
+        w.add(" %ub", SwdDecoder::bits(e));
 }
 // ID and DATA of event `index`, by its protocol and kind. CAN frames are read through CanFdView (the one
 // reader of Classical and FD frames the table, Detail and the CSV share); one it refuses shows "bad".
@@ -275,12 +290,17 @@ void describe(const ResultSet &set, unsigned index, char *id, unsigned idSize, c
     case IrNecFrame:
         if (IrDecoder::bits(e) >= 8) std::snprintf(id, idSize, "%0*X", int(IrDecoder::addressBits(e) / 4), IrDecoder::address(e));
         break;
-#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
+#if OPENOSC_BOARD != 702 // I2C, SMBus, SPI, SWD and MDIO take a clock line: a second channel.
     case MdioFrame: // The PHY, then R or W, the register and the data word.
         if (MdioDecoder::bits(e) < MdioDecoder::FrameBits) { w.add("%u of 32 bits", MdioDecoder::bits(e)); return; }
         std::snprintf(id, idSize, "%02X", MdioDecoder::phy(e));
         w.add("%c%02X ", MdioDecoder::direction(e) ? MdioDecoder::direction(e) : '?', MdioDecoder::reg(e));
         break;
+    case SwdFragment: w.add("%u/8 bits", SwdDecoder::bits(e)); return;
+    case SwdFrame:
+        std::snprintf(id, idSize, "%s%02X", SwdDecoder::apnDP(e) ? "AP" : "DP", SwdDecoder::address(e));
+        swdData(set, e, w);
+        return;
     case I2cTransaction:
         std::snprintf(id, idSize, (e.aux & 2) ? "%03X%c" : "%02X%c", unsigned(e.field), (e.aux & 1) ? 'R' : 'W');
         break;
@@ -338,6 +358,8 @@ const char *kindName(uint8_t kind) {
     case Sdi12Response: return "SDI-12 response";
     case Sdi12Break: return "SDI-12 break";
     case Sdi12Fragment: return "SDI-12 fragment";
+    case SwdFrame: return "SWD frame";
+    case SwdFragment: return "SWD fragment";
     default: return "event";
     }
 }
@@ -360,9 +382,70 @@ const char *modbusFunction(unsigned code) {
     default: return "";
     }
 }
-// Detail: the lines of an event's own protocol fields (two, CAN frames more), then its thresholds.
+// SMBus 3.2 section 6.5: the SMBus message a transaction is, told by its shape (a write ending in Sr is the
+// command of the read after it), then its PEC. Words are sent low byte first.
+void smbusLine(const ResultSet &set, unsigned index, const DetailSpan &span, Writer &w) {
+    const auto &e = set.event(index);
+    if (e.aux & I2cDecoder::AuxAddressNack) { w.add("no device answers"); return; }
+    // STOP, repeated START and PEC are recorded only when the final segment closes.
+    const auto &tail = set.event(span.last);
+    const bool read = e.aux & I2cDecoder::AuxRead, pec = I2cDecoder::hasPec(tail) && payload(tail);
+    const unsigned n = payload(e) ? span.count - unsigned(pec) : 0u;
+    const auto b = [&](unsigned i) { return detailElement(set, index, span.last, i); };
+    // The message's name, then its command, a value of `digits` hex digits and a byte count where it has them.
+    const char *name = nullptr;
+    int cmd = -1;
+    unsigned value = 0, digits = 0, bytes = 0;
+    const auto word = [&](unsigned i) { value = b(i) | b(i + 1) << 8; digits = 4; };
+    if (e.flags & DecodeEvent::Continued) { name = "Continuation"; bytes = n; }
+    else if (!(tail.aux & (I2cDecoder::AuxEndedSr | I2cDecoder::AuxEndedStop)) || (span.flags & (Framing | DecodeEvent::Cut))) {
+        name = "Incomplete"; bytes = n;
+    }
+    else if (e.field == 0x0C && read && n >= 1) { name = "Alert Response from"; value = b(0) >> 1; digits = 2; }
+    else if (I2cDecoder::hostNotify(e)) { name = "Host Notify from"; value = b(0) >> 1; digits = 2; }
+    else if (!read) {
+        const bool sr = tail.aux & I2cDecoder::AuxEndedSr;
+        if (n) cmd = int(b(0));
+        if (n == 0) name = sr ? "Read setup" : "Quick Command (write)";
+        else if (sr) { name = "Read setup"; bytes = n - 1; }
+        else if (n == 1) { name = "Send Byte"; cmd = -1; value = b(0); digits = 2; }
+        else if (n == 2) { name = "Write Byte"; value = b(1); digits = 2; }
+        else if (n == 3) { name = "Write Word"; word(1); }
+        else { name = b(1) == n - 2 ? "Block Write" : "Write"; bytes = b(1) == n - 2 ? n - 2 : n - 1; }
+    } else if (!(e.aux & I2cDecoder::AuxBeganSr)) {
+        if (n == 0) name = "Quick Command (read)";
+        else if (n == 1) { name = "Receive Byte"; value = b(0); digits = 2; }
+        else { name = "Receive"; bytes = n; }
+    } else {
+        const unsigned j = index ? groupStart(set, index - 1) : 0;
+        const DecodeEvent *c = index ? &set.event(j) : nullptr;
+        if (c && (c->kind != I2cTransaction || (c->aux & I2cDecoder::AuxRead) || !(set.event(index - 1).aux & I2cDecoder::AuxEndedSr) ||
+                  c->field != e.field || !payload(*c)))
+            c = nullptr;
+        const unsigned written = c ? detailSpan(set, j).count - 1u : 0u;
+        if (c) cmd = int(element(set, *c, 0));
+        if (!c) { name = "Read after Sr"; bytes = n; }
+        else if (written == 0 && n == 1) { name = "Read Byte"; value = b(0); digits = 2; }
+        else if (written == 0 && n == 2) { name = "Read Word"; word(0); }
+        else if (written == 0 && n >= 1 && b(0) == n - 1) { name = "Block Read"; bytes = n - 1; }
+        else if (written == 0) { name = "Read"; bytes = n; }
+        else if (written == 2 && n == 2) { name = "Process Call"; word(0); }
+        else if (written >= 2 && n >= 2 && element(set, *c, 1) == written - 1 && b(0) == n - 1) {
+            name = "Block Process Call"; bytes = n - 1;
+        } else { name = "Read after Sr"; bytes = n; }
+    }
+    w.add("%s", name);
+    if (cmd >= 0) w.add(" cmd %02X", unsigned(cmd));
+    if (digits) w.add(" %0*X", int(digits), value);
+    if (bytes) w.add(" %u B", bytes);
+    if (pec) w.add((span.flags & CheckFailed) ? "  PEC %02X bad" : "  PEC %02X ok", b(span.count - 1));
+    else if (span.flags & NotChecked) w.add("  PEC n/c");
+}
+// Detail: the lines of an event's own protocol fields (two, SMBus transactions three, CAN frames more),
+// then its thresholds.
 unsigned protocolLines(const ResultSet &set, unsigned index) {
     const auto &e = set.event(index);
+    if (smbus(set, e)) return 3;
     if (e.kind != CanFrame) return 2;
     return (e.field & canfd::Fdf) ? 6 : 3;
 }
@@ -493,10 +576,25 @@ void sdi12Line(const ResultSet &set, unsigned index, const Settings &s, unsigned
     } else if (e.flags & NotChecked) w.add("CRC n/c  ");
     w.add("1200 7E1%s DATA CH%u", s.sdi12Normal ? "" : " inv", set.channel + 1u);
 }
-void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsigned n, Writer &w) {
+void protocolLine(const ResultSet &set, unsigned index, const DetailSpan &span, const Settings &s, unsigned n, Writer &w) {
     const auto &e = set.event(index);
+    if (e.kind == SwdFrame || e.kind == SwdFragment) {
+        if (!n) {
+            if (e.kind == SwdFragment) w.add("Request cut after %u/8 bits", SwdDecoder::bits(e));
+            else {
+                w.add("Req %02X  %s %02X  ", unsigned(SwdDecoder::request(e)),
+                      SwdDecoder::apnDP(e) ? "AP" : "DP", SwdDecoder::address(e));
+                swdData(set, e, w);
+            }
+        } else {
+            w.add("SWCLK CH%u SWDIO CH%u  Trn %u", set.channel + 1u, (set.channel ^ 1u) + 1u, SwdDecoder::turnaround(e));
+            if (SwdDecoder::complete(e)) w.add("  Parity %s", e.flags & ParityError ? "bad" : "OK");
+        }
+        return;
+    }
     if (e.kind == CanFrame) { canLine(set, index, s, n, w); return; }
     if (sdi12(e.kind)) { sdi12Line(set, index, s, n, w); return; }
+    if (n == 2 && smbus(set, e)) { smbusLine(set, index, span, w); return; }
     if (n == 0) {
         switch (protocolOf(e.kind)) {
         case 1: {
@@ -507,10 +605,10 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
             if (set.difference) w.add(" CH1-CH2"); else w.add(" %s CH%u", set.protocol() == Protocol::Rs485 ? "RO" : "RX", set.channel + 1u);
             return;
         }
-#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
+#if OPENOSC_BOARD != 702 // I2C, SMBus, SPI, SWD and MDIO take a clock line: a second channel.
         case 2:
             w.add("addr 0x%0*X %s %s SDA CH%u", (e.aux & 2) ? 3 : 2, unsigned(e.field), (e.aux & 1) ? "read" : "write",
-                  (e.aux & 2) ? "10b" : "7b", s.i2c.sdaChannel + 1u);
+                  smbus(set, e) ? "SMBus" : (e.aux & 2) ? "10b" : "7b", s.i2c.sdaChannel + 1u);
             return;
         case 3:
             w.add("mode %u %u bit %s  no CS  SCLK CH%u", s.spi.mode, s.spi.bits, s.spi.msbFirst ? "MSB" : "LSB", s.spi.clockChannel + 1u);
@@ -523,7 +621,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
             if (e.kind != DmxPacket) { w.add("no START code  %s", set.difference ? "CH1-CH2" : "RO"); return; }
             const unsigned startCode = DmxDecoder::startCode(e);
             if (!e.count) { w.add("SC %02X 0 slots", startCode); return; }
-            const unsigned first = DmxDecoder::firstSlot(set, index), shown = detailCount(set, index);
+            const unsigned first = DmxDecoder::firstSlot(set, index), shown = span.count;
             w.add("SC %02X slots %u-%u of %u", startCode, first, first + shown - 1, DmxDecoder::slots(set, index));
             return;
         }
@@ -565,7 +663,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
             w.add("NEC addr %0*X cmd %02X  IR CH%u", int(IrDecoder::addressBits(e) / 4), IrDecoder::address(e),
                   IrDecoder::command(e), set.channel + 1u);
             return;
-#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
+#if OPENOSC_BOARD != 702 // I2C, SMBus, SPI, SWD and MDIO take a clock line: a second channel.
         case 11: {
             if (e.kind == MdioFragment) { w.add("before the first idle bit"); return; }
             if (MdioDecoder::bits(e) < MdioDecoder::FrameBits) {
@@ -658,10 +756,12 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
         }
     }
     switch (protocolOf(e.kind)) {
-    case 2:
-        w.add("addr %s NACKs %u first #%u end %s", (e.aux & 4) ? "NACK" : "ACK", unsigned(e.aux >> 16 & 0xFF),
-              unsigned(e.aux >> 8 & 0xFF), (e.aux & 32) ? "STOP" : (e.aux & 16) ? "Sr" : "-");
+    case 2: {
+        const auto aux = set.event(span.last).aux;
+        w.add("addr %s NACKs %u first #%u end %s", (aux & I2cDecoder::AuxAddressNack) ? "NACK" : "ACK", unsigned(aux >> 16 & 0xFF),
+              unsigned(aux >> 8 & 0xFF), (aux & I2cDecoder::AuxEndedStop) ? "STOP" : (aux & I2cDecoder::AuxEndedSr) ? "Sr" : "-");
         return;
+    }
     case 3: w.add("partial last word %u bits", unsigned(e.aux & 31)); return;
     case 6: { // ANSI E1.11 table 7: BREAK >= 88 us, MAB >= 8 us at the receiver.
         if (e.kind == DmxFragment) return;
@@ -707,7 +807,7 @@ void protocolLine(const ResultSet &set, unsigned index, const Settings &s, unsig
         w.add("addr %s", (e.flags & Note) ? "16 bit" : "8 bit + inverse");
         if (e.count == 4) w.add("  cmd %s", (e.flags & CheckFailed) ? "inverse BAD" : "+ inverse ok");
         return;
-#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
+#if OPENOSC_BOARD != 702 // I2C, SMBus, SPI, SWD and MDIO take a clock line: a second channel.
     case 11: {
         if (e.kind != MdioFrame || MdioDecoder::bits(e) < MdioDecoder::FrameBits) return;
         const unsigned st = MdioDecoder::startBits(e), op = MdioDecoder::op(e), ta = MdioDecoder::turnaround(e);
@@ -814,10 +914,14 @@ void TableText::header(const ResultSet *set, const Unit &unit, Line &out) {
 const char *TableText::code(const DecodeEvent &e) {
     const unsigned protocol = protocolOf(e.kind);
     if (e.flags & StuffError) return "STF";
-    if (e.flags & CheckFailed) return protocol == 5 || e.kind == OneWireTransaction || e.kind == ModbusFrame || e.kind == MavlinkFrame || e.kind == CrsfFrame || e.kind == DshotFrame || e.kind == DshotTelemetry || e.kind == Sdi12Response ? "CRC" : protocol == 6 ? "LEN" : "CHK";
+    if (e.flags & CheckFailed) return protocol == 5 || e.kind == OneWireTransaction || e.kind == ModbusFrame || e.kind == MavlinkFrame || e.kind == CrsfFrame || e.kind == DshotFrame || e.kind == DshotTelemetry || e.kind == Sdi12Response ? "CRC" : protocol == 6 ? "LEN" : e.kind == I2cTransaction ? "PEC" : "CHK";
     if (e.flags & ParityError) return "PE";
     if (e.flags & Framing) return protocol == 1 || protocol == 4 || protocol == 6 || protocol == 12 || protocol == 13 || protocol == 14 || e.kind == ModbusFrame ? "FE" : "FRM";
-    if (e.flags & SyncError) return protocol == 6 || protocol == 7 || protocol == 8 || protocol == 9 || protocol == 10 || e.kind == Sdi12Break ? "TIM" : "SYN";
+    if (e.flags & SyncError) return protocol == 6 || protocol == 7 || protocol == 8 || protocol == 9 || protocol == 10 || e.kind == Sdi12Break || e.kind == I2cTransaction ? "TIM" : "SYN";
+    if (e.kind == SwdFrame && (e.flags & NoAck)) {
+        if (SwdDecoder::ack(e) == SwdDecoder::AckWait) return "WAIT";
+        if (SwdDecoder::ack(e) == SwdDecoder::AckFault) return "FLT";
+    }
     if (e.flags & NoAck) return protocol == 5 ? "ACK" : "NAK";
     if (e.kind == UartBreak || e.kind == DmxBreak || e.kind == Sdi12Break) return "BRK";
     if (e.flags & Truncated) return "EVT>";
@@ -900,7 +1004,9 @@ void TableText::label(const ResultSet &set, unsigned index, char *out, unsigned 
     else if (e.kind == IrRc5Frame) std::snprintf(out, capacity, "%s:%02X", id, IrDecoder::command(e));
     else if (e.kind == IrRc6Frame && !IrDecoder::rc6Mode(e)) std::snprintf(out, capacity, "%s:%02X", id, IrDecoder::command(e));
     else if (e.kind == IrNecRepeat) std::snprintf(out, capacity, "RPT");
-#if OPENOSC_BOARD != 702 // I2C, SPI and MDIO take a clock line: a second channel.
+#if OPENOSC_BOARD != 702 // I2C, SMBus, SPI, SWD and MDIO take a clock line: a second channel.
+    else if (e.kind == SwdFrame) std::snprintf(out, capacity, "%s%c", id, SwdDecoder::read(e) ? 'R' : 'W');
+    else if (e.kind == SwdFragment) std::snprintf(out, capacity, "..");
     else if (e.kind == MdioFrame && MdioDecoder::bits(e) == MdioDecoder::FrameBits)
         std::snprintf(out, capacity, "%s:%c%02X", id, MdioDecoder::direction(e) ? MdioDecoder::direction(e) : '?', MdioDecoder::reg(e));
 #endif
@@ -939,11 +1045,12 @@ bool TableText::detail(const ResultSet &set, unsigned index, const Settings &s, 
     out[0] = 0;
     if (index >= set.count()) return false;
     const auto &e = set.event(index);
+    const auto span = detailSpan(set, index);
     Writer w(out, Capacity - 1);
     const bool rate = set.samplesPerSecond.valid();
     char a[24] = "?", b[24] = "?";
     switch (line) {
-    case 0: w.add("#%u of %u  %s", index + 1, set.count(), kindName(e.kind)); return true;
+    case 0: w.add("#%u of %u  %s", index + 1, set.count(), smbus(set, e) ? "SMBus transaction" : kindName(e.kind)); return true;
     case 1:
         if (e.kind == Dcf77Frame && (e.flags & Note) && e.first == 0 && e.last == 0) {
             w.add("history (scrolled off Roll window)");
@@ -951,13 +1058,13 @@ bool TableText::detail(const ResultSet &set, unsigned index, const Settings &s, 
         }
         if (rate) {
             quantity(seconds(set, int64_t(e.first) - int64_t(set.timeOrigin())), "s", a, sizeof a);
-            quantity(seconds(set, int64_t(detailExtent(set, index).last) - int64_t(e.first)), "s", b, sizeof b);
+            quantity(seconds(set, int64_t(set.event(span.last).last) - int64_t(e.first)), "s", b, sizeof b);
         }
         w.add("t %s from %s  len %s", a, set.triggered ? "trigger" : "t0 start", b);
         return true;
     case 2:
         if (rate) quantity(set.samplesPerSecond.value(), "S/s", a, sizeof a);
-        w.add("points %lu..%lu Fs %s", static_cast<unsigned long>(e.first), static_cast<unsigned long>(detailExtent(set, index).last), a);
+        w.add("points %lu..%lu Fs %s", static_cast<unsigned long>(e.first), static_cast<unsigned long>(set.event(span.last).last), a);
         return true;
     case 3: // The edges' uncertainty (plan §6.2): one point, plus the lanes' read skew in four-lane layouts.
         if (rate) quantity(seconds(set, set.window), "s", a, sizeof a);
@@ -971,7 +1078,7 @@ bool TableText::detail(const ResultSet &set, unsigned index, const Settings &s, 
             {CheckFailed, "CHECK"}, {NotChecked, "NOTCHECKED"}, {NoAck, "NOACK"}, {StuffError, "STUFF"},
             {SyncError, "SYNC"}, {LengthUnknown, "LEN?"}, {Note, "NOTE"}};
         bool any = false;
-        const uint16_t flags = detailExtent(set, index).flags;
+        const uint16_t flags = span.flags;
         for (const auto &n : names)
             if (flags & n.flag) { if (!w.add(" %s", n.name)) w.add("~"); any = true; }
         if (!any) w.add(" none");
@@ -980,7 +1087,7 @@ bool TableText::detail(const ResultSet &set, unsigned index, const Settings &s, 
     default: break;
     }
     const unsigned own = protocolLines(set, index), levels = levelLines(set);
-    if (line < 5 + own) { protocolLine(set, index, s, line - 5, w); return true; }
+    if (line < 5 + own) { protocolLine(set, index, span, s, line - 5, w); return true; }
     if (line < 5 + own + levels) {
         if (s.protocol == Protocol::Dcf77 && s.dcf77Carrier)
             w.add("CH%u AM envelope (auto 45/65%%)", set.channel + 1u);
@@ -999,14 +1106,14 @@ bool TableText::detail(const ResultSet &set, unsigned index, const Settings &s, 
         return true;
     }
     const bool words = elementBytes(e.format) == 2;
-    const unsigned per = words ? 6 : 8, from = (line - first) * per, count = detailCount(set, index);
+    const unsigned per = words ? 6 : 8, from = (line - first) * per, count = span.count;
     if (from >= count) return false;
     w.add("%03u", from + (e.kind == DmxPacket ? DmxDecoder::firstSlot(set, index) : 0u)); // DMX512: the slot number.
-    for (unsigned i = from; i < from + per && i < count; ++i) w.add(words ? " %04X" : " %02X", detailElement(set, index, i));
+    for (unsigned i = from; i < from + per && i < count; ++i) w.add(words ? " %04X" : " %02X", detailElement(set, index, span.last, i));
     if (!words) {
         w.add("  ");
         for (unsigned i = from; i < from + per && i < count; ++i) {
-            const unsigned c = detailElement(set, index, i);
+            const unsigned c = detailElement(set, index, span.last, i);
             w.add("%c", c >= 32 && c < 127 ? char(c) : '.');
         }
     }

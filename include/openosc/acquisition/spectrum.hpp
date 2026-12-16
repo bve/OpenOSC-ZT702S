@@ -35,11 +35,28 @@ struct SpectrumStorage {
     static constexpr unsigned Capacity=2048, MinimumCount=Capacity;
     // real: the windowed input (the FFT works in place on it), then this frame's magnitudes while they
     // join the mean; imaginary: the packed FFT output; amplitude: the shown magnitudes (their power mean).
+    // The time-domain pass finishes before the FFT, including in overlay mode.
+    // Only the packed transform output is transient. Keep the window and the
+    // accumulated amplitudes intact for repeated and averaged transforms.
+    struct Distributions {
+        FrameView::Cursor::Histogram counts[2];
+        uint8_t row[2][256];
+        // Transient time-view raster data. A row index fits in a byte.
+        uint16_t rowQ4[2][256];
+        uint32_t strip[2][256], rows[256];
+    };
+    static_assert(sizeof(Distributions) <= Capacity * sizeof(float));
 #if OPENOSC_BOARD == 702
     float *real=nullptr,*imaginary=nullptr,*weights=nullptr; // In the Scratch, during calculate().
     float amplitude[Capacity/2+1];
+    Distributions &scratchDistributions(); // In the Scratch where imaginary lies, as the union below.
 #else
-    float real[Capacity],imaginary[Capacity],weights[Capacity],amplitude[Capacity/2+1];
+    float real[Capacity];
+    union {
+        float imaginary[Capacity];
+        Distributions distributions;
+    };
+    float weights[Capacity],amplitude[Capacity/2+1];
 #endif
     SpectrumResult result;
     unsigned windowCount=0;

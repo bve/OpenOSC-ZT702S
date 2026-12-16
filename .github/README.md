@@ -25,13 +25,14 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
 ## What the device can do with it
 
 - **Oscilloscope:** 20 mV to 10 V per division, up to 34.3 MS/s, records up to 32K points, Roll, every OpenOSC trigger
-  that needs one channel, FFT with THD, persistence, density, history, cursors, reference trace and measurements.
+  that needs one channel, FFT with THD, persistence, density and phosphor traces, history, cursors, reference trace and
+  measurements.
 - **Equivalent time:** a repetitive signal at 240 MS/s (4.17 ns a point) at 500 ns/div and faster.
 - **Decoders:** UART, RS-232, RS-485, LIN, CAN, DMX512, 1-Wire, Modbus, WS2812, infrared (NEC, RC-5, RC-6),
   MAVLink, SBUS, CRSF, DShot, DCF77 and SDI-12, with CSV export. Decoders that need a clock line or a second channel are not possible.
 - **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, trend chart, hold modes, charge counter,
-  CSV logging, dBm, high-voltage warning, diode tones (with the Wireless Module) and readings sent as text over the
-  generator terminal.
+  4-20 mA current loop, CSV logs and sessions (viewed and deleted on the device), dBm, high-voltage warning, diode tones
+  (with the Wireless Module) and readings sent as text over the generator terminal.
 - **Generator:** a square wave from 0.1 Hz to 5 MHz with adjustable duty on the probe compensation terminal.
 - **USB:** a serial port with OpenOSC's SCPI commands, and the drive with recorded files and screenshots.
 - **Wireless Module (optional):** an ESP32-C3 or ESP32-S3 SuperMini on four pads adds Wi-Fi, Bluetooth LE, SCPI over the

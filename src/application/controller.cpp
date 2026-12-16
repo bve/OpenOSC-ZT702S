@@ -98,6 +98,7 @@ constexpr uint32_t IdlePassUs = 300; // A pass without drawing, decoding or file
     scpi::Engine tmcEngine(tmcBackend, scpi::Engine::Transport::Usb), serialEngine(serialBackend, scpi::Engine::Transport::Usb);
     InstrumentUsb usb(tmcEngine,serialEngine); usb_ = &usb;
 #endif
+    data_.frameHosts().attachWaveforms(usb);
 #ifdef OPENOSC_DIAG_MAILBOX
     // Diagnostic builds: the SWD mailbox, served through a backend of its own (local_control.hpp).
     InstrumentBackend localBackend(*this);
@@ -437,8 +438,12 @@ void ApplicationController::onKeys(const KeyEvents& events, uint32_t now) {
     }
     // The saved DMM sessions take every key but MODE, the MENU hold (Settings) and the HOLD hold (a
     // screenshot of the trend), which act as anywhere; leaving drops the browser (serviceMeterLog).
-    if (panel_ == Panel::Sessions && !((events.shortPress | events.longPress) & Keypad::Mode) &&
-        !(events.longPress & (Keypad::Menu | Keypad::HoldSave))) { sessionKeys(events, keys, now); return; }
+    if (panel_ == Panel::Sessions) {
+        const bool leave = ((events.shortPress | events.longPress) & Keypad::Mode) ||
+                           (events.longPress & (Keypad::Menu | Keypad::HoldSave));
+        // F4 explicitly stops a clear and reports its progress. Never silently abandon a partial clear.
+        if (logsClearing() || !leave) { sessionKeys(events, keys, now); return; }
+    }
     if ((events.shortPress | events.longPress) & Keypad::Mode) {
         const auto target = events.shortPress & Keypad::Mode ? nextMode(state_.mode) : heldMode(state_.mode);
         if (selectMode(target, now) == ModeChange::Refused) view_.notify(Tooltip::Critical, tr(TextId::MsgCannotSwitchMeasurementHardware),now);

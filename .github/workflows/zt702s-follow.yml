@@ -211,10 +211,9 @@ jobs:
             else
             echo "## What's new in OpenOSC $VER"
             echo
-            echo "From [OpenOSC's release notes](https://github.com/bve/OpenOSC/releases/tag/$TAG), without other languages (this firmware is in English), the OpenOSC Recovery and what is for the ZT703S and ZT706S alone."
+            echo "From OpenOSC's release notes since this port's last release, without other languages (this firmware is in English), the OpenOSC Recovery, what is for the ZT703S and ZT706S alone and what needs a second channel or a clock line."
             echo
-            gh release view "$TAG" -R bve/OpenOSC --json body --jq .body | awk -f .github/zt702s-notes.awk
-            echo
+            sh .github/zt702s-notes.sh "$TAG" "$PREV"
             fi
             echo "## Changes in this port"
             echo

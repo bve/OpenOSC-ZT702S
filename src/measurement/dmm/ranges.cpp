@@ -69,7 +69,7 @@ Table of(const Model &m, Function f) {
     case Function::VoltageAc: return m.voltsAc;
     case Function::MillivoltsDc: case Function::MillivoltsAc: return m.millivolts;
     case Function::CurrentDc: case Function::CurrentAc: return m.amps;
-    case Function::MilliampsDc: case Function::MilliampsAc: return m.milliamps;
+    case Function::MilliampsDc: case Function::MilliampsAc: case Function::CurrentLoop: return m.milliamps;
     case Function::Resistance: return m.resistance;
     case Function::Capacitance: return {capacitance, unsigned(sizeof capacitance / sizeof *capacitance - (&m == &Zt702s))}; // Ends at 9.999 mF there.
     default: return {nullptr, 0};

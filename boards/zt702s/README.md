@@ -334,8 +334,9 @@ bve/OpenOSC and, if there is one:
 4. **Builds** the ZT-702S firmware and the Wireless Module, checks that the 702 guards are still in place and stops if a
    flash part has under 8 KB left.
 5. **Publishes** it on `main` and as the pre-release `v<version>-702s`, marked as not yet tried on a device. Its notes
-   carry OpenOSC's "What's new" without other languages, the OpenOSC Recovery and ZT703S/ZT706S-only items
-   (`.github/zt702s-notes.awk`), and this port's own commits since the last release.
+   carry OpenOSC's "What's new" of every release since the port's last one, without other languages, the OpenOSC
+   Recovery, ZT703S/ZT706S-only items and what needs a second channel or a clock line (`.github/zt702s-notes.sh`,
+   `.github/zt702s-notes.awk`), and this port's own commits since the last release.
 6. **Gives every `-702s` release OpenOSC's status** for its version: pre-release, release, or the latest release.
 
 After the checks of step 5 below, edit the release and replace the note. If something fails, the run stops before it
@@ -412,6 +413,8 @@ part 1's zero-wait start (`hot_code.txt`). Room made for later updates so far:
 | 0.23.23 | `numeric_32` and `numeric_40` with only the reading's digits and signs (`fonts.py`), as upstream does for 52..64 px; other characters at these sizes come from `ui_24` | 18.8 KB |
 | 0.23.23 | `PreferencesJson`, `InstrumentJson` and `GeneratorEditor` from part 3 to part 1, `Sdi12Decoder` from part 1 to part 2 | the room shared out: 18.8, 19.9 and 19.4 KB free instead of 34.0, 22.2 and 1.9 KB |
 | 0.23.24 | The frequency response's dead remnants left out: `BODE:*` undefined headers, no Bode soft keys, no `BodeView` in `ApplicationView` | 0.7 KB, 128 B of RAM |
+| 0.23.31 | The SMBus decoder's texts left out (`smbus()` in `table_text.cpp` and `smbusPec()` in `csv_stream.cpp` false on the 702, which offers no SMBus) | 1.6 KB |
+| 0.23.31 | The DMM logs, sessions and 4-20 mA loop of OpenOSC 0.23.30 from part 1 to part 2 | the room shared out: 8.4, 8.9 and 9.5 KB free instead of -0.4, 17.6 and 9.5 KB |
 
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once

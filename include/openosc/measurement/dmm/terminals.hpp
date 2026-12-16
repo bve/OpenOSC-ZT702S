@@ -13,7 +13,8 @@ public:
     // The jack the red lead belongs in (the black one is always in COM); None for Unknown.
     static constexpr Jack live(Function function) {
         if (function == Function::CurrentDc || function == Function::CurrentAc) return Jack::TenAmps;
-        if (function == Function::MilliampsDc || function == Function::MilliampsAc) return Jack::Milliamps;
+        if (function == Function::MilliampsDc || function == Function::MilliampsAc || function == Function::CurrentLoop)
+            return Jack::Milliamps;
         return function < Function::Unknown ? Jack::Volts : Jack::None;
     }
     // In use by `function`: COM and its live jack; no jack of an unknown function.

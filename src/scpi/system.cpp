@@ -53,7 +53,7 @@ bool Engine::systemCommand(const Command &c) {
         if (!c.query) { error(-109); return true; }
         const auto instrument = backend_.instrumentFeatures();
         const auto &b = instrument.board;
-#if OPENOSC_BOARD == 702
+#if OPENOSC_BOARD == 702 // One channel: no frequency response, no WAV:TONE.
 #define CHANNELS "1"
 #define BODE_DATA
 #define BODE_CONTROL
@@ -62,7 +62,7 @@ bool Engine::systemCommand(const Command &c) {
 #define GENERATOR(b) (b.generator == board::GeneratorDriver::Dac ? "DAC" : "SERIAL")
 #define CHANNELS "2"
 #define BODE_DATA "BODE;"
-#define BODE_CONTROL ";BODECTL"
+#define BODE_CONTROL ";BODECTL;TONE"
 #endif
         reply("MODEL=%s,FW=%s,CHAN=" CHANNELS ",REC=%lu,GEN=%s,DMM=%u,INTL=%s,PAR=1,UPL=1,INST=1,"
               "DATA=WAVE;ENV;VIEW;MEAS;SPEC;" BODE_DATA "DEC;CONT;MENU;LOOKS" BODE_CONTROL ",CAL=ZERO;GAIN%s",

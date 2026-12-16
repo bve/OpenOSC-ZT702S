@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <type_traits>
+#include <new>
 #include "arm_math.h"
 #if OPENOSC_BOARD == 702
 #include "openosc/platform/scratch.hpp"
@@ -125,9 +126,16 @@ void Spectrum::window(SpectrumStorage &s,unsigned count,SpectrumWindow type) {
 bool Spectrum::transform(SpectrumStorage &s,unsigned count) {
     arm_rfft_fast_instance_f32 instance;
     if (arm_rfft_fast_init_f32(&instance,uint16_t(count))!=ARM_MATH_SUCCESS) return false;
-    arm_rfft_fast_f32(&instance,s.real,s.imaginary,0);
+    auto *packed = new (s.imaginary) float[SpectrumStorage::Capacity];
+    arm_rfft_fast_f32(&instance,s.real,packed,0);
     return true;
 }
+#if OPENOSC_BOARD == 702
+SpectrumStorage::Distributions &SpectrumStorage::scratchDistributions() {
+    if (!Scratch::enter(Scratch::Owner::Spectrum)) windowCount=0; // The window's weights are gone.
+    return *reinterpret_cast<Distributions *>(Scratch::memory()+Capacity*sizeof(float));
+}
+#endif
 bool Spectrum::calculate(SpectrumStorage &s,const FrameView &frame,const SpectrumOptions &options,bool continuing) {
     const SpectrumResult shown=s.result;
     s.result={};

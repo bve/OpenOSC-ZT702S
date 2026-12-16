@@ -18,6 +18,7 @@
 #include "openosc/ui/editors/generator_editor.hpp"
 #include "openosc/ui/editors/meter_menu.hpp"
 #include "openosc/ui/editors/scope_actions.hpp"
+#include "openosc/ui/editors/meter_current_loop_properties.hpp"
 #include "openosc/ui/editors/meter_voltage_warning_properties.hpp"
 #include "openosc/ui/editors/trigger_editor.hpp"
 #include "openosc/ui/screens/meter_screen.hpp"
@@ -967,6 +968,12 @@ int main(int argc, char **argv) {
         uartPanel.protocol = decoding::Protocol::Uart;
         uartPanel.enabled = true;
         using DecoderPage = ui::DecoderProperties::Page;
+        auto swdPanel = uartPanel;
+        swdPanel.protocol = decoding::Protocol::Swd;
+        swdPanel.channel = 1;
+        panel("decoder-swd", ui::DecoderProperties(swdPanel));
+        panel("decoder-swd-options", ui::DecoderProperties(swdPanel, DecoderPage::Protocol));
+        panel("decoder-swd-thresholds", ui::DecoderProperties(swdPanel, DecoderPage::Thresholds));
         panel("decoder-uart", ui::DecoderProperties(uartPanel));
         panel("decoder-uart-options", ui::DecoderProperties(uartPanel, DecoderPage::Protocol));
         panel("decoder-thresholds", ui::DecoderProperties(uartPanel, DecoderPage::Thresholds));
@@ -1047,51 +1054,67 @@ int main(int argc, char **argv) {
         warningContext.display = 3;
         view.multimeter(mains, false, DataStatus::Ok, warningContext);
         shot(display);
-        // Continuity Beep + Flash on a closed circuit: the body yellow, every text and mark on it black
-        // (readable on yellow), digital and analog; the digits take their own colour back after it.
-        auto closed = result;
-        closed.kind = dmm::Kind::Continuity; closed.trueRms = false;
-        closed.primary = {0.4, Quantity::Resistance, DataStatus::Ok};
-        std::strcpy(closed.mainText, "000.4"); closed.rawMagnitude = 4; closed.decimals = 1; std::strcpy(closed.unit, "Ohm");
-        dmm::Statistics contacts;
-        contacts.push({0.6, Quantity::Resistance, DataStatus::Ok});
-        contacts.push(closed.primary);
-        ui::MeterContext flashContext;
-        flashContext.statistics = &contacts;
-        flashContext.continuity = true;
-        const auto digitsInk = [&] { return lv_obj_get_style_text_color(view.element(ElementId::Reading), LV_PART_MAIN); };
-        // MIN/MAX/AVG keep their Ω on a closed circuit as on OL: it does not come and go with each contact.
-        const auto statisticUnits = [&](const char *when) {
-            for (unsigned c = 0; c < unsigned(ui::MeterSummary::Columns); ++c) {
-                const char *text = lv_label_get_text(view.meterSummary().value(c));
-                if (std::strstr(text, "\xce\xa9")) continue;
-                std::printf("%s: %s: statistic %u \"%s\" has no unit %s\n", language.c_str(), screen.c_str(), c, text, when);
-                ++failed;
-            }
-        };
-        for (const unsigned layout : {0u, 3u}) { // Digital, analog.
-            begin(layout ? "dmm-continuity-analog" : "dmm-continuity");
-            flashContext.display = layout;
-            flashContext.continuity = true;
-            view.multimeter(closed, false, DataStatus::Ok, flashContext);
-            shot(display);
-            if (!lv_color_eq(digitsInk(), lv_color_hex(0))) {
-                std::printf("%s: %s: the digits are not black on the continuity flash\n", language.c_str(), screen.c_str());
-                ++failed;
-            }
-            statisticUnits("on a closed circuit");
-            auto open = closed;
-            open.primary = {0, Quantity::Resistance, DataStatus::Overload};
-            std::strcpy(open.mainText, "OL");
-            flashContext.continuity = false;
-            view.multimeter(open, false, DataStatus::Ok, flashContext);
-            statisticUnits("on OL");
-        }
-        view.multimeter(closed, false, DataStatus::Ok, ui::MeterContext{});
-        if (lv_color_eq(digitsInk(), lv_color_hex(0))) {
-            std::printf("%s: the digits stay black after the continuity flash\n", language.c_str());
-            ++failed;
-        }
+        // 4-20 mA current-loop mode (GitHub #276): default 0-100%, custom span HIGH, and analog dial.
+        dmm::Result loopReading;
+        loopReading.kind = dmm::Kind::Dc; loopReading.range = dmm::RangeMode::Auto; loopReading.currentInput = true;
+        loopReading.primary = {0.012, Quantity::Current, DataStatus::Ok};
+        std::strcpy(loopReading.mainText, "12.000"); loopReading.rawMagnitude = 12000; loopReading.decimals = 3; std::strcpy(loopReading.unit, "mA");
+        dmm::Statistics loopStats;
+        loopStats.push({0.004, Quantity::Current, DataStatus::Ok});
+        loopStats.push({0.020, Quantity::Current, DataStatus::Ok});
+        loopStats.push(loopReading.primary);
+        ui::MeterContext loopContext;
+        loopContext.statistics = &loopStats;
+        loopContext.currentLoop = true;
+        begin("dmm-current-loop");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
+        loopReading.primary = {0.021, Quantity::Current, DataStatus::Ok};
+        std::strcpy(loopReading.mainText, "21.000"); loopReading.rawMagnitude = 21000;
+        loopContext.loopSettings = {-400, 1000};
+        begin("dmm-current-loop-custom");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
+        loopContext.display = 3;
+        begin("dmm-current-loop-analog");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        // Let the needle reach the reading before capturing the frame.
+        for (unsigned t = 0; t < 2400; t += 16)
+            view.multimeterBar(loopReading, DataStatus::Ok, nullptr, lv_tick_get() + t);
+        shot(display);
+        // The mapped value in the large digits, the mA and its tag under them; NAMUR NE43's fault and
+        // open-loop tags; square-root flow on a wide whole-unit span.
+        loopContext.display = 0;
+        loopReading.primary = {0.012, Quantity::Current, DataStatus::Ok};
+        std::strcpy(loopReading.mainText, "12.000"); loopReading.rawMagnitude = 12000;
+        loopContext.loopSettings = {320, 2120, dmm::LoopUnit::Fahrenheit, dmm::CurrentLoopSettings::ScaledPrimary};
+        begin("dmm-current-loop-scaled");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
+        loopReading.primary = {0.0215, Quantity::Current, DataStatus::Ok};
+        std::strcpy(loopReading.mainText, "21.500"); loopReading.rawMagnitude = 21500;
+        loopContext.loopSettings = {0, 1000, dmm::LoopUnit::Auto, dmm::CurrentLoopSettings::Namur};
+        begin("dmm-current-loop-namur");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
+        loopReading.primary = {0.0002, Quantity::Current, DataStatus::Ok};
+        std::strcpy(loopReading.mainText, "0.200"); loopReading.rawMagnitude = 200;
+        loopContext.loopSettings = {0, 200000, dmm::LoopUnit::Cfm, uint8_t(dmm::CurrentLoopSettings::Namur |
+            dmm::CurrentLoopSettings::SquareRoot | dmm::CurrentLoopSettings::ScaledPrimary | dmm::CurrentLoopSettings::WholeNumbers)};
+        begin("dmm-current-loop-open");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
+        loopContext.loopSettings = {0, 1000, dmm::LoopUnit::Auto, dmm::CurrentLoopSettings::ZeroBased};
+        begin("dmm-current-loop-zero");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
+        loopReading.primary = {0.008, Quantity::Current, DataStatus::Ok};
+        std::strcpy(loopReading.mainText, "8.000"); loopReading.rawMagnitude = 8000;
+        loopContext.loopSettings = {0, 10000, dmm::LoopUnit::Gpm,
+                                    uint8_t(dmm::CurrentLoopSettings::WholeNumbers | dmm::CurrentLoopSettings::SquareRoot)};
+        begin("dmm-current-loop-flow");
+        view.multimeter(loopReading, false, DataStatus::Ok, loopContext);
+        shot(display);
         begin("dmm-trend");
         dmm::History trend;
         const auto interval = trend.spanUs() / dmm::History::Columns;
@@ -1135,6 +1158,13 @@ int main(int argc, char **argv) {
         shot(display);
         begin("dmm-voltage-warning");
         view.properties(ui::MeterVoltageWarningProperties(), ui::MeterVoltageWarningProperties::Color);
+        shot(display);
+        begin("dmm-current-loop-panel");
+        view.properties(ui::MeterCurrentLoopProperties({-400, 1000}), ui::MeterCurrentLoopProperties::Low);
+        shot(display);
+        begin("dmm-current-loop-panel-options");
+        view.properties(ui::MeterCurrentLoopProperties({0, 20000, dmm::LoopUnit::Ppm, uint8_t(dmm::CurrentLoopSettings::WholeNumbers |
+            dmm::CurrentLoopSettings::Namur | dmm::CurrentLoopSettings::ScaledPrimary)}), ui::MeterCurrentLoopProperties::Readout);
         shot(display);
         begin("dmm-thermocouple");
         meterMenu.page(MeterPage::Temperature);

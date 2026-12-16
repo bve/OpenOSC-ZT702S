@@ -87,6 +87,11 @@ SECTIONS
     _part2_start = .;
     /* A logged reading's recorder: out of .part3, which the controller fills. */
     *(.text._ZN7openosc18DmmSessionRecorder* .text._ZNK7openosc18DmmSessionRecorder*)
+    /* The DMM logs and sessions of OpenOSC 0.23.31 (files, scan, list) and the 4-20 mA loop: out of part 1, which they filled. */
+    *(.text._ZN7openosc3dmm13SessionParser* .text._ZNK7openosc3dmm13SessionParser* .text._ZN7openosc3dmm11SessionScan*)
+    *(.text._ZNK7openosc3dmm11SessionScan* .text._ZN7openosc3dmm7Session* .text._ZNK7openosc3dmm7Session*)
+    *(.text._ZN7openosc3dmm14SessionCatalog* .text._ZNK7openosc3dmm14SessionCatalog* .text._ZN7openosc3dmm10SessionLog*)
+    *(.text._ZNK7openosc3dmm10SessionLog* .text._ZN7openosc3dmm11CurrentLoop* .text._ZNK7openosc3dmm19CurrentLoopSettings*)
     /* Screenshots, CSV and the file list: out of .part3 too. */
     *(.text._ZN7openosc16ScreenshotWriter* .text._ZNK7openosc16ScreenshotWriter* .text._ZN7openosc3Csv* .text._ZNK7openosc3Csv*)
     *(.text._ZN7openosc11FileCatalog* .text._ZNK7openosc11FileCatalog*)

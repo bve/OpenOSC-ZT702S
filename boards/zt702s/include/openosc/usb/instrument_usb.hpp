@@ -1,4 +1,5 @@
 #pragma once
+#include "openosc/acquisition/background_reader.hpp"
 #include "openosc/scpi/engine.hpp"
 #include "openosc/usb/clock_policy.hpp"
 #include "openosc/usb/enumeration_quiet.hpp"
@@ -9,10 +10,10 @@ namespace openosc {
 // with '!' goes to the monitor (drivers/mon.c) instead: screenshots, key presses and the way into the
 // bootloader's USB disk for the tools on the PC. USB's small packet memory holds one serial port, so there is
 // no USBTMC interface.
-class InstrumentUsb {
+class InstrumentUsb : public scope::BackgroundReader {
 public:
     explicit InstrumentUsb(scpi::Engine &serial) : engine_(serial) {}
-    void yieldFrames() { engine_.yieldFrame(); }
+    void revoke() override { engine_.yieldFrame(); }
     InstrumentUsb(const InstrumentUsb &) = delete;
     InstrumentUsb &operator=(const InstrumentUsb &) = delete;
     void followClock(uint32_t) {}
