@@ -30,7 +30,8 @@ AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated w
 - **Decoders:** UART, RS-232, RS-485, LIN, CAN, DMX512, 1-Wire, Modbus, WS2812, infrared (NEC, RC-5, RC-6),
   MAVLink, SBUS, CRSF, DShot, DCF77 and SDI-12, with CSV export. Decoders that need a clock line or a second channel are not possible.
 - **Multimeter:** the functions of the stock firmware, with OpenOSC's statistics, trend chart, hold modes, charge counter,
-  CSV logging, dBm, high-voltage warning, diode tones and readings sent as text over the generator terminal.
+  CSV logging, dBm, high-voltage warning, diode tones (with the Wireless Module) and readings sent as text over the
+  generator terminal.
 - **Generator:** a square wave from 0.1 Hz to 5 MHz with adjustable duty on the probe compensation terminal.
 - **USB:** a serial port with OpenOSC's SCPI commands, and the drive with recorded files and screenshots.
 - **Wireless Module (optional):** an ESP32-C3 or ESP32-S3 SuperMini on four pads adds Wi-Fi, Bluetooth LE, SCPI over the
@@ -54,7 +55,7 @@ Once by hand; from then on Settings > Device > Update does it online. Every file
 
 1. Keep a stock firmware file `ZOYI-702S-FW-V<n>.ZTK` for the way back, and download `OpenOSC-Firmware-ZT702S-<version>.ZTK`.
 2. Switch the device off, hold **F1** and switch it on: it shows up as the USB drive `DISK`.
-3. Copy the file into the folder `firmware` and **rename it to `ZOYI-702S-FW-V90.ZTK`** (other names are deleted unread).
+3. **Rename the file to `ZOYI-702S-FW-V90.ZTK` on the computer first**, then copy it into the folder `firmware` (the bootloader deletes a file with any other name at once, unread).
 4. Eject the drive and press **F2**. Do not switch off until OpenOSC has started.
 5. On a device other than the XE-702S (ZOYI ZT-702S, ANENG AOS02): ground the probe tip on its clip. If the trace is not on
    the zero marker, run **Settings > Calibration > Hardware zero (PWM)** ([why](../boards/zt702s/README.md)).

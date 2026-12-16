@@ -45,7 +45,7 @@ Taken on the device with OpenOSC 0.23.16, the probe on the generator's own termi
 2. Switch the device off, hold **F1** and switch it on: it appears as a USB drive named `DISK`.
 3. Download `OpenOSC-Firmware-ZT702S-v<version>.ZTK` from the [releases](https://github.com/bve/OpenOSC-ZT702S/releases)
    (or build it, see below). The newest changes come first as a dev build: the pre-release
-   [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s), see [Dev builds](#dev-builds). Copy it into the folder `firmware` of that drive and rename it to `ZOYI-702S-FW-V90.ZTK`. Keep
+   [`dev-702s`](https://github.com/bve/OpenOSC-ZT702S/releases/tag/dev-702s), see [Dev builds](#dev-builds). Rename it to `ZOYI-702S-FW-V90.ZTK` on the computer first, then copy it into the folder `firmware` of that drive. Keep
    the number 90 for every file: the bootloader installs a number equal to or above the last one it installed, not a lower
    one. It deletes files with any other form of name without installing them.
 4. Eject the drive and leave the mode with **F2**. The factory bootloader installs the first part, then the new firmware
