@@ -34,9 +34,9 @@ BASE2, END2 = 0x08081000, 0x080C0000
 BASE3, END3 = 0x080D2000, 0x080FF000
 BLOCK_MAGIC, BLOCK_DATA = 0x3142374F, 500
 P1_MAGIC = 0x3150534F            # "OSP1": the block with part 1's CRC (include/openosc/platform/self_install.hpp)
-# Faces this device leaves out for flash room, each linked to the next smaller one: the 80 px reading digits (only the
-# multimeter's reading without statistics and bar graph takes them) are drawn at 72 px.
-DROPPED_FACES = {'ibm_80': 'ibm_72', 'mono_80': 'mono_72', 'segment_80': 'segment_72'}
+# Faces this device leaves out for flash room, each linked to the next smaller one: the 80 and 72 px reading digits (only
+# the multimeter's reading without statistics and bar graph takes them) are drawn at 64 px.
+DROPPED_FACES = {f'{s}_{px}': f'{s}_64' for s in ('ibm', 'mono', 'segment') for px in (80, 72)}
 P2_MAGIC = 0x3350374F
 
 OPT = '-Oz'
@@ -228,7 +228,7 @@ def main():
     for src in sorted((HERE / 'src').glob('*.cpp')) + ([HERE / 'tests/wire_test.cpp'] if '--wire-test' in sys.argv else []):
         add(src, OBJ / 'zt702s' / (src.stem + '.o'), cxx + LTO + ['-Wall', '-Wextra'], headers)
     for src in sorted((OSC / 'vendor/zlib/src').glob('*.c')) + [OSC / 'vendor/fatfs/ff.c', OSC / 'vendor/fatfs/ffunicode.c']:
-        add(src, OBJ / 'vendor' / (src.stem + '.o'), cc + LTO + ['-w'], conf)
+        add(src, OBJ / 'vendor' / (src.stem + '.o'), cc + LTO + ['-w'] + (['-DFASTEST'] if src.parent.name == 'src' else []), conf)  # zlib: level 1 only, no lazy matcher
     own = ['-Wall', '-Wextra', '-fno-builtin-printf']
     for src in sorted(DRV.glob('*.[cS]')):
         add(src, OBJ / 'drivers' / (src.name + '.o'), cc + own, headers)

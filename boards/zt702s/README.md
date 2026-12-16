@@ -415,6 +415,8 @@ part 1's zero-wait start (`hot_code.txt`). Room made for later updates so far:
 | 0.23.24 | The frequency response's dead remnants left out: `BODE:*` undefined headers, no Bode soft keys, no `BodeView` in `ApplicationView` | 0.7 KB, 128 B of RAM |
 | 0.23.31 | The SMBus decoder's texts left out (`smbus()` in `table_text.cpp` and `smbusPec()` in `csv_stream.cpp` false on the 702, which offers no SMBus) | 1.6 KB |
 | 0.23.31 | The DMM logs, sessions and 4-20 mA loop of OpenOSC 0.23.30 from part 1 to part 2 | the room shared out: 8.4, 8.9 and 9.5 KB free instead of -0.4, 17.6 and 9.5 KB |
+| 0.23.31 | The 72 px reading digits left out too: the reading without statistics and bar graph is drawn at 64 px | 14.6 KB |
+| 0.23.31 | zlib built with `FASTEST` (`build.py`): gzip recordings are compressed at level 1 as screenshots already were, a little larger | 1.3 KB |
 
 ```sh
 git remote add upstream https://github.com/bve/OpenOSC.git      # once
