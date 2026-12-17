@@ -1,5 +1,6 @@
 #include "openosc/ui/external_fonts/external_fonts.hpp"
 #include "openosc/application/controller.hpp"
+#include "openosc/application/storage_check.hpp"
 #include "openosc/i18n/text.hpp"
 #include "openosc/application/decode_csv_file.hpp"
 #include "openosc/application/bode_csv_file.hpp"
@@ -90,6 +91,14 @@ public:
         }
 #endif
         const bool done = a_.fs_.unmount();
+#if defined(__arm__) && OPENOSC_BOARD != 702 // No journal: the whole NOR is the bootloader's USB disk.
+        auto& disk = a_.fs_.device();
+        // Never borrow a frame that a refused restart may need. Avoid optional
+        // erases on a low battery. A checkpoint failure cannot undo a completed sync.
+        if (done && a_.shutdownSequence_.action() == ShutdownAction::PowerOff && !a_.battery_.state().low
+            && disk.changed() && !disk.readOnly() && disk.journaled() && a_.data_.shutdownReady())
+            checkApplicationStorage(disk, false);
+#endif
         Watchdog::progress();
         return done;
     }

@@ -211,7 +211,9 @@ Seven things that OpenOSC does not have (yet):
   generator's signal, so there is no sine and no AWG, and with those no frequency response.
 - **Wireless Module:** OpenOSC's ESP32-C3 and ESP32-S3 add-ons are supported in the firmware, with the diode tones, see below.
 - **Left out:** other languages than English, and OpenOSC's storage journal (0.23.16): the factory bootloader shows the
-  whole 16 MiB storage chip as its USB disk, so there is no room outside it.
+  whole 16 MiB storage chip as its USB disk, so there is no room outside it. With it goes the check and repair of 0.23.32 (`VolumeGuard`):
+  its copies need the journal, and the 702's bootloader writes its volume label only when it opens the USB disk or
+  installs an update, not at every power-on as the ZT703S's does.
 
 ## Wireless Module
 
