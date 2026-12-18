@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <title>ESP32-C5 Wireless Module on the ZT-702S: wiring</title>
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <style>
+    .box { fill: #f6f7f9; stroke: #333; stroke-width: 2; }
+    .chip { fill: #ffffff; stroke: #333; stroke-width: 2; }
+    .pad { fill: #f0c75e; stroke: #8a6d1d; stroke-width: 1.5; }
+    .w { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .s { stroke: #1f6feb; } .d { stroke: #2da44e; } .g { stroke: #222; } .v { stroke: #cf222e; } .p3 { stroke: #e36209; }
+    .t { fill: #222; } .h { font-size: 20px; font-weight: bold; } .sm { font-size: 13px; fill: #555; }
+    .lab { font-size: 14px; font-weight: bold; }
+    .warn { fill: #fff8e5; stroke: #d4a72c; stroke-width: 1.5; }
+  </style>
+
+  <text x="600" y="34" text-anchor="middle" class="t h">ESP32-C5 Wireless Module on the ZT-702S</text>
+  <text x="600" y="56" text-anchor="middle" class="sm">Pads S D G V beside the battery holder. 3.3 V logic on S and D. V is about 4.15 V (battery) and is switched with the meter.</text>
+
+  <!-- ===================== Panel A: board with a 5 V input ===================== -->
+  <text x="40" y="100" class="t h">A. ESP32-C5 board with a 5 V input</text>
+  <text x="40" y="120" class="sm">(ESP32-C5-DevKitC-1 or a similar board that exposes GPIO3 and GPIO4)</text>
+
+  <rect x="40" y="150" width="150" height="230" rx="8" class="box"/>
+  <text x="115" y="175" text-anchor="middle" class="t lab">ZT-702S pads</text>
+  <rect x="150" y="200" width="30" height="24" class="pad"/><text x="130" y="217" text-anchor="end" class="t lab">S</text>
+  <rect x="150" y="250" width="30" height="24" class="pad"/><text x="130" y="267" text-anchor="end" class="t lab">D</text>
+  <rect x="150" y="300" width="30" height="24" class="pad"/><text x="130" y="317" text-anchor="end" class="t lab">G</text>
+  <rect x="150" y="350" width="30" height="24" class="pad"/><text x="130" y="367" text-anchor="end" class="t lab">V</text>
+  <text x="60" y="217" class="sm">PA14</text><text x="60" y="267" class="sm">PA13</text>
+
+  <rect x="400" y="150" width="170" height="230" rx="8" class="chip"/>
+  <text x="485" y="175" text-anchor="middle" class="t lab">ESP32-C5 board</text>
+  <text x="410" y="217" class="t">GPIO4</text>
+  <text x="410" y="267" class="t">GPIO3</text>
+  <text x="410" y="317" class="t">GND</text>
+  <text x="410" y="367" class="t">5V input</text>
+  <text x="410" y="392" class="sm">3V3 pin: leave open</text>
+
+  <path class="w s" d="M180 212 H400"/><text x="290" y="205" text-anchor="middle" class="sm">meter → module, wake</text>
+  <path class="w d" d="M180 262 H400"/><text x="290" y="255" text-anchor="middle" class="sm">module → meter</text>
+  <path class="w g" d="M180 312 H400"/>
+  <path class="w v" d="M180 362 H400"/><text x="290" y="355" text-anchor="middle" class="sm">≈4.15 V to the board's regulator</text>
+
+  <!-- ===================== Panel B: bare module ===================== -->
+  <text x="620" y="100" class="t h">B. Bare ESP32-C5 module</text>
+  <text x="620" y="120" class="sm">(WROOM-1 style, e.g. ESPC5-32 with its pins labelled IOn on the back)</text>
+
+  <rect x="620" y="150" width="120" height="230" rx="8" class="box"/>
+  <text x="680" y="175" text-anchor="middle" class="t lab">pads</text>
+  <rect x="700" y="200" width="30" height="24" class="pad"/><text x="685" y="217" text-anchor="end" class="t lab">S</text>
+  <rect x="700" y="250" width="30" height="24" class="pad"/><text x="685" y="267" text-anchor="end" class="t lab">D</text>
+  <rect x="700" y="300" width="30" height="24" class="pad"/><text x="685" y="317" text-anchor="end" class="t lab">G</text>
+  <rect x="700" y="350" width="30" height="24" class="pad"/><text x="685" y="367" text-anchor="end" class="t lab">V</text>
+
+  <!-- LDO -->
+  <rect x="790" y="450" width="130" height="90" rx="6" class="chip"/>
+  <text x="855" y="440" text-anchor="middle" class="t lab">AP2112K-3.3</text>
+  <text x="855" y="422" text-anchor="middle" class="sm">or ME6211C33 (SOT-23-5)</text>
+  <text x="798" y="474" class="sm">1 VIN</text><text x="798" y="499" class="sm">3 EN</text><text x="855" y="532" text-anchor="middle" class="sm">2 GND</text>
+  <text x="914" y="474" text-anchor="end" class="sm">VOUT 5</text>
+
+  <!-- module -->
+  <rect x="1010" y="150" width="160" height="410" rx="8" class="chip"/>
+  <text x="1090" y="175" text-anchor="middle" class="t lab">ESP32-C5 module</text>
+  <text x="1020" y="217" class="t">IO4</text>
+  <text x="1020" y="267" class="t">IO3</text>
+  <text x="1020" y="317" class="t">GND</text>
+  <text x="1020" y="415" class="t">EN</text>
+  <text x="1020" y="505" class="t">3V3</text>
+  <text x="1020" y="545" class="sm">IO10, IO28: free</text>
+
+  <path class="w s" d="M730 212 H1010"/>
+  <path class="w d" d="M730 262 H1010"/>
+  <path class="w g" d="M730 312 H1010"/>
+  <!-- V: to VIN, EN tied to VIN, 10 uF to GND -->
+  <path class="w v" d="M730 362 H770 V600"/>
+  <path class="w v" d="M770 470 H790"/>
+  <path class="w v" d="M770 495 H790"/>
+  <circle cx="770" cy="470" r="4.5" fill="#cf222e"/>
+  <circle cx="770" cy="495" r="4.5" fill="#cf222e"/>
+  <line x1="755" y1="600" x2="785" y2="600" stroke="#333" stroke-width="3"/><line x1="755" y1="608" x2="785" y2="608" stroke="#333" stroke-width="3"/>
+  <path class="w g" d="M770 622 V636"/><line x1="758" y1="636" x2="782" y2="636" stroke="#222" stroke-width="3"/><line x1="762" y1="641" x2="778" y2="641" stroke="#222" stroke-width="2.5"/><line x1="766" y1="646" x2="774" y2="646" stroke="#222" stroke-width="2"/>
+  <text x="752" y="608" text-anchor="end" class="sm">10 µF</text>
+  <path class="w g" d="M855 540 V546"/>
+  <path class="w g" d="M855 540 V600"/><line x1="843" y1="600" x2="867" y2="600" stroke="#222" stroke-width="3"/><line x1="847" y1="605" x2="863" y2="605" stroke="#222" stroke-width="2.5"/><line x1="851" y1="610" x2="859" y2="610" stroke="#222" stroke-width="2"/>
+  <!-- VOUT: 3V3 net, bulk caps -->
+  <path class="w p3" d="M920 470 H960 V500 H1010"/>
+  <path class="w p3" d="M960 500 V600"/>
+  <circle cx="960" cy="500" r="4.5" fill="#e36209"/>
+  <line x1="945" y1="600" x2="975" y2="600" stroke="#333" stroke-width="3"/><line x1="945" y1="608" x2="975" y2="608" stroke="#333" stroke-width="3"/>
+  <path class="w g" d="M960 622 V636"/><line x1="948" y1="636" x2="972" y2="636" stroke="#222" stroke-width="3"/><line x1="952" y1="641" x2="968" y2="641" stroke="#222" stroke-width="2.5"/><line x1="956" y1="646" x2="964" y2="646" stroke="#222" stroke-width="2"/>
+  <text x="978" y="598" class="sm">220–470 µF</text><text x="978" y="614" class="sm">+ 10 µF</text>
+  <!-- EN: pull-up to 3V3, 1 uF to GND -->
+  <path class="w p3" d="M990 500 V472"/>
+  <rect x="982" y="440" width="16" height="32" fill="#fff" stroke="#333" stroke-width="2"/>
+  <path class="w p3" d="M990 440 V410 H1010"/>
+  <text x="976" y="446" text-anchor="end" class="sm">10–12 kΩ</text>
+  <path class="w p3" d="M990 410 H945 V388"/>
+  <circle cx="990" cy="500" r="4.5" fill="#e36209"/>
+  <circle cx="990" cy="410" r="4.5" fill="#e36209"/>
+  <line x1="930" y1="380" x2="960" y2="380" stroke="#333" stroke-width="3"/><line x1="930" y1="388" x2="960" y2="388" stroke="#333" stroke-width="3"/>
+  <text x="925" y="386" text-anchor="end" class="sm">1 µF</text>
+  <path class="w g" d="M945 380 V362"/><line x1="933" y1="362" x2="957" y2="362" stroke="#222" stroke-width="3"/><line x1="937" y1="357" x2="953" y2="357" stroke="#222" stroke-width="2.5"/><line x1="941" y1="352" x2="949" y2="352" stroke="#222" stroke-width="2"/>
+  <text x="620" y="680" class="sm">All grounds (⏚) go to pad G.</text>
+
+  <!-- warning -->
+  <rect x="40" y="430" width="520" height="140" rx="8" class="warn"/>
+  <text x="55" y="456" class="t lab">Do not use an AMS1117 here</text>
+  <text x="55" y="480" class="t">From the 4.15 V of V it gives only about 2.8–3.0 V. The C5 needs</text>
+  <text x="55" y="500" class="t">3.0–3.6 V and pulls about 300 mA when its radio starts, so it resets</text>
+  <text x="55" y="520" class="t">in a loop and the meter's screen flickers (tried). Use a low-dropout</text>
+  <text x="55" y="540" class="t">regulator: AP2112K-3.3 or ME6211C33. Never connect V to 3V3 directly:</text>
+  <text x="55" y="560" class="t">4.2 V with a full cell is above the C5's 3.6 V limit.</text>
+
+  <rect x="40" y="590" width="520" height="110" rx="8" class="box"/>
+  <text x="55" y="616" class="t lab">Notes</text>
+  <text x="55" y="640" class="t">• IO10 is the module's Recovery pin: held low at power-up it starts</text>
+  <text x="55" y="660" class="t">  ESP Recovery instead of the link. Keep it free (or a button to GND).</text>
+  <text x="55" y="680" class="t">• Flash the module over USB first (IO13/IO14 = USB D−/D+), then wire it.</text>
+
+  <text x="600" y="740" text-anchor="middle" class="sm">OpenOSC Wireless Module, ESP32-C5 target · drawn by Sakshyam Upadhayay</text>
+</svg>
