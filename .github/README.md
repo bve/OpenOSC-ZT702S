@@ -1,6 +1,7 @@
 # OpenOSC for the ZT-702S / XE-702S
 
-Open firmware for the one-channel **ZOYI ZT-702S** handheld oscilloscope and multimeter, also sold as the **XEAST XE-702S** and the **ANENG AOS02**.
+Open firmware for the one-channel **ZOYI ZT-702S** handheld oscilloscope and multimeter, also sold as the **XEAST XE-702S**, the **BSIDE
+ZT702S**, and the **ANENG AOS02**.
 It is [OpenOSC](https://github.com/bve/OpenOSC) (made for the ZT703S and ZT706S) with new drivers for this device's
 AT32F403A: the same screens, menus, settings and SCPI commands. Not affiliated with or endorsed by the manufacturer.
 
